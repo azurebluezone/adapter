@@ -56,21 +56,43 @@ export type IntentCheckOutcome = {
 const MAX_REQUIREMENTS = 20;
 const STOP_WORDS = new Set([
   "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have", "how", "i", "in", "into", "is", "it", "its", "of", "on", "or", "our", "please", "should", "so", "that", "the", "their", "this", "to", "was", "we", "what", "when", "where", "which", "with", "you", "your",
-  "একটা", "একটি", "এবং", "এটা", "এটি", "এর", "ও", "করে", "করতে", "করা", "কী", "কি", "যে", "জন্য", "থেকে", "দিয়ে", "দিয়ে", "সহ", "হবে", "হয়", "হয়", "হলো", "হল", "আমি", "আমার", "তুমি", "আপনি", "আমরা", "তার", "এই", "ওই", "না", "নয়", "নয়",
+  "একটা", "একটি", "এবং", "এটা", "এটি", "এর", "ও", "করে", "করতে", "করা", "কর", "দেখ", "কী", "কি", "যে", "জন্য", "থেকে", "দিয়ে", "দিয়ে", "সহ", "হবে", "হয়", "হয়", "হলো", "হল", "আমি", "আমার", "তুমি", "আপনি", "আমরা", "আমাকে", "আমাদের", "তুই", "তার", "এই", "ওই", "এখানে", "থাকা", "কোন", "আছে", "আর", "একটু", "বলতো", "গুলো", "গুলোকে", "না", "নয়", "নয়",
 ]);
 
 function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
+const BENGALI_SUFFIXES = ["গুলোকে", "গুলোর", "গুলোতে", "গুলিতে", "গুলিকে", "দেরকে", "গুলো", "গুলি", "দের", "টির", "টিকে", "ের", "কে", "তে"];
+const BENGALI_VERB_FORMS = new Map([
+  ["কর", "কর"], ["করা", "কর"], ["করে", "কর"], ["করতে", "কর"], ["করো", "কর"],
+  ["দেখ", "দেখ"], ["দেখা", "দেখ"], ["দেখে", "দেখ"], ["দেখতে", "দেখ"], ["দেখাও", "দেখ"],
+]);
+
+function normalizeTerm(token: string): string {
+  // Bengali letters can contain combining marks (্, া, ে, ো, ু, ী, etc.).
+  // Preserve them during tokenization and fold common noun inflections so a
+  // checklist's "ডকুমেন্টগুলো" covers the request's "ডকুমেন্টগুলোকে".
+  if (!/[\u0980-\u09FF]/u.test(token)) return token;
+  const verb = BENGALI_VERB_FORMS.get(token);
+  if (verb) return verb;
+  for (const suffix of BENGALI_SUFFIXES) {
+    if (token.endsWith(suffix) && [...token.slice(0, -suffix.length)].length >= 2) {
+      return token.slice(0, -suffix.length);
+    }
+  }
+  return token;
+}
+
 function terms(value: string): string[] {
-  return [...new Set(
-    String(value ?? "")
-      .normalize("NFC")
-      .toLocaleLowerCase()
-      .match(/[\p{L}\p{N}][\p{L}\p{N}_+./#-]*/gu)
-      ?.filter((token) => token.length > 1 && !STOP_WORDS.has(token)) ?? [],
-  )];
+  const tokens = String(value ?? "")
+    .normalize("NFC")
+    .toLocaleLowerCase()
+    .match(/[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}_+./#-]*/gu) ?? [];
+  return [...new Set(tokens
+    .filter((token) => !STOP_WORDS.has(token))
+    .map(normalizeTerm)
+    .filter((token) => token.length > 1 && !STOP_WORDS.has(token)))];
 }
 
 function canonical(value: string): string {

@@ -2796,10 +2796,9 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
         });
         // No switchAgent, no model switch: the same agent owns the failure.
         // Stop and leave the next decision to the user.
-        const door = (ctx as any).session?.synthetic;
-        if (typeof door === "function") {
+        if (typeof deps.synthetic === "function") {
           try {
-            await door(
+            await deps.synthetic(
               uiCard({
                 sessionID,
                 kind: "tool-breaker",

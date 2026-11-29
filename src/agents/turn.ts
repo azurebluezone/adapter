@@ -64,7 +64,7 @@ export function isSyntheticText(text: string, hashes: ReadonlySet<string>): bool
 // not the user's request; showing one as "তুমি চাইছ" in the intake card is
 // both confusing and wrong.
 const INTERNAL_NOTICE =
-  /^(?:<subagent\b|<conversation-checkpoint\b|<environment\b|\[zombiecoder circuit breaker\]|\[Synthetic context\]|\*\*Circuit breaker:\*\*)/i;
+  /^(?:<subagent\b|<conversation-checkpoint\b|<environment\b|\[zombiecoder circuit breaker\]|\[Synthetic context\]|\*\*Circuit breaker:\*\*|Tool breaker:)/i;
 
 export function isInternalNotice(text: string): boolean {
   return INTERNAL_NOTICE.test(String(text ?? "").trim());

@@ -941,6 +941,31 @@ test("three consecutive tool errors stop the same agent without switching", asyn
   assert.equal(cards.length, 1, "the third consecutive failure must produce one visible stop card");
   assert.match(cards[0].text, /Tool breaker/);
   assert.match(cards[0].text, /দায়িত্ব সরানো হয়নি, মডেল বদলানো হয়নি/);
+  const { isSyntheticText, readSyntheticHashes, resolveUserTurn } = await import("../src/agents/turn.ts");
+  const hashes = await readSyntheticHashes(fake.ctx.storage, "ses_failures");
+  assert.equal(isSyntheticText(cards[0].text, hashes), true, "breaker notice must be recorded as synthetic");
+  const originalRequest = "অ্যাডমিন রিপোর্টের বর্তমান অবস্থা যাচাই কর";
+  const resolved = resolveUserTurn(
+    [{ role: "user", text: originalRequest }, { role: "user", text: cards[0].text }],
+    (text) => isSyntheticText(text, hashes),
+  );
+  assert.equal(resolved.text, originalRequest, "breaker notice must not replace the user's request");
+  assert.equal(resolved.count, 1);
+  const contextHook = fake.sessionHooks["context"];
+  await contextHook({
+    agent: "manu",
+    sessionID: "ses_failures",
+    messages: [
+      { role: "user", text: originalRequest },
+      { role: "user", text: cards[0].text },
+    ],
+    system: [],
+  });
+  const { loadRun } = await import("../src/agents/runtime.ts");
+  const { hashMessage } = await import("../src/agents/route.ts");
+  const run = await loadRun(fake.ctx.storage, "ses_failures");
+  assert.equal(run?.messageHash, hashMessage(originalRequest));
+  assert.equal(run?.turnIndex, 1, "context hook must keep the original user turn");
   assert.deepEqual(fake.agentSwitches, [], "no agent handoff");
   assert.deepEqual(fake.modelSwitches, [], "no model switch");
   const audit = fs.readFileSync(path.join(root, ".zombiecoder", ".state", "audit.jsonl"), "utf8");
