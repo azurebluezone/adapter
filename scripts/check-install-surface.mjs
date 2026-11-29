@@ -90,8 +90,8 @@ check(
 const installedServer = fs.readFileSync(path.join(PLUGIN_DIR, "zombie", "server.ts"), "utf8");
 const installedPlugin = fs.readFileSync(path.join(PLUGIN_DIR, "plugin.ts"), "utf8");
 check(
-  "installed server carries the judge, uiCard and roadmap",
-  installedServer.includes("intent_judge") &&
+  "installed server carries deterministic checklist, uiCard and roadmap",
+  installedServer.includes("intentChecklistDigest") &&
     installedServer.includes("uiCard(") &&
     fs.existsSync(path.join(PLUGIN_DIR, "zombie", "roadmap.ts")),
 );
@@ -238,7 +238,7 @@ try {
     const ids = (agents.json?.output?.agents ?? []).map((agent) => agent.id);
     check(
       "fresh server lists ten agent ids",
-      ids.length === 10 && ids.includes("intent-judge"),
+      ids.length === 10 && ids.includes("build"),
       ids.join(", ") || agents.error || "missing",
     );
 

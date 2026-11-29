@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mutationInScope, parseScope } from "../src/zombie/intentJudge.ts";
+import { mutationInScope, parseScope } from "../src/zombie/scopeGuard.ts";
 
 test("parseScope keeps an absolute path with spaces whole", () => {
   assert.deepEqual(parseScope("/home/u/Default Project, src/plugin.ts"), [

@@ -106,12 +106,10 @@ import { buildRunnerIdentity } from "./zombie/runnerIdentity.ts";
 import { openContracts, parseContract } from "./zombie/goalContract.ts";
 import { applyResponseGate } from "./zombie/responseGate.ts";
 import {
-  JUDGE_MAX_QUESTIONS,
   judgeDue,
   judgeGate,
   judgeVerdictFromClose,
   mutationInScope,
-  type JudgeDebate,
   type JudgeRuntimeState,
   type JudgeVerdict,
 } from "./zombie/intentJudge.ts";
@@ -286,13 +284,7 @@ type JudgeStorage = { get: (key: string) => Promise<unknown> };
  * it. Read the plugin-owned storage; a missing or rejected key is "no judge".
  */
 async function readJudgeRuntimeState(storage: JudgeStorage, sessionID: string): Promise<JudgeRuntimeState> {
-  const empty: JudgeRuntimeState = {
-    due: false,
-    contractID: "",
-    verdict: null,
-    pendingQuestion: null,
-    questions: 0,
-  };
+  const empty: JudgeRuntimeState = { due: false, contractID: "", verdict: null };
   if (!sessionID || sessionID === "unknown") return empty;
   try {
     const pending = (await storage.get(`judge/pending/${sessionID}`)) as
@@ -306,13 +298,10 @@ async function readJudgeRuntimeState(storage: JudgeStorage, sessionID: string): 
       | null
       | undefined;
     const verdict = (await storage.get(`judge/verdict/${contractID}`)) as JudgeVerdict | null | undefined;
-    const debate = (await storage.get(`judge/debate/${contractID}`)) as JudgeDebate | null | undefined;
     return {
       due: judgeDue(clock?.openedAt ?? pending?.openedAt),
       contractID,
       verdict: verdict?.status ?? null,
-      pendingQuestion: debate?.questions.find((entry) => !entry.answer)?.question ?? null,
-      questions: debate?.questions.length ?? 0,
     };
   } catch {
     return empty;
@@ -2045,9 +2034,8 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             const gateOptions: GateOptions = { allowedRoot: projectRoot };
             gateOptions.evidence = turnEvidence.get(sessionID) ?? { entries: [] };
             gateOptions.contract = routeRun?.contract ?? null;
-            // Hardcoded intent judge: after the contract has been open for
-            // three minutes, a worker answer is released only by a stored PASS
-            // for that contract. The judge's own turn is exempt.
+            // A worker answer is released only by a plugin-generated
+            // deterministic checklist verdict for the active contract.
             let judgeState: { due: boolean; verdict: JudgeVerdict | null; contractID: string } = {
               due: false,
               verdict: null,
@@ -2102,15 +2090,14 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               }
             } catch (error: any) {
               audit(projectRoot, String(event?.agent ?? "unknown"), {
-                kind: "intent_judge.state.error",
+                kind: "intent_check.state.error",
                 sessionID,
                 error: redact(String(error?.message ?? error)),
               });
             }
-            const judgeTurn = String(event?.agent ?? "") === "intent-judge";
             // The user must see why the answer stopped. One card per contract,
             // not one per retry: repeated notices are noise, not evidence.
-            if (judgeState.due && !judgeState.verdict && judgeState.contractID && !judgeTurn) {
+            if (judgeState.due && !judgeState.verdict && judgeState.contractID) {
               const dueKey = `judge/ui/${judgeState.contractID}/due`;
               if (!(await ctx.storage.get(dueKey))) {
                 await ctx.storage.set(dueKey, { at: new Date().toISOString() });
@@ -2118,12 +2105,12 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
                   await deps.synthetic(
                     uiCard({
                       sessionID,
-                      kind: "intent-judge-due",
+                      kind: "intent-check-pending",
                       text: [
                         "Intent judge due",
                         "",
                         `Contract: ${judgeState.contractID}`,
-                        "The contract has been open for three minutes and is not closed. The worker answer is blocked until the real close check runs.",
+                        "A goal contract is active and has no deterministic PASS yet. The worker answer is blocked until the plugin runs the close check and every frozen intent requirement.",
                         "",
                         "Next: close the contract with `goal_contract`; the plugin records the verdict from the real exit code and output. No subagent is needed.",
                       ].join("\n"),
@@ -2145,7 +2132,6 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
                 const judge = judgeGate({
                   due: judgeState.due,
                   verdict: judgeState.verdict,
-                  judgeTurn,
                   contractID: judgeState.contractID || undefined,
                 });
                 return {
@@ -2491,12 +2477,6 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           }
         }
 
-        if (canonicalTool(tool) === "intent_judge") {
-          // The verdict tool reads this marker. It is set by the plugin, not by
-          // the prompt, so a worker cannot claim to be the judge.
-          await ctx.storage.set(`judge/agent/${sessionID}`, { agent: agentID });
-        }
-
         if (!MUTATING_TOOLS.has(tool)) return;
         const fileTarget = String(input.filePath ?? input.path ?? input.file ?? "").replace(/\\/g, "/");
         const targets = [fileTarget, ...patchTargets(input)]
@@ -2525,7 +2505,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           const scopeTarget = fileTarget || shellWrite.targets[0] || "";
           if (!mutationInScope(contractScope, tool, scopeTarget, projectRoot)) {
             audit(projectRoot, agentID, {
-              kind: "intent_judge.scope.block",
+              kind: "goal_contract.scope.block",
               sessionID,
               tool,
               contract: activeContract?.id ?? null,

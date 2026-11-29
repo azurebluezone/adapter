@@ -27,7 +27,7 @@ check("ten controllers in roster order", () => {
   assert.equal(AGENT_CONTROLLERS.length, 10);
   assert.deepEqual(
     AGENT_CONTROLLERS.map((controller) => controller.id),
-    ["manu", "jarin", "brishti", "rashed", "halim", "majnu", "nila", "tuhin", "zombiecoder", "intent-judge"],
+    ["manu", "jarin", "brishti", "rashed", "halim", "majnu", "nila", "tuhin", "zombiecoder", "build"],
   );
   assert.deepEqual(AGENT_CONTROLLERS.map((controller) => controller.id), ROSTER.map((a) => a.id));
 });
@@ -153,8 +153,8 @@ check("goal_contract hook shapes parse", () => {
   assert.equal(contractFromEvent({ result: { status: "unavailable" } })?.status, "REJECTED");
 });
 
-check("unknown runner has no controller", () => {
-  assert.equal(getAgentController("build"), undefined);
+check("OpenCode build agent identity is registered", () => {
+  assert.equal(getAgentController("build")?.profile.name, "Build");
 });
 
 if (failures.length > 0) {

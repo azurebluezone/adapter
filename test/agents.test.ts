@@ -34,7 +34,7 @@ test("ten controllers own the roster in the same order", () => {
     "nila",
     "tuhin",
     "zombiecoder",
-    "intent-judge",
+    "build",
   ]);
 });
 
@@ -117,7 +117,7 @@ test("shared routing keeps the selected agent as owner without forcing review on
   for (const controller of AGENT_CONTROLLERS) {
     assert.equal(
       controller.profile.mode,
-      controller.id === "intent-judge" ? "subagent" : "all",
+      "all",
       `${controller.id} has the wrong mode`,
     );
   }

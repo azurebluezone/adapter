@@ -3,8 +3,7 @@
 // A persona alone is not a specialist. Each entry names the concrete methods
 // the agent is expected to apply, and the map is keyed by `AgentID` so a new
 // agent without a domain entry is a type error rather than a silent gap.
-// `renderAgentPrompt` appends the entry, and `scripts/check-intent-judge.mjs`
-// asserts every roster id has one.
+// `renderAgentPrompt` appends the entry, and the roster check asserts every id has one.
 
 import type { AgentID } from "./types.ts";
 
@@ -81,14 +80,12 @@ export const DOMAIN_SKILLS: Readonly<Record<AgentID, readonly string[]>> = Objec
     "Conflict resolution record",
     "Accountability statement",
   ],
-  "intent-judge": [
-    "Original-intent reconstruction",
-    "Requirement-to-evidence mapping",
-    "Path and symbol verification",
-    "Compiler and test-output reading",
-    "Syllabus fact retrieval",
-    "Independent PASS/FAIL adjudication",
-    "Scope and mutation auditing",
+  build: [
+    "Read before edit",
+    "Small reversible patches",
+    "Test the real behavior",
+    "Scope discipline",
+    "Evidence-backed completion",
   ],
 });
 

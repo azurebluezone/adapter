@@ -78,7 +78,7 @@ const ALL_SPECIALIST_IDS = [
   "nila",
   "tuhin",
   "zombiecoder",
-  "intent-judge",
+  "build",
 ] as const;
 const SPECIALIST_TARGETS: Readonly<Record<string, readonly string[]>> = {
   zombiecoder: ALL_SPECIALIST_IDS,
@@ -90,6 +90,7 @@ const SPECIALIST_TARGETS: Readonly<Record<string, readonly string[]>> = {
   majnu: [],
   nila: ["majnu", "brishti", "jarin"],
   tuhin: ["majnu"],
+  build: ["majnu"],
 };
 
 /** Hard cap for one parallel reviewer or specialist batch. */

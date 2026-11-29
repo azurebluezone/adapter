@@ -14,7 +14,7 @@ import { majnu } from "./majnu.ts";
 import { nila } from "./nila.ts";
 import { tuhin } from "./tuhin.ts";
 import { zombiecoder } from "./zombiecoder.ts";
-import { intentJudge } from "./intentJudge.ts";
+import { build } from "./build.ts";
 
 export const AGENT_CONTROLLERS: readonly AgentController[] = Object.freeze([
   manu,
@@ -26,7 +26,7 @@ export const AGENT_CONTROLLERS: readonly AgentController[] = Object.freeze([
   nila,
   tuhin,
   zombiecoder,
-  intentJudge,
+  build,
 ]);
 
 export const AGENT_PROFILES: readonly AgentProfile[] = Object.freeze(

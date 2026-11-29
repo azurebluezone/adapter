@@ -168,28 +168,7 @@ export function journeyGuardText(input: JourneyGuardInput): string {
       ...(input.check ? [`যাচাই: \`${input.check}\``] : []),
       ...(input.expected ? [`প্রমাণ: ${input.expected}`] : []),
       "",
-      `গার্ড প্রশ্ন করতে পারে (সর্বোচ্চ ${input.maxQuestions ?? 2}), আমার উত্তর দিতে হবে; তারপর PASS/FAIL।`,
-    ].join("\n");
-  }
-  if (input.stage === "question") {
-    return [
-      `ধাপ ৪ — গার্ডের প্রশ্ন (${input.questionNumber ?? 1}/${input.maxQuestions ?? 2})`,
-      "",
-      contract,
-      `গার্ড জিজ্ঞেস করছে: ${oneLine(input.question ?? "(খালি)", 500)}`,
-      "",
-      "আমি `intent_judge` action=answer দিয়ে উত্তর দেব।",
-    ].join("\n");
-  }
-  if (input.stage === "answer") {
-    return [
-      "ধাপ ৪ — আমার উত্তর",
-      "",
-      contract,
-      `গার্ড: ${oneLine(input.question ?? "(খালি)", 400)}`,
-      `আমি: ${oneLine(input.answer ?? "(খালি)", 600)}`,
-      "",
-      "এরপর গার্ড PASS/FAIL দেবে।",
+      "প্লাগইন contract check ও frozen intent checklist-এর command চালিয়ে PASS/FAIL নির্ধারণ করবে.",
     ].join("\n");
   }
   const status = input.verdict ?? "FAIL";
@@ -197,7 +176,7 @@ export function journeyGuardText(input: JourneyGuardInput): string {
     `ধাপ ৫ — গার্ডের রায়: ${status}`,
     "",
     contract,
-    `Intent judge verdict: ${status}`,
+    `Plugin deterministic verdict: ${status}`,
     status === "PASS" ? "গার্ড পাস" : "গার্ড FAIL",
     ...(input.reason ? [`কারণ: ${oneLine(input.reason, 500)}`] : []),
     ...(input.transcript ? ["", input.transcript] : []),

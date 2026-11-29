@@ -18,7 +18,7 @@ export const AGENT_IDS = [
   "nila",
   "tuhin",
   "zombiecoder",
-  "intent-judge",
+  "build",
 ] as const;
 
 export type AgentID = (typeof AGENT_IDS)[number];

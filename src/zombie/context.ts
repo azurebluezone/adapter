@@ -15,7 +15,7 @@ import { memoryArchiveFile, memoryCompactFile, memoryDir, memoryIndexFile, ssotF
 import { extractTerms, FOCUS_LIMITS, listProjectFiles, resolveFocus, type FocusPlan } from "./focus.ts";
 import { openContracts } from "./goalContract.ts";
 import { classifyIntent, type Intent } from "./intent.ts";
-import { JUDGE_MAX_QUESTIONS, type JudgeRuntimeState } from "./intentJudge.ts";
+import type { JudgeRuntimeState } from "./intentJudge.ts";
 import { discoverTechnologyProfiles } from "./projectProfile.ts";
 import { roadmapSummary } from "./roadmap.ts";
 import { skillLiteSection, type SkillLiteSection } from "./skillLibrary.ts";
@@ -468,20 +468,10 @@ export function buildContextPack(
   const judgeLines = judge?.contractID
     ? [
         `- Contract: ${judge.contractID}`,
-        `- Due: ${judge.due ? "yes (3 minutes elapsed)" : "no"}`,
-        `- Verdict: ${judge.verdict ?? "none"}`,
-        `- Questions: ${judge.questions}/${JUDGE_MAX_QUESTIONS}`,
-        ...(judge.pendingQuestion
-          ? [
-              `- Pending question: ${clip(judge.pendingQuestion, 300)}`,
-              "- Answer it with `intent_judge` action=answer before the verdict.",
-            ]
-          : []),
-        judge.due && !judge.verdict
-          ? "- Next: call `intent_judge` action=prompt, launch the `intent-judge` subagent, answer its question, and let it record PASS/FAIL."
-          : "- Release: after 3 minutes a worker answer is blocked until a PASS verdict exists.",
+        `- Verification: ${judge.verdict ?? "pending; goal_contract close runs plugin-owned checks"}`,
+        "- Release: final response requires PASS from the deterministic intent checklist and recorded close check.",
       ]
-    : ["- No judge clock for this session."];
+    : ["- No active deterministic-verification contract for this session."];
   const roadmapLines = roadmap
     ? [
         `- File: \`${roadmap.file}\``,

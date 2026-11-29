@@ -317,7 +317,7 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
   for (const [id, agent] of Object.entries(configAgents)) {
     assert.equal(
       agent.mode,
-      id === "intent-judge" ? "subagent" : "all",
+      "all",
       `${id} has the wrong mode`,
     );
     const subagentRules = (agent.permissions ?? []).filter((rule: any) => rule.action === "subagent");

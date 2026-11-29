@@ -47,15 +47,13 @@ import {
   journeyScopeText,
 } from "./journey.ts";
 import {
-  JUDGE_DELAY_MS,
-  JUDGE_MAX_QUESTIONS,
-  buildJudgePrompt,
-  debateTranscript,
-  judgeDue,
+  assessIntentCheck,
   judgeVerdictFromClose,
-  type JudgeDebate,
+  verifyIntentChecklist,
+  type IntentRequirement,
   type JudgeVerdict,
 } from "./intentJudge.ts";
+import { intentChecklistUnchanged, renderIntentChecklist } from "./intentChecklist.ts";
 import { uiCard } from "./uiCard.ts";
 import { syntaxCheck } from "./lsp.ts";
 import {
@@ -498,7 +496,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
     },
     {
       name: "append_syllabus",
-      description: "Append a lesson to the syllabus. Append-only: existing content is never modified.",
+      description: "Append a lesson to the syllabus. Append-only: existing content is never modified. The Intent Checklist topic is reserved for goal_contract.",
       direct: true,
       input: {
         type: "object" as const,
@@ -516,12 +514,13 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
         // would let an agent write its own PASS without the permission door.
         if (
           /^Goal Contract\b/i.test(topic) ||
+          /^Intent Checklist$/i.test(topic) ||
           summary
             .split(/\r?\n/)
-            .some((line) => /^#{1,6}\s*Goal Contract\b/i.test(line.trim()))
+            .some((line) => /^#{1,6}\s*(?:Goal Contract|Intent Checklist)\b/i.test(line.trim()))
         ) {
           throw new Error(
-            "append_syllabus cannot write a Goal Contract block; goal_contract open/close owns that ledger",
+            "append_syllabus cannot write a Goal Contract or Intent Checklist block; goal_contract owns that ledger",
           );
         }
         const projectRoot = rootFor(context);
@@ -550,6 +549,23 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           investigation: {
             ...investigationInput,
             description: "Optional. Omit when injected context is sufficient; otherwise pass the actual version-1 project_investigation evidence package. Findings must be objects, never strings.",
+          },
+          intentChecklist: {
+            type: "array",
+            minItems: 1,
+            maxItems: 20,
+            description: "Required agent-authored syllabus intent checklist. One row per independently verifiable request requirement; each row has requirement, check, expected and match.",
+            items: {
+              type: "object",
+              properties: {
+                requirement: { type: "string", minLength: 3 },
+                check: { type: "string", minLength: 4 },
+                expected: { type: "string", minLength: 2 },
+                match: { type: "string", enum: ["contains", "equals", "regex", "json"] },
+              },
+              required: ["requirement", "check", "expected"],
+              additionalProperties: false,
+            },
           },
           match: {
             type: "string",
@@ -586,6 +602,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             ["expected", expected],
             ["check", check],
             ["pass", pass],
+            ["intentChecklist", Array.isArray(input?.intentChecklist) && input.intentChecklist.length > 0 ? "present" : ""],
           ]
             .filter(([, value]) => !value)
             .map(([name]) => name);
@@ -609,6 +626,25 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           const checkError = validateCheck(check);
           if (checkError) throw new Error(checkError);
           const sessionID = String(context?.sessionID ?? "").trim();
+          const intentRequest = sessionID
+            ? String(((await deps.storage.get(`judge/request/${sessionID}`)) as { text?: string } | null | undefined)?.text ?? realInput)
+            : realInput;
+          const rawChecklist = Array.isArray(input?.intentChecklist) ? input.intentChecklist : [];
+          const requirements: IntentRequirement[] = rawChecklist.map((item: any, index: number) => ({
+            id: `R${index + 1}`,
+            requirement: String(item?.requirement ?? "").trim(),
+            check: String(item?.check ?? "").trim(),
+            expected: String(item?.expected ?? "").trim(),
+            match: normalizeMatch(item?.match),
+          }));
+          const draftChecklist = renderIntentChecklist({ contractID: "gc-draft", request: intentRequest, requirements });
+          const intentValidation = verifyIntentChecklist(intentRequest, draftChecklist, "gc-draft");
+          if (!intentValidation.ok) {
+            throw new Error(`goal_contract intentChecklist rejected: ${intentValidation.errors.join("; ")}`);
+          }
+          if (sessionID) {
+            await deps.storage.set(`judge/request/${sessionID}`, { text: intentRequest, at: new Date().toISOString() });
+          }
           let investigationSummary = "";
           let investigationStatus: "omitted" | "accepted" | "ignored_invalid" =
             input?.investigation === undefined ? "omitted" : "accepted";
@@ -685,7 +721,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           const preview = [
             journeyContractText({
               goal,
-              input: realInput,
+              input: intentRequest,
               deliverable,
               check,
               expected,
@@ -693,6 +729,9 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               mode,
               scope,
             }),
+            "",
+            "Intent checklist (plugin verifies each requirement):",
+            ...requirements.map((item) => `- ${item.id}: ${item.requirement} | ${item.check} => ${item.expected}`),
             ...(investigationSummary ? ["", `Investigation: ${investigationSummary}`] : []),
           ].join("\n");
           let uiShown = false;
@@ -822,14 +861,19 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               ran: true,
               exitCode: baseline.exitCode,
               observed: baselineOutput,
-              reason: "the check already passes before any work; a contract cannot prove a change it did not cause",
+              reason: "the contract check already passes before work",
               next: "Tell the user the check already passes. Make the real change first, then open a contract with a check that fails now.",
             };
           }
 
           const id = `gc-${Date.now().toString(36)}`;
           const openedAt = new Date().toISOString();
-          const summary = formatContractBlock({
+          const renderedChecklist = renderIntentChecklist({ contractID: id, request: intentRequest, requirements });
+          const checklistValidation = verifyIntentChecklist(intentRequest, renderedChecklist, id);
+          if (!checklistValidation.ok || !checklistValidation.digest) {
+            throw new Error(`goal_contract intentChecklist invalid at open: ${checklistValidation.errors.join("; ")}`);
+          }
+          const summary = [formatContractBlock({
             id,
             status: "open",
             ...(sessionID ? { session: sessionID } : {}),
@@ -847,7 +891,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             guard: "v3",
             baseline: `failed (exit ${baseline.exitCode === null ? "none" : baseline.exitCode})`,
             baselineObserved: oneLine(baselineOutput) || "(empty)",
-          });
+          }), "", renderedChecklist].join("\n");
           // `formatContractBlock` already carries the `### Goal Contract <id>`
           // heading. Using the id in the topic too produced two headings, and
           // `parseContract` stopped at the empty first block.
@@ -874,6 +918,9 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               timedOut: baseline.timedOut,
               observed: oneLine(baselineOutput, 2000),
             },
+            intentRequest,
+            intentChecklistDigest: checklistValidation.digest,
+            intentRequirements: requirements,
           });
           if (sessionID) {
             await deps.storage.set(`goal/active/${sessionID}`, {
@@ -905,7 +952,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             await deps.storage.set(`judge/intent/${id}`, {
               contractID: id,
               sessionID,
-              request: String(storedRequest?.text ?? realInput ?? "").slice(0, 4000),
+              request: String(storedRequest?.text ?? intentRequest ?? realInput ?? "").slice(0, 4000),
               goal,
               deliverable,
               input: realInput,
@@ -987,7 +1034,15 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // preview and the permission door. A ledger block written by hand is
           // not a contract; v2 blocks predate the marker and stay closable.
           const stored = (await deps.storage.get(`goal/open/${id}`)) as
-            | { session?: string; check?: string; guard?: string; openedAt?: string }
+            | {
+                session?: string;
+                check?: string;
+                guard?: string;
+                openedAt?: string;
+                intentRequest?: string;
+                intentChecklistDigest?: string;
+                intentRequirements?: IntentRequirement[];
+              }
             | null
             | undefined;
           if (contract.guard === "v3" && !stored) {
@@ -1004,6 +1059,19 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           }
           if (stored?.session && sessionID && stored.session !== sessionID) {
             throw new Error(`goal_contract ${id} belongs to another session; open your own contract`);
+          }
+          if (contract.guard === "v3") {
+            const request = String(stored?.intentRequest ?? "");
+            const digest = String(stored?.intentChecklistDigest ?? "");
+            const validation = verifyIntentChecklist(request, syllabus, id);
+            if (!request || !digest || !validation.ok || validation.digest !== digest || !intentChecklistUnchanged(syllabus, id, digest)) {
+              const detail = validation.errors.join("; ") || "the open checklist digest does not match the frozen checklist";
+              audit(projectRoot, "goal_contract", { kind: "goal_contract.intent_checklist_changed", status: "blocked", id, detail });
+              throw new Error(`goal_contract ${id} intent checklist is missing, changed or invalid: ${detail}`);
+            }
+            if (!Array.isArray(stored?.intentRequirements) || stored.intentRequirements.length !== validation.requirements.length) {
+              throw new Error(`goal_contract ${id} has no frozen requirement list`);
+            }
           }
           if (stored?.check && normalizeCommand(stored.check) !== normalizeCommand(contract.check)) {
             audit(projectRoot, "goal_contract", {
@@ -1145,6 +1213,11 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             timeoutMs: CHECK_TIMEOUT_MS,
           });
           const output = run.stdout.trim() || run.stderr.trim();
+          const intentResults = [];
+          for (const requirement of stored?.intentRequirements ?? []) {
+            const requirementRun = await runCheck(projectRoot, requirement.check, { timeoutMs: CHECK_TIMEOUT_MS });
+            intentResults.push(assessIntentCheck(requirement, requirementRun));
+          }
           let status: "PASS" | "FAIL" = "FAIL";
           let reason = "";
           if (run.timedOut) reason = `check timed out after ${CHECK_TIMEOUT_MS}ms`;
@@ -1155,6 +1228,11 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           else if (!matches(output, contract.expected, mode)) {
             reason = `observed output does not match expected (${mode})`;
           } else status = "PASS";
+          const failedRequirements = intentResults.filter((item) => !item.passed);
+          if (failedRequirements.length) {
+            status = "FAIL";
+            reason = [reason, `intent requirements failed: ${failedRequirements.map((item) => `${item.id} (${item.reason ?? "did not pass"})`).join("; ")}`].filter(Boolean).join("; ");
+          }
 
           const claimed = [
             text("observed") ? `claimObserved: ${text("observed").slice(0, 300)}` : "",
@@ -1169,6 +1247,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             `- observed: ${oneLine(output) || "(empty)"}`,
             `- expected: ${contract.expected}`,
             `- match: ${mode}`,
+            ...intentResults.map((item) => `- intent ${item.id}: ${item.passed ? "PASS" : "FAIL"}; exit=${item.exitCode ?? "none"}; observed=${item.observed || "(empty)"}${item.reason ? `; reason=${item.reason}` : ""}`),
             ...(reason ? [`- reason: ${reason}`] : []),
             ...(stored ? [] : ["- legacy: true (v2 block without open marker)"]),
             ...claimed,
@@ -1200,6 +1279,8 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               observed: output,
               expected: contract.expected,
               reason: reason || undefined,
+              intentResults,
+              intentError: contract.guard === "v3" && intentResults.length === 0 ? "no frozen intent checks ran" : undefined,
             }),
           );
           if (sessionID) {
@@ -1254,298 +1335,6 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
         }
 
         throw new Error("goal_contract action must be open or close");
-      },
-    },
-    {
-      name: "intent_judge",
-      // The judge runs as a subagent; its verdict must be stored by the plugin,
-      // not retyped by the worker. Only the intent-judge agent may record one.
-      // The worker gets `prompt` and `answer`; the judge gets `ask` and `record`.
-      direct: true,
-      description:
-        "Independent intent-judge control surface. action=status returns the contract clock, due state, debate and verdict. action=prompt returns the plugin-built judge prompt (original request + contract + syllabus + skill routing). action=ask stores a judge question (max 2); action=answer stores the worker's reply; action=record stores PASS/FAIL with a reason. Only the intent-judge agent may ask or record; a worker cannot self-approve.",
-      input: obj({
-        action: { type: "string", enum: ["status", "prompt", "ask", "answer", "record"] },
-        contractID: { type: "string", description: "Contract id the verdict judges." },
-        question: { type: "string", description: "Judge question for action=ask." },
-        answer: { type: "string", description: "Worker answer for action=answer." },
-        status: { type: "string", enum: ["PASS", "FAIL"], description: "Verdict for action=record." },
-        reason: { type: "string", description: "Evidence-backed reason; path:line, command output or exit code." },
-      }),
-      run: async (input: any, context?: ToolContextLike) => {
-        const sessionID = String(context?.sessionID ?? "").trim();
-        if (!sessionID) throw new Error("intent_judge needs a session id");
-        const action = String(input?.action ?? "status");
-        const requested = String(input?.contractID ?? "").trim();
-        const marker = (await deps.storage.get(`judge/agent/${sessionID}`)) as
-          | { agent?: string }
-          | null
-          | undefined;
-        const isJudge = marker?.agent === "intent-judge";
-        const pending = (await deps.storage.get(`judge/pending/${sessionID}`)) as
-          | { contractID?: string; openedAt?: string }
-          | null
-          | undefined;
-        const readClock = async (contractID: string) =>
-          ((await deps.storage.get(`judge/contract/${contractID}`)) as
-            | { sessionID?: string; openedAt?: string; deliverable?: string; scope?: string; check?: string; expected?: string }
-            | null
-            | undefined) ?? null;
-        const readDebate = async (contractID: string) =>
-          ((await deps.storage.get(`judge/debate/${contractID}`)) as JudgeDebate | null | undefined) ?? null;
-        const show = async (target: string, kind: string, text: string) => {
-          if (!target || !deps.synthetic) return false;
-          try {
-            await deps.synthetic(uiCard({ sessionID: target, kind, text }));
-            return true;
-          } catch {
-            return false;
-          }
-        };
-
-        if (action === "status") {
-          const contractID = requested || String(pending?.contractID ?? "");
-          const clock = contractID ? await readClock(contractID) : null;
-          const verdict = contractID
-            ? ((await deps.storage.get(`judge/verdict/${contractID}`)) as JudgeVerdict | null | undefined)
-            : null;
-          const debate = contractID ? await readDebate(contractID) : null;
-          const pendingQuestion = debate?.questions.find((entry) => !entry.answer)?.question ?? null;
-          return {
-            contractID: contractID || null,
-            openedAt: clock?.openedAt ?? pending?.openedAt ?? null,
-            due: judgeDue(clock?.openedAt ?? pending?.openedAt),
-            delayMs: JUDGE_DELAY_MS,
-            verdict: verdict ?? null,
-            questions: debate?.questions.length ?? 0,
-            pendingQuestion,
-            maxQuestions: JUDGE_MAX_QUESTIONS,
-          };
-        }
-
-        if (action === "prompt") {
-          const contractID = requested || String(pending?.contractID ?? "");
-          if (!contractID) throw new Error("intent_judge prompt needs the contract id");
-          const clock = await readClock(contractID);
-          if (!clock) {
-            throw new Error(`no judge clock exists for ${contractID}; open the contract first`);
-          }
-          const projectRoot = deps.projectRoot(clock.sessionID ?? sessionID);
-          const syllabus = readSyllabus(projectRoot) ?? "";
-          const contract = parseContract(syllabus, contractID);
-          if (!contract) {
-            throw new Error(`contract ${contractID} is not in the syllabus; read it before judging`);
-          }
-          // Stage 4: the user sees the guard start before the first question.
-          // One card per contract, not one per prompt call.
-          const guardKey = `journey/ui/guard/${contractID}`;
-          if (!(await deps.storage.get(guardKey))) {
-            await deps.storage.set(guardKey, { at: new Date().toISOString() });
-            await show(
-              String(clock.sessionID ?? sessionID),
-              "journey-guard-start",
-              journeyGuardText({
-                contractID,
-                stage: "start",
-                goal: contract.goal,
-                check: contract.check,
-                expected: contract.expected,
-                maxQuestions: JUDGE_MAX_QUESTIONS,
-              }),
-            );
-          }
-          const intent = (await deps.storage.get(`judge/intent/${contractID}`)) as
-            | { request?: string }
-            | null
-            | undefined;
-          const originalRequest = String(intent?.request ?? contract.input ?? "").trim();
-          const syllabusExcerpt = [
-            `Contract ${contractID}: ${contract.goal}`,
-            `deliverable: ${contract.deliverable}`,
-            `result: ${contract.result}`,
-            `scope: ${contract.scope}`,
-            "",
-            "Newest syllabus lessons:",
-            syllabus.slice(-4000),
-          ].join("\n");
-          // Route the skill cards before the judge starts. The judge still
-          // loads the full body with `skill_catalog action=get mode=full`; the
-          // card saves a round trip and names the likely domain up front.
-          let skillLite = "";
-          try {
-            skillLite = skillLiteSection(originalRequest, {
-              installRoot: deps.installRoot(),
-              limit: 2,
-            }).text;
-          } catch {
-            skillLite = "";
-          }
-          const prompt = buildJudgePrompt({
-            originalRequest,
-            contract: {
-              id: contractID,
-              goal: contract.goal,
-              deliverable: contract.deliverable,
-              result: contract.result,
-              scope: contract.scope,
-              openedAt: clock.openedAt ?? contract.openedAt,
-              expected: contract.expected,
-              check: contract.check,
-            },
-            syllabusExcerpt,
-            skillLite,
-            evidence: [],
-          });
-          return {
-            contractID,
-            due: judgeDue(clock.openedAt),
-            prompt,
-            next: "Launch the intent-judge subagent with this prompt. The judge asks with action=ask and records with action=record.",
-          };
-        }
-
-        if (action === "ask") {
-          if (!isJudge) {
-            throw new Error("only the intent-judge agent may ask a question; the worker cannot interrogate itself");
-          }
-          if (!requested) throw new Error("intent_judge ask needs the contract id");
-          const clock = await readClock(requested);
-          if (!clock) throw new Error(`no judge clock exists for ${requested}`);
-          const question = String(input?.question ?? "").trim();
-          if (question.length < 12) {
-            throw new Error("a judge question must state the missing fact in at least 12 characters");
-          }
-          const debate =
-            (await readDebate(requested)) ??
-            ({
-              contractID: requested,
-              sessionID: String(clock.sessionID ?? sessionID),
-              workerClaim: "pending",
-              questions: [],
-            } satisfies JudgeDebate);
-          if (debate.questions.length >= JUDGE_MAX_QUESTIONS) {
-            throw new Error(`the judge may ask at most ${JUDGE_MAX_QUESTIONS} questions; record the verdict now`);
-          }
-          debate.questions.push({ at: new Date().toISOString(), question: question.slice(0, 1000) });
-          await deps.storage.set(`judge/debate/${requested}`, debate);
-          const target = String(clock.sessionID ?? sessionID);
-          const shown = await show(
-            target,
-            "intent-judge-question",
-            journeyGuardText({
-              contractID: requested,
-              stage: "question",
-              question,
-              questionNumber: debate.questions.length,
-              maxQuestions: JUDGE_MAX_QUESTIONS,
-            }),
-          );
-          return {
-            contractID: requested,
-            asked: debate.questions.length,
-            remaining: JUDGE_MAX_QUESTIONS - debate.questions.length,
-            uiShown: shown,
-          };
-        }
-
-        if (action === "answer") {
-          if (isJudge) {
-            throw new Error("the judge asks; the worker answers. The judge cannot answer its own question");
-          }
-          if (!requested) throw new Error("intent_judge answer needs the contract id");
-          const clock = await readClock(requested);
-          if (!clock) throw new Error(`no judge clock exists for ${requested}`);
-          const debate = await readDebate(requested);
-          if (!debate) throw new Error("the judge has not asked a question for this contract");
-          const index = debate.questions.findIndex((entry) => !entry.answer);
-          if (index < 0) throw new Error("there is no unanswered judge question");
-          const answer = String(input?.answer ?? "").trim();
-          if (answer.length < 1) throw new Error("an answer cannot be empty");
-          debate.questions[index] = {
-            ...debate.questions[index],
-            answer: answer.slice(0, 2000),
-            answeredAt: new Date().toISOString(),
-          };
-          await deps.storage.set(`judge/debate/${requested}`, debate);
-          const target = String(clock.sessionID ?? sessionID);
-          const shown = await show(
-            target,
-            "intent-judge-answer",
-            journeyGuardText({
-              contractID: requested,
-              stage: "answer",
-              question: debate.questions[index].question,
-              answer,
-            }),
-          );
-          return { contractID: requested, answered: index + 1, uiShown: shown };
-        }
-
-        if (action !== "record") {
-          throw new Error("intent_judge action must be status, prompt, ask, answer or record");
-        }
-        if (!isJudge) {
-          throw new Error(
-            "only the intent-judge agent may record a verdict; the worker cannot approve itself",
-          );
-        }
-        if (!requested) throw new Error("intent_judge record needs the contract id");
-        const clock = await readClock(requested);
-        if (!clock) {
-          throw new Error(`no judge clock exists for ${requested}; use the contract id from the judge prompt`);
-        }
-        const debate = await readDebate(requested);
-        if (debate) {
-          const unanswered = debate.questions.find((entry) => !entry.answer);
-          if (unanswered) {
-            throw new Error("the judge asked a question that the worker has not answered; answer it before the verdict");
-          }
-        }
-        const status = String(input?.status ?? "").trim().toUpperCase();
-        if (status !== "PASS" && status !== "FAIL") {
-          throw new Error("intent_judge record status must be PASS or FAIL");
-        }
-        const reason = String(input?.reason ?? "").trim();
-        if (reason.length < 12) {
-          throw new Error("a verdict needs a reason that cites path, command output or exit code");
-        }
-        const verdict: JudgeVerdict = {
-          contractID: requested,
-          status,
-          reason: reason.slice(0, 1000),
-          at: new Date().toISOString(),
-          judge: "intent-judge",
-        };
-        const finalDebate: JudgeDebate = debate ?? {
-          contractID: requested,
-          sessionID: String(clock.sessionID ?? sessionID),
-          workerClaim: "pending",
-          questions: [],
-        };
-        finalDebate.verdict = verdict;
-        await deps.storage.set(`judge/debate/${requested}`, finalDebate);
-        await deps.storage.set(`judge/verdict/${requested}`, verdict);
-        const target = String(clock.sessionID ?? sessionID);
-        const shown = await show(
-          target,
-          "intent-judge-verdict",
-          journeyGuardText({
-            contractID: requested,
-            stage: "verdict",
-            verdict: status,
-            reason,
-            transcript: debateTranscript(finalDebate),
-          }),
-        );
-        audit(deps.projectRoot(clock.sessionID), "intent-judge", {
-          kind: "intent_judge.verdict",
-          sessionID: clock.sessionID ?? sessionID,
-          contractID: requested,
-          status,
-          reason: verdict.reason,
-          questions: finalDebate.questions.length,
-        });
-        return { ...verdict, uiShown: shown };
       },
     },
     {

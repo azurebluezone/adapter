@@ -126,7 +126,7 @@ function globalSummary(configDir) {
   const checked = expected.length > 0 ? expected : ids;
   // The independent judge is a subagent by design; every other roster agent is
   // main-selectable. Checking a single hardcoded mode would fail a valid install.
-  const expectedMode = (id) => (id === "intent-judge" ? "subagent" : "all");
+  const expectedMode = () => "all";
   const allPrimary =
     checked.length > 0 && checked.every((id) => agents[id]?.mode === expectedMode(id));
   const canDelegate =

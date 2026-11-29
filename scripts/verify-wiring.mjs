@@ -66,7 +66,6 @@ const DIRECT_TOOLS = [
   "append_syllabus",
   "context_status",
   "goal_contract",
-  "intent_judge",
   "memory_archive",
   "project_fingerprint",
   "project_onboarding",
@@ -191,7 +190,7 @@ function checkSource() {
   must(data.route === "substantive", `real change request classified as ${data.route}`);
   must(data.context === "change", `context classifier says ${data.context}, route says ${data.route}`);
   must(data.modes.length === 10, `roster must be 10 agents, got ${data.modes.length}`);
-  for (const [id, mode] of data.modes) must(mode === (id === "intent-judge" ? "subagent" : "all"), `${id} mode is ${mode}, expected ${id === "intent-judge" ? "subagent" : "all"}`);
+  for (const [id, mode] of data.modes) must(mode === "all", `${id} mode is ${mode}, expected all`);
   for (const [index, prompt] of data.prompts.entries()) {
     const id = data.modes[index][0];
     must(/mcpAllow/.test(prompt), `${id} prompt does not explain the environment MCP allowlist`);
@@ -291,7 +290,7 @@ function checkConfig() {
   must(ids.length === 10, `config has ${ids.length} agents, expected 10`);
   must(config.default_agent === "zombiecoder", `default_agent is ${config.default_agent}`);
   for (const [id, agent] of Object.entries(agents)) {
-    const expected = id === "intent-judge" ? "subagent" : "all";
+    const expected = "all";
     must(agent.mode === expected, `config agent ${id} mode=${agent.mode}, expected ${expected}`);
   }
 
@@ -447,7 +446,7 @@ function checkAgents() {
   for (const id of Object.keys(config.agents ?? {})) {
     const file = path.join(agentDir, `${id}.md`);
     const text = fs.readFileSync(file, "utf8");
-    const mode = id === "intent-judge" ? "subagent" : "all";
+    const mode = "all";
     must(new RegExp(`^mode:\\s*${mode}\\s*$`, "m").test(text), `${file} is not mode: ${mode}`);
     must(text.includes(`zombiecoder-agent-profile:${id}:`), `${file} has no persona marker`);
     for (const needle of [

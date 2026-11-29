@@ -96,7 +96,6 @@ test("respond phase receives the release tools as direct calls, not the Code Mod
       "append_syllabus",
       "context_status",
       "goal_contract",
-      "intent_judge",
       "memory_archive",
       "project_fingerprint",
       "project_onboarding",
@@ -162,7 +161,7 @@ test("all ten agents are main-selectable and know the shared context and MCP sur
   for (const agent of ROSTER) {
     assert.equal(
       agent.mode,
-      agent.id === "intent-judge" ? "subagent" : "all",
+      "all",
       `${agent.id} has the wrong mode`,
     );
     const prompt = agentSystemPrompt(agent);

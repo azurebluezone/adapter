@@ -1,0 +1,224 @@
+// Deterministic intent checklist verification.
+//
+// The agent writes one exact user-request snapshot plus independently checked
+// requirements into the append-only syllabus through goal_contract. Each row
+// has a real command and expected marker. The plugin freezes the ledger block
+// at open and executes all requirement checks at close; no model supplies a
+// verdict. Lexical coverage is intentionally explicit rather than pretending
+// to solve semantic intent with a heuristic.
+
+import { createHash } from "node:crypto";
+import {
+  normalizeMatch,
+  trivialExpected,
+  validateCheck,
+  validateExpected,
+  type MatchMode,
+} from "./goalContract.ts";
+import { matches } from "./goalContract.ts";
+
+export type IntentRequirement = {
+  id: string;
+  requirement: string;
+  check: string;
+  expected: string;
+  match: MatchMode;
+};
+
+export type IntentChecklist = {
+  contractID: string;
+  request: string;
+  requirements: IntentRequirement[];
+  digest: string;
+  block: string;
+};
+
+export type IntentChecklistResult = {
+  ok: boolean;
+  digest: string | null;
+  requirements: IntentRequirement[];
+  missingTerms: string[];
+  errors: string[];
+};
+
+export type IntentCheckOutcome = {
+  id: string;
+  requirement: string;
+  check: string;
+  expected: string;
+  match: MatchMode;
+  exitCode: number | null;
+  observed: string;
+  passed: boolean;
+  reason?: string;
+};
+
+const MAX_REQUIREMENTS = 20;
+const STOP_WORDS = new Set([
+  "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "has", "have", "how", "i", "in", "into", "is", "it", "its", "of", "on", "or", "our", "please", "should", "so", "that", "the", "their", "this", "to", "was", "we", "what", "when", "where", "which", "with", "you", "your",
+  "একটা", "একটি", "এবং", "এটা", "এটি", "এর", "ও", "করে", "করতে", "করা", "কী", "কি", "যে", "জন্য", "থেকে", "দিয়ে", "দিয়ে", "সহ", "হবে", "হয়", "হয়", "হলো", "হল", "আমি", "আমার", "তুমি", "আপনি", "আমরা", "তার", "এই", "ওই", "না", "নয়", "নয়",
+]);
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+function terms(value: string): string[] {
+  return [...new Set(
+    String(value ?? "")
+      .normalize("NFC")
+      .toLocaleLowerCase()
+      .match(/[\p{L}\p{N}][\p{L}\p{N}_+./#-]*/gu)
+      ?.filter((token) => token.length > 1 && !STOP_WORDS.has(token)) ?? [],
+  )];
+}
+
+function canonical(value: string): string {
+  return String(value ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function renderIntentChecklist(input: {
+  contractID: string;
+  request: string;
+  requirements: readonly IntentRequirement[];
+}): string {
+  const quote = (value: string) => JSON.stringify(String(value ?? ""));
+  return [
+    `### Intent Checklist ${input.contractID}`,
+    `- request: ${quote(input.request)}`,
+    ...input.requirements.map((item) => `- requirement: ${JSON.stringify({
+      id: item.id,
+      requirement: item.requirement.replace(/\s+/g, " ").trim(),
+      check: item.check.trim(),
+      expected: item.expected.replace(/[\r\n]/g, " ").trim(),
+      match: item.match,
+    })}`),
+  ].join("\n");
+}
+
+function checklistBlock(syllabus: string, contractID: string): string | null {
+  if (!/^gc-[A-Za-z0-9]+$/.test(String(contractID ?? ""))) return null;
+  const text = String(syllabus ?? "");
+  const heading = new RegExp(`^### Intent Checklist ${escapeRegex(contractID)}[ \\t]*$`, "m");
+  const match = heading.exec(text);
+  if (!match || match.index === undefined) return null;
+  const start = match.index;
+  const nextHeading = text.indexOf("\n### ", start + match[0].length);
+  const nextRecorded = text.indexOf("\n_recorded ", start + match[0].length);
+  const ends = [nextHeading, nextRecorded].filter((index) => index >= 0);
+  const next = ends.length ? Math.min(...ends) : -1;
+  return text.slice(start, next < 0 ? undefined : next).trim();
+}
+
+export function parseIntentChecklist(syllabus: string, contractID: string): IntentChecklist | null {
+  const block = checklistBlock(syllabus, contractID);
+  if (!block) return null;
+  const requirements: IntentRequirement[] = [];
+  const errors: string[] = [];
+  let request = "";
+  for (const line of block.split(/\r?\n/).slice(1)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const requestLine = /^- request: (.+)$/i.exec(trimmed);
+    if (requestLine) {
+      if (request) errors.push("checklist must contain exactly one request line");
+      else {
+        try {
+          request = String(JSON.parse(requestLine[1]));
+        } catch {
+          errors.push("request line must contain a JSON-quoted original request");
+        }
+      }
+      continue;
+    }
+    const row = /^- requirement: (\{.+\})$/i.exec(trimmed);
+    if (!row) {
+      errors.push(`invalid checklist row: ${trimmed.slice(0, 160)}`);
+      continue;
+    }
+    let data: any;
+    try {
+      data = JSON.parse(row[1]);
+    } catch {
+      errors.push(`invalid requirement JSON: ${trimmed.slice(0, 160)}`);
+      continue;
+    }
+    const id = String(data?.id ?? "").toUpperCase();
+    const requirement = String(data?.requirement ?? "").trim();
+    const check = String(data?.check ?? "").trim();
+    const expected = String(data?.expected ?? "").trim();
+    const match = normalizeMatch(data?.match);
+    if (!/^R[1-9][0-9]?$/.test(id)) errors.push(`invalid requirement id: ${id}`);
+    if (requirement.length < 3) errors.push(`${id}: requirement must be at least 3 characters`);
+    const checkError = validateCheck(check);
+    const expectedError = validateExpected(expected, match) ?? trivialExpected(expected, match);
+    if (checkError) errors.push(`${id}: ${checkError}`);
+    if (expectedError) errors.push(`${id}: ${expectedError}`);
+    requirements.push({ id, requirement, check, expected, match });
+  }
+  if (!request) errors.push("missing `- request:` line with the exact original user request");
+  if (requirements.length === 0) errors.push("no requirement rows; add one or more R1 checklist rows");
+  if (requirements.length > MAX_REQUIREMENTS) errors.push(`at most ${MAX_REQUIREMENTS} checklist requirements are allowed`);
+  const ids = requirements.map((item) => item.id);
+  if (new Set(ids).size !== ids.length) errors.push("requirement ids must be unique");
+  const expected = requirements.map((item) => item.expected);
+  if (new Set(expected).size !== expected.length) errors.push("each requirement needs a distinct expected marker");
+  return errors.length === 0 ? { contractID, request, requirements, digest: sha256(block), block } : null;
+}
+
+/**
+ * Verify the agent's syllabus checklist against the exact original request.
+ * This is a deterministic token-coverage rule, not semantic interpretation.
+ */
+export function verifyIntentChecklist(request: string, syllabus: string, contractID: string): IntentChecklistResult {
+  const parsed = parseIntentChecklist(syllabus, contractID);
+  const errors: string[] = [];
+  if (!parsed) errors.push(`the syllabus has no valid Intent Checklist for ${contractID}`);
+  if (parsed && canonical(parsed.request) !== canonical(request)) {
+    errors.push("the checklist request line does not exactly match the original request recorded for this contract");
+  }
+  const checklistText = parsed?.requirements.map((item) => item.requirement).join("\n") ?? "";
+  const checklistTerms = new Set(terms(checklistText));
+  const missingTerms = terms(request).filter((term) => !checklistTerms.has(term));
+  if (missingTerms.length) errors.push(`syllabus checklist omits request terms: ${missingTerms.slice(0, 24).join(", ")}`);
+  return { ok: errors.length === 0, digest: parsed?.digest ?? null, requirements: parsed?.requirements ?? [], missingTerms, errors };
+}
+
+export function intentChecklistUnchanged(syllabus: string, contractID: string, expectedDigest: string): boolean {
+  const current = parseIntentChecklist(syllabus, contractID);
+  return Boolean(current && current.digest === expectedDigest);
+}
+
+export function assessIntentCheck(
+  requirement: IntentRequirement,
+  result: { exitCode: number | null; stdout: string; stderr: string; timedOut?: boolean; error?: string },
+): IntentCheckOutcome {
+  const observed = String(result.stdout ?? "").trim() || String(result.stderr ?? "").trim();
+  const passed = !result.timedOut && !result.error && result.exitCode === 0 && Boolean(observed) && matches(observed, requirement.expected, requirement.match);
+  const reason = result.timedOut
+    ? "requirement check timed out"
+    : result.error
+      ? `requirement check could not start: ${result.error}`
+      : result.exitCode !== 0
+        ? `requirement check exited with ${result.exitCode ?? "none"}`
+        : !observed
+          ? "requirement check produced no output"
+          : !passed
+            ? `requirement output did not match expected (${requirement.match})`
+            : undefined;
+  return {
+    id: requirement.id,
+    requirement: requirement.requirement,
+    check: requirement.check,
+    expected: requirement.expected,
+    match: requirement.match,
+    exitCode: result.exitCode,
+    observed: observed.replace(/\s+/g, " ").slice(0, 1000),
+    passed,
+    ...(reason ? { reason } : {}),
+  };
+}
