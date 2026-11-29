@@ -1232,7 +1232,7 @@ test("a primary agent cannot be launched through the subagent tool", async () =>
   fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
   fs.writeFileSync(
     path.join(root, ".zombiecoder", "config.json"),
-    JSON.stringify({ agentModes: { manu: "primary" } }),
+    JSON.stringify({ agentModes: { tuhin: "primary" } }),
   );
   const fake = makeContext(root);
   const cleanup = await pluginModule.setup(fake.ctx);
@@ -1244,26 +1244,32 @@ test("a primary agent cannot be launched through the subagent tool", async () =>
       sessionID: "ses_mode",
       agent: "zombiecoder",
       tool: "subagent",
-      input: { agent: "manu" },
+      input: { agent: "tuhin" },
     }),
     /mode=primary/,
     "the plugin guard must refuse a primary target before the host starts a child",
   );
   const audit = fs.readFileSync(path.join(root, ".zombiecoder", ".state", "audit.jsonl"), "utf8");
   assert.match(audit, /"kind":"agent\.mode\.block"/);
-  assert.match(audit, /"target":"manu"/);
+  assert.match(audit, /"target":"tuhin"/);
 
   const envelope =
     "## SUBAGENT ENVELOPE\n- Intent: review the install path\n- Goal: none (read-only)\n- Files: src/plugin.ts\n- Prior failures: none\n- Constraints: none\n";
-  // Reviewer launches are restricted to each caller's explicit target list.
+  // Role agents can reach other work specialists, but never a chair or self.
+  await before({
+    sessionID: "ses_mode",
+    agent: "jarin",
+    tool: "subagent",
+    input: { agent: "nila", prompt: envelope },
+  });
   await assert.rejects(
     before({
       sessionID: "ses_mode",
       agent: "jarin",
       tool: "subagent",
-      input: { agent: "nila" },
+      input: { agent: "manu", prompt: envelope },
     }),
-    /may not launch "nila"/,
+    /may not launch "manu"/,
   );
   await before({
     sessionID: "ses_mode",

@@ -57,9 +57,31 @@ test("delegation permissions are limited to bounded work and reviewer targets", 
   assert.equal(canDelegate("nila"), true);
   assert.equal(canDelegate("jarin"), true);
   assert.equal(canDelegate("majnu"), false);
-  assert.deepEqual(allowedSpecialistTargets("nila"), ["majnu", "brishti", "jarin"]);
-  assert.deepEqual(allowedSpecialistTargets("jarin"), ["majnu"]);
+  assert.deepEqual(allowedSpecialistTargets("nila"), [
+    "jarin",
+    "brishti",
+    "rashed",
+    "halim",
+    "majnu",
+    "tuhin",
+    "build",
+  ]);
+  assert.deepEqual(allowedSpecialistTargets("jarin"), [
+    "brishti",
+    "rashed",
+    "halim",
+    "majnu",
+    "nila",
+    "tuhin",
+    "build",
+  ]);
   assert.deepEqual(allowedSpecialistTargets("majnu"), []);
+  for (const agent of ROSTER) {
+    const targets = allowedSpecialistTargets(agent.id);
+    assert.equal(targets.includes(agent.id), false, `${agent.id} must not launch itself`);
+    assert.equal(targets.includes("manu"), false, `${agent.id} must not launch the chair`);
+    assert.equal(targets.includes("zombiecoder"), false, `${agent.id} must not launch the chair`);
+  }
   assert.equal(MAX_PARALLEL_SPECIALISTS, 4);
   for (const agent of ROSTER) {
     const rules = agentPermissions(agent);

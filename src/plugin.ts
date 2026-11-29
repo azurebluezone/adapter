@@ -2384,7 +2384,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
                 allowed: allowedSpecialistTargets(agentID),
                 reason: "target is not in this agent's bounded delegation matrix",
               });
-              throw new Error(`agent "${agentID}" may not launch "${target}"; allowed reviewers: ${allowedSpecialistTargets(agentID).join(", ") || "none"}`);
+              throw new Error(`agent "${agentID}" may not launch "${target}"; allowed specialists: ${allowedSpecialistTargets(agentID).join(", ") || "none"}`);
             }
             const verdict = subagentGuard(target, config.agentModes);
             if (!verdict.allowed) {

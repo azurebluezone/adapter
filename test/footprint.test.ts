@@ -102,6 +102,32 @@ test("a fresh project indexes every file and says the footprint is complete", ()
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test("the seed carries read-only health hints from the real tree", () => {
+  const root = project();
+  fs.mkdirSync(path.join(root, "tests"), { recursive: true });
+  fs.mkdirSync(path.join(root, "logs"), { recursive: true });
+  fs.mkdirSync(path.join(root, ".github", "workflows"), { recursive: true });
+  fs.writeFileSync(path.join(root, "tests", "app.test.ts"), "// test\n", "utf8");
+  fs.writeFileSync(path.join(root, "logs", "server.log"), "ERROR: refused\n", "utf8");
+  fs.writeFileSync(path.join(root, ".github", "workflows", "ci.yml"), "name: ci\n", "utf8");
+  fs.writeFileSync(path.join(root, "README.md"), "# fixture\n", "utf8");
+
+  ensureSyllabus(root, scanProject(root), ["manu"]);
+  const text = readSyllabus(root) ?? "";
+  assert.match(text, /### Health hints \(auto\)/);
+  assert.match(text, /\| Test files \| 1 \|/);
+  assert.match(text, /\| Log files \| 1 \|/);
+  assert.match(text, /\| CI config \| 1 \|/);
+  assert.match(text, /\| Docs \| 1 \|/);
+  assert.match(text, /no test command ran/);
+  assert.match(text, /project_onboarding/);
+
+  const again = ensureSyllabus(root, scanProject(root), ["manu"]);
+  assert.equal(again.created, false);
+  assert.equal(again.upgraded, undefined);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test("a lesson appended before the seed survives the first seed upgrade", () => {
   const root = project();
   // A contract or onboarding lesson can land before the watchdog seeds the

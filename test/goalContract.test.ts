@@ -16,7 +16,11 @@ import {
   matches,
   normalizeCommand,
   normalizeMatch,
+  DEFAULT_CHECK_TIMEOUT_MS,
+  MAX_CHECK_TIMEOUT_MS,
+  MIN_CHECK_TIMEOUT_MS,
   parseContract,
+  resolveCheckTimeout,
   runCheck,
   trivialExpected,
   validateCheck,
@@ -33,6 +37,7 @@ const syllabus = [
   "- check: `node check.mjs`",
   "- pass: exit 0",
   "- match: json",
+  "- timeoutMs: 300000",
   "",
   "_recorded x_",
   "### Goal Contract gc-abc — result",
@@ -45,8 +50,19 @@ test("parseContract reads the open block, not the result block", () => {
   assert.equal(parsed?.check, "node check.mjs");
   assert.equal(parsed?.match, "json");
   assert.equal(parsed?.expected, '{"id":7,"total":42}');
+  assert.equal(parsed?.timeoutMs, 300_000);
   assert.equal(parseContract(syllabus, "gc-missing"), null);
   assert.equal(parseContract("", "gc-abc"), null);
+});
+
+test("check timeout stays inside the documented bounds", () => {
+  assert.equal(resolveCheckTimeout(undefined), DEFAULT_CHECK_TIMEOUT_MS);
+  assert.equal(resolveCheckTimeout(null), DEFAULT_CHECK_TIMEOUT_MS);
+  assert.equal(resolveCheckTimeout("  "), DEFAULT_CHECK_TIMEOUT_MS);
+  assert.equal(resolveCheckTimeout("nonsense"), DEFAULT_CHECK_TIMEOUT_MS);
+  assert.equal(resolveCheckTimeout(1_000), MIN_CHECK_TIMEOUT_MS);
+  assert.equal(resolveCheckTimeout(900_000), MAX_CHECK_TIMEOUT_MS);
+  assert.equal(resolveCheckTimeout(180_000), 180_000);
 });
 
 test("matchers compare real output, including JSON key order", () => {

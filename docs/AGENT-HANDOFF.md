@@ -260,8 +260,8 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  e1a85f1cb978a32f241cb8b46d014924bd64f2009ac6f0d9d9f17ce1b3a13c6a  ║
-║  files 213 · bytes 2016850 · base d836347 · dirty                        ║
+║  root  f33716f6069db84a65b698b9f511ee2dd69839751abdf306e9bdd29236c7a176  ║
+║  files 213 · bytes 2028243 · base 26f0268 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -269,7 +269,7 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-11-29T17:35:42.375Z
+> Base commit is the code tree before this seal commit. Generated: 2026-11-29T18:15:14.611Z
 
 </div>
 <!-- INTEGRITY:END -->

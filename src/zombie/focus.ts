@@ -20,6 +20,10 @@ export const FOCUS_LIMITS = {
   text: 700,
   files: 4000,
   depth: 8,
+  contentFiles: 800,
+  contentBytes: 96_000,
+  contentTotalBytes: 4_000_000,
+  contentTerms: 12,
 } as const;
 
 // ── file index ───────────────────────────────────────────────────────────────
@@ -205,9 +209,87 @@ export function relatedTo(file: string, files: string[]): Array<{ path: string; 
   return out;
 }
 
+// ── bounded content fallback ─────────────────────────────────────────────────
+//
+// Filename ranking cannot find "where is createInvoice defined?" when the word
+// appears only inside a source file. This pass reads a bounded, sorted slice of
+// likely-text files and counts literal term occurrences. It never walks outside
+// the supplied root, never follows a symlink, and never reads more than the
+// budget below; the result is still deterministic for the same tree.
+
+const SEARCHABLE_EXT = /\.(?:ts|tsx|mts|cts|js|jsx|mjs|cjs|py|php|go|rs|java|kt|rb|swift|c|h|cc|cpp|cs|sql|graphql|gql|vue|svelte|astro|md|mdx|txt|json|jsonc|ya?ml|toml|ini|conf|sh|bash|zsh|ps1|html|css|scss|sass|less)$/i;
+const NOT_SEARCHABLE = /(?:^|\/)(?:node_modules|dist|build|coverage|vendor|\.git|generated)(?:\/|$)|\.min\.|(?:package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/i;
+
+function contentFallback(
+  root: string,
+  files: string[],
+  terms: string[],
+  exts: string[],
+): Array<{ path: string; score: number; reason: string }> {
+  const wanted = terms
+    .map((term) => normalize(term))
+    .filter((term) => term.length >= 4 && !term.includes("/"))
+    .slice(0, FOCUS_LIMITS.contentTerms);
+  if (wanted.length === 0) return [];
+  const resolvedRoot = path.resolve(root);
+  const prefix = resolvedRoot.endsWith(path.sep) ? resolvedRoot : resolvedRoot + path.sep;
+  const hits: Array<{ path: string; score: number; reason: string }> = [];
+  let readBytes = 0;
+  let scanned = 0;
+
+  for (const file of [...files].sort()) {
+    if (scanned >= FOCUS_LIMITS.contentFiles || readBytes >= FOCUS_LIMITS.contentTotalBytes) break;
+    const low = normalize(file);
+    if (!SEARCHABLE_EXT.test(low) || NOT_SEARCHABLE.test(low)) continue;
+    const full = path.resolve(resolvedRoot, file);
+    if (!full.startsWith(prefix)) continue;
+    let stat: fs.Stats;
+    try {
+      stat = fs.lstatSync(full);
+      if (!stat.isFile() || stat.size === 0 || stat.size > FOCUS_LIMITS.contentBytes) continue;
+    } catch {
+      continue;
+    }
+    let text: string;
+    try {
+      text = fs.readFileSync(full, "utf8");
+    } catch {
+      continue;
+    }
+    scanned += 1;
+    readBytes += Buffer.byteLength(text, "utf8");
+    if (!text || text.includes("\u0000")) continue;
+    const haystack = normalize(text);
+    const matched: Array<{ term: string; count: number }> = [];
+    let occurrences = 0;
+    for (const term of wanted) {
+      const count = haystack.split(term).length - 1;
+      if (count > 0) {
+        matched.push({ term, count });
+        occurrences += count;
+      }
+    }
+    if (matched.length === 0) continue;
+    // One unique term already crosses the strong-hit threshold; more terms and
+    // more occurrences add evidence, capped so a generated file cannot win.
+    let score = 50 + matched.length * 10 + Math.min(occurrences, 10);
+    if (exts.some((ext) => low.endsWith(ext))) score += 10;
+    hits.push({
+      path: file,
+      score,
+      reason: `content ${matched
+        .slice(0, 3)
+        .map((item) => `"${item.term}"×${item.count}`)
+        .join(", ")}`,
+    });
+  }
+  hits.sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
+  return hits.slice(0, FOCUS_LIMITS.primary);
+}
+
 // ── resolver ─────────────────────────────────────────────────────────────────
 
-export function resolveFocus(files: string[], message: string): FocusPlan {
+export function resolveFocus(files: string[], message: string, root?: string): FocusPlan {
   const query = String(message ?? "").trim();
   const terms = extractTerms(query);
   const exts = detectExtensionHints(query);
@@ -242,7 +324,14 @@ export function resolveFocus(files: string[], message: string): FocusPlan {
   // are slice members, not the target; keeping them out of primary is what stops
   // the agent from opening the controller first and wandering.
   const strong = ranked.filter((hit) => hit.score >= 60);
-  const primary = (strong.length > 0 ? strong : ranked.slice(0, 2)).slice(0, FOCUS_LIMITS.primary);
+  // No filename proof? Read a bounded text slice before falling back to weak
+  // filename segments. A real content hit is stronger evidence than a generic
+  // directory name, but it never overrides an explicit path/filename match.
+  const content = strong.length === 0 && root ? contentFallback(root, files, terms, exts) : [];
+  const primary = (content.length > 0 ? content : strong.length > 0 ? strong : ranked.slice(0, 2)).slice(
+    0,
+    FOCUS_LIMITS.primary,
+  );
   const relatedMap = new Map<string, { path: string; score: number; reason: string }>();
   for (const hit of primary) {
     for (const rel of relatedTo(hit.path, files)) {

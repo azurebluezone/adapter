@@ -1,18 +1,21 @@
 # Design review: the agent workflow proposal against the current code
 
-Review basis: repository at `d836347` plus the updater in this change. Findings
-below cite the file and line that implement or miss the behavior. This is a code
-review, not a claim that every path was exercised live.
+Review basis: the current tree after the updater, delegation, timeout, focus and
+syllabus fixes. This is a code review plus test evidence, not a claim that every
+path was exercised live.
 
 ## Short verdict
 
-The proposal's direction is sound, but it is not a description of the current
-system. Several hard parts already exist: bounded context, a live SSOT, a
-three-failure breaker, deterministic contract checks, a 10-agent roster and
-default-on local MCP. The largest real gaps are (1) config replacement and MCP
-repair on update, (2) the narrow role-agent delegation matrix, (3) no automatic
-problem analysis in the first syllabus, (4) no wall-clock three-minute limit,
-and (5) no automatic skill install. The updater in this change fixes (1).
+The proposal's direction is sound. The hard parts that now exist in code are:
+bounded context, live SSOT, a three-failure breaker, deterministic contract
+checks, bundled MCP registration, a 10-agent roster, bounded cross-domain
+delegation, a configurable check timeout, content fallback in focus, and
+read-only health hints plus automatic onboarding evidence in the syllabus.
+
+Deliberately not implemented: semantic/embedding search over the repository,
+automatic model switching in the middle of a session, and silent network
+skill installation. Each would add cost or supply-chain risk without making a
+claim more verifiable.
 
 ## 1. Context and targeted file selection
 
@@ -20,164 +23,135 @@ Implemented:
 
 - `CONTEXT_LIMITS` caps the whole injected pack at 6400 bytes: SSOT 900,
   syllabus 450, request 1100, focus 600, memory 1100, skill cards 700
-  (`src/zombie/context.ts:23-38`). The full SSOT and syllabus stay on disk.
-- Focus selection resolves up to 5 primary and 8 related files, with 700 bytes
-  of file text (`src/zombie/focus.ts:17-23`, `245-273`).
-- SSOT is generated from a live filesystem scan, not from a stored stale list
-  (`src/zombie/ssot.ts:3-5`, `writeSsot` at 213).
+  (`src/zombie/context.ts`). The full SSOT and syllabus stay on disk.
+- Focus resolves up to 5 primary and 8 related files, with 700 bytes of file
+  text (`FOCUS_LIMITS`, `src/zombie/focus.ts`).
+- When no filename scores strongly, a bounded content pass reads at most 800
+  sorted text-like files, 96 KB each and 4 MB total, counts literal request
+  terms, and returns at most 5 content hits (`contentFallback`). An explicit
+  filename or path still wins; the fallback never overrides it.
+- SSOT is generated from a live filesystem scan (`src/zombie/ssot.ts`).
 - Session memory keeps the newest ten turns in the prompt and archives the
-  rest; the pack trims older material (`src/zombie/context.ts:359-361`).
+  rest; the pack trims older material.
 
-Gap: focus is lexical. It matches request terms, paths and project files; it is
-not a semantic code index. A precise request naming a file or route is well
-served. A vague symptom ("the page is broken") can rank unrelated files first
-because there is no symbol or call-graph search behind it.
-
-Predicted outcome: the current design already avoids sending the whole repo, so
-the proposal's "send only the relevant part" is mostly satisfied. It does not
-guarantee the right part for vague symptoms. Adding a bounded fallback query
-(recent diff, failing test name, route string) is cheaper and safer than
-embedding the repository.
+Remaining gap: this is lexical and bounded, not a semantic code index. A vague
+symptom with no distinctive identifier can still miss the right file. A diff,
+failing test name or route string entered by the user is the cheap signal;
+embedding the whole repository is not required for that.
 
 ## 2. SSOT, syllabus and footprint
 
 Implemented:
 
 - The syllabus seed contains scope, discovered footprint, a directory map,
-  agents, twelve standing rules, input intake and an append-only lessons section
-  (`src/zombie/syllabus.ts:47-124`). It explicitly says the footprint is not a
-  separate file (`src/zombie/syllabus.ts:87-89`).
+  read-only health hints, agents, twelve standing rules, input intake and an
+  append-only lessons section (`renderSyllabusSeed`, `src/zombie/syllabus.ts`).
+- Health hints count test files, log files, CI config and docs from the path
+  index. The block explicitly says no test command ran; it is a hint, not a
+  diagnosis.
+- `project_onboarding` runs during plugin setup, reads manifests, docs, tests,
+  logs, TODO/FIXME markers and the recent audit trail, and appends the real
+  gaps and failures to the syllabus (`src/plugin.ts`, `src/zombie/onboarding.ts`).
 - First contact scans a new working directory and writes the footprint; the
-  syllabus is upgraded without dropping old lessons (`ensureSyllabus`,
-  `src/zombie/syllabus.ts:162`).
+  syllabus is upgraded without dropping old lessons (`ensureSyllabus`).
 
-Gap: the seed is a map, not a diagnosis. It does not read the test output,
-package scripts, logs or known failures and write "what is broken" on the first
-turn. The lessons section starts empty (`src/zombie/syllabus.ts:119-121`). The
-agent is instructed to append verified lessons, but nothing forces an automatic
-health pass. The user's observation that the syllabus has no findings is
-therefore correct until an agent writes one.
-
-Predicted outcome: on a fresh project the agent knows the shape but not the
-current failure. It must spend a turn reading tests/logs. Auto-running the full
-test suite during a scan is a bad trade: slow, side-effecting and unsafe on
-unknown repositories. A read-only "health hints" block (declared test command,
-CI config, last log timestamp, TODO/FIXME count) is the defensible middle.
+Remaining gap: onboarding is evidence collection, not a test run. A project
+whose only failure appears when its test suite runs is still `NOT_TESTED`
+until an agent or the user runs that suite. Auto-running unknown project tests
+during a scan would be slow, side-effecting and unsafe.
 
 ## 3. Intent checks, verification and the breaker
 
 Implemented:
 
 - `goal_contract` open/close runs a real check, records a literal expected
-  marker and refuses a close without a matching observed output
-  (`src/zombie/server.ts` around the contract handlers; baseline at `817`).
-- Check timeout is 120 seconds; the baseline gets 60 seconds
-  (`src/zombie/server.ts:85-87`, `1246-1256`).
+  marker and refuses a close without a matching observed output.
+- The check timeout is 5–300 seconds, default 120 seconds. `timeout_ms` is
+  persisted in the contract, so close and its intent checks see the same
+  limit; `ZOMBIECODER_CHECK_TIMEOUT_MS` supplies the default. The baseline is
+  a quick probe capped at 60 seconds (`src/zombie/goalContract.ts`,
+  `src/zombie/server.ts`).
 - The circuit breaker stops after 3 failures in a 5-minute window and keeps
-  the same agent; it deliberately does not switch to another agent
-  (`src/zombie/circuitBreaker.ts:8`, `65-96`).
+  the same agent; it deliberately does not switch agents
+  (`src/zombie/circuitBreaker.ts`).
 
 Correction: there is no three-minute circuit breaker. The wall-clock is a
-five-minute failure window, and a single check may run two minutes. A suite
-that needs four minutes will time out before the breaker is relevant.
-
-Predicted outcome: deterministic checks and the breaker do what the proposal
-wants for ordinary failures. Long builds/tests are the weak point. A
-configurable per-check timeout (default 120s, hard ceiling maybe 300s) is the
-honest fix; shortening the breaker window would not help.
+five-minute failure window, and a single check may run up to five minutes.
+The timeout fix removes the old two-minute ceiling for legitimate long suites;
+it does not make the breaker wall-clock based.
 
 ## 4. Models: free, fallback and UI choice
 
 Implemented:
 
 - Install probes the provider and falls back to the free/baseline model when
-  the custom provider is slow or tool-less (`bin/install.mjs:1787-1835`).
-- Per-agent model pins are opt-in (`agentModelPins === true`), not the default
-  (`bin/install.mjs:499-507`). With pins off, the main agent keeps the
-  session/UI-selected model and subagents inherit it (`src/roster.ts:220-241`).
-- `--model-strategy` supports auto, custom, free, baseline and random
-  (`bin/install.mjs:179`, `407-411`, `528`).
+  the custom provider is slow or tool-less (`bin/install.mjs`).
+- With `agentModelPins: true` (the installer seed default), the main agent
+  stays unpinned so the UI `/models` choice governs the session; subagents get
+  the selected catalog mapping. With `false`, every agent inherits the session
+  model (`src/roster.ts`, `src/plugin.ts`).
+- `--model-strategy` supports auto, custom, free, baseline and random.
 
-Gap: model fallback happens at install time. At runtime, a provider error is
-handled by the same agent/breaker, not by an automatic switch to another
-model. A UI `/models` change on the main agent wins; a pinned subagent can
-still ignore it by design.
-
-Predicted outcome: the system is resilient to a bad initial provider, not to a
-provider that dies mid-session. Automatic mid-session switching would make
-evidence and reproducibility worse unless every switch is recorded.
+Remaining gap: model fallback happens at install time. A provider that dies
+mid-session is handled by the same agent/breaker, not by an automatic switch.
+An automatic switch would need every switch recorded, or evidence and
+reproducibility get worse.
 
 ## 5. Agents, modes and delegation
 
 Implemented:
 
-- Ten profiles, all `mode: all`; the selected agent is the primary, and the
-  others can be selected or delegated (`src/agents/*.ts:10 profiles`;
-  `src/roster.ts:71-94`).
-- Delegation is capped at 4 in one batch (`src/roster.ts:97`,
-  `src/plugin.ts:2320-2328`). The task owner remains the reporter.
-- `zombiecoder` and `manu` may call all specialists; `majnu` cannot delegate;
-  role agents get a narrow reviewer list (`src/roster.ts:83-94`).
+- Ten profiles, all `mode: all`; the UI-selected agent is the primary and the
+  others can be selected or delegated (`src/roster.ts`, `src/agents/*.ts`).
+- Delegation is capped at 4 in one batch. The task owner remains the reporter.
+- `zombiecoder` and `manu` may launch any work specialist, never a chair
+  (including themselves). A role agent may launch any other work specialist
+  except a chair or itself. `majnu` cannot delegate. This keeps cross-domain
+  review available without turning every agent into an unrestricted router
+  (`SPECIALIST_TARGETS`, `allowedSpecialistTargets`).
 
-Gap: the matrix is narrower than the proposal. `jarin`, `brishti`, `rashed`,
-`halim`, `tuhin` and `build` may delegate only to `majnu`. `nila` may call
-`majnu`, `brishti` or `jarin`. If the user selects Nila as main, Nila cannot
-ask Rashed about a performance bug or Halim about docs, even though both are in
-the roster. This is likely to feel like the "domain expert is not available"
-problem the proposal is trying to solve.
-
-Predicted outcome: main-agent selection works, but cross-domain delegation is
-not general. Broadening the matrix needs a permission and accountability rule:
-allow a bounded second opinion, keep the selected agent as owner, cap the batch
-at four, and keep `majnu` as the evidence gate. Do not silently turn every
-agent into an unrestricted router.
+Remaining gap: delegation is bounded by target IDs and permissions, not by a
+semantic task router. The owner still chooses the right specialist; the plugin
+enforces who may launch whom and blocks nested swarms.
 
 ## 6. Skills, dependency install and web search
 
 Implemented:
 
 - Native skills live once under the install root and are registered through
-  `skill_catalog`; the context pack carries a 700-byte skill-lite card
-  (`src/plugin.ts:1097-1125`, `src/zombie/context.ts:35-36`).
+  `skill_catalog`; the context pack carries a 700-byte skill-lite card.
 - `autoSkills` defaults to true, but an absent skill is fetched on demand; the
   plugin does not guess a missing skill from the request and install it
-  silently (`src/plugin.ts:234-264`, `1097-1110`).
+  silently (`src/plugin.ts`, `src/zombie/skillCatalog.ts`).
 - Web search/fetch tools are available and permissioned, but they are not a
-  deterministic truth oracle; the claim gate checks evidence labels, not the
-  internet.
+  deterministic truth oracle; the claim gate checks evidence labels.
 
-Gap: the proposal's "if the skill is missing, install it" is not automatic.
-Predicted outcome: a known skill works; a missing one costs an explicit
-`skill_catalog` call. Automatic network installs would add supply-chain risk
-without a pinned source and checksum, so the current caution is justified.
+Remaining gap: the proposal's "if the skill is missing, install it" is not
+automatic. A known skill works; a missing one costs an explicit `skill_catalog`
+call. Automatic network installs would add supply-chain risk without a pinned
+source and checksum, so the current boundary is deliberate.
 
 ## 7. MCP and configuration on update
 
-Implemented in the installer:
+Implemented in the installer and updater:
 
-- Bundled local MCP is default-on; `--no-local-mcp` is the opt-out
-  (`bin/install.mjs:184`, `406`).
-- The three servers are registered under `mcp.servers` with local commands
-  (`bin/install.mjs:2004-2025`); `mcpAllow` is written to the runtime config
-  (`bin/install.mjs:1638-1643`).
+- Three bundled local MCP servers (`cdp`, `image-brand`, `public-api`) are
+  registered under `mcp.servers` with local commands; `--no-local-mcp` is the
+  opt-out. `mcpAllow` is written to the runtime config.
+- The installer's normal config merge is non-destructive. Running it alone can
+  preserve stale plugin-owned agents/MCP entries, so the updater resets only
+  plugin-owned state after a backup.
+- `bin/update-install.mjs` fetches/merges `origin/main` or uses a clean
+  archive, backs up config, resets plugin-owned agents/MCP/provider state,
+  runs the installer with fallbacks, verifies at least 10 agents, all three
+  MCP commands/files, `mcpAllow`, goal permissions and the entrypoint, then
+  writes `report.json`.
+- `--opencode auto` resolves to `install` when no CLI exists; a failed
+  download degrades to a config-only install instead of pretending success.
 
-Gap before this change: `opencode.json` merge preserved every previous agent
-and MCP entry (`bin/install.mjs:1856`, `2005-2025`), and there was no reset
-flag. A stale install could keep old agents, old bundled servers and an empty
-`mcpAllow`. On this machine both `~/.opencode` and `~/.config/opencode` had
-`mcpAllow: []` before the updater test, which matches the user's report that
-MCP was not configured automatically.
-
-`--opencode auto` also never downloads (`bin/install.mjs:188-190`); only
-`install` does. The new updater handles both: it fetches/merges or uses a clean
-main archive, backs up and resets plugin-owned config, registers all three MCP
-servers, verifies exact names and the allowlist, and falls back to config-only
-if the CLI download fails.
-
-Predicted outcome: running the old installer alone can leave a working-looking
-but stale configuration. Running the updater changes the outcome because it
-removes the stale entries before the installer writes the current ones. It
-still refuses `opencode.jsonc`, which is the correct failure mode.
+Remaining boundary: `opencode.jsonc` alone is refused because the installer
+reads strict JSON. That refusal is safer than silently ignoring the only real
+config.
 
 ## 8. Things the proposal should not change
 
@@ -191,11 +165,13 @@ still refuses `opencode.jsonc`, which is the correct failure mode.
 
 ## Priority
 
-| Priority | Change | Why |
+| Priority | Change | Status |
 |---|---|---|
-| P0 | updater config reset + MCP verification | stale config was the observed failure |
-| P1 | broaden role-agent delegation with bounded reviewers | selected main agent cannot use all domain experts |
-| P1 | configurable check timeout | 120s cuts off real suites; no 3-minute wall clock exists |
-| P2 | read-only first-turn health hints in syllabus | gives findings without running unknown tests |
-| P2 | semantic/symbol fallback for vague focus | lexical focus misses unnamed symptoms |
-| P3 | opt-in pinned subagent models | useful for reproducibility, harmful as a default |
+| P0 | updater config reset + MCP verification | done in `bin/update-install.mjs` |
+| P1 | broaden role-agent delegation with bounded targets | done |
+| P1 | configurable check timeout (5–300s, default 120s) | done |
+| P2 | read-only first-turn health hints in syllabus | done |
+| P2 | bounded content/symbol fallback for vague focus | done |
+| P3 | semantic code index | not planned; bounded lexical evidence is the current design |
+| P3 | mid-session automatic model switch | not planned; would need a recorded switch trail |
+| P3 | automatic network skill install | not planned; explicit on-demand install is safer |

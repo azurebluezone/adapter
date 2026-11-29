@@ -34,6 +34,7 @@ import {
   normalizeMatch,
   openContracts,
   parseContract,
+  resolveCheckTimeout,
   runCheck,
   trivialExpected,
   validateCheck,
@@ -81,8 +82,6 @@ import { ROSTER } from "../roster.ts";
 import { AGENT_MODES, MODE_REGISTRY, applyModeOverrides, planModeSwitch, type AgentMode } from "./modes.ts";
 
 export const RPC_ID = "zombiecoder";
-/** Safety cap for the real check command close runs. Not a work budget. */
-const CHECK_TIMEOUT_MS = 120_000;
 /** The baseline is a quick "does this already pass?" probe, not a work budget. */
 const BASELINE_TIMEOUT_MS = 60_000;
 export const TOOL_NAMESPACE = { name: "zombiecoder", description: "ZombieCoder project control surface" };
@@ -532,7 +531,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
       // the approved work can never start.
       direct: true,
       description:
-        "Open requires goal, input (short plain text), expected (literal success marker), check and pass. Injected context is the default; `investigation` is optional and should be omitted when SSOT, syllabus, focus and session memory are enough. If included, it must be a version-1 typed package: task, project, findings as {claim,evidence,label} objects, and expected; malformed optional data is ignored and never blocks contract creation. Open previews the goal, asks permission, then runs a baseline; if the check already passes, no contract is written. Only work after status=open and stay within scope. Close needs the returned id; the plugin runs the recorded check (120s cap) and stores real PASS/FAIL evidence. Never claim PASS from prose or rewrite a failed expected.",
+        "Open requires goal, input (short plain text), expected (literal success marker), check and pass. Injected context is the default; `investigation` is optional and should be omitted when SSOT, syllabus, focus and session memory are enough. If included, it must be a version-1 typed package: task, project, findings as {claim,evidence,label} objects, and expected; malformed optional data is ignored and never blocks contract creation. Open previews the goal, asks permission, then runs a baseline; if the check already passes, no contract is written. Only work after status=open and stay within scope. Close needs the returned id; the plugin runs the recorded check with a per-contract timeout (5–300s, default 120s) and stores real PASS/FAIL evidence. Never claim PASS from prose or rewrite a failed expected.",
       input: {
         type: "object" as const,
         properties: {
@@ -571,6 +570,12 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             enum: ["contains", "equals", "regex", "json"],
             description: "How close compares the real output with expected. Default contains.",
           },
+          timeout_ms: {
+            type: "number",
+            minimum: 5_000,
+            maximum: 300_000,
+            description: "Optional per-contract check timeout in milliseconds (5–300s). Default 120s; persisted in the contract so close uses the same limit.",
+          },
           observed: { type: "string", description: "Untrusted claim only. Omit on close; the plugin runs the recorded check and captures real output." },
           exitCode: { type: "number", description: "Untrusted claim only. Omit on close; the plugin captures the real exit code." },
           artifact: { type: "string", description: "Path to the recorded output." },
@@ -608,6 +613,9 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           if (missing.length > 0) {
             throw new Error(`goal_contract open is missing: ${missing.join(", ")}`);
           }
+          const timeoutMs = resolveCheckTimeout(
+            input?.timeout_ms ?? process.env.ZOMBIECODER_CHECK_TIMEOUT_MS,
+          );
           // "tests pass" is a status, not an outcome. A mock can satisfy it.
           if (/^(?:tests?|suite|checks?)\s+(?:pass|passes|green|ok)\b/i.test(expected) || /^pass(?:ed)?$/i.test(expected)) {
             throw new Error(
@@ -814,7 +822,9 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // could open it after the fact and "close" without doing the work.
           // The baseline runs only after consent, and a passing baseline writes
           // no contract at all.
-          const baseline = await runCheck(projectRoot, check, { timeoutMs: BASELINE_TIMEOUT_MS });
+          const baseline = await runCheck(projectRoot, check, {
+            timeoutMs: Math.min(timeoutMs, BASELINE_TIMEOUT_MS),
+          });
           const baselineOutput = baseline.stdout.trim() || baseline.stderr.trim();
           const baselinePasses =
             !baseline.timedOut &&
@@ -917,6 +927,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             result: "pending",
             scope,
             openedAt,
+            timeoutMs,
             expected,
             check,
             pass,
@@ -940,6 +951,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             deliverable,
             result: "pending",
             scope,
+            timeoutMs,
             expected,
             check,
             pass,
@@ -1048,6 +1060,9 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             throw new Error(`goal_contract ${id} was never opened; open it before closing`);
           }
           const mode = normalizeMatch(contract.match);
+          const timeoutMs = resolveCheckTimeout(
+            contract.timeoutMs ?? process.env.ZOMBIECODER_CHECK_TIMEOUT_MS,
+          );
           const expectedError = validateExpected(contract.expected, mode);
           if (expectedError) {
             throw new Error(`goal_contract ${id} is invalid: ${expectedError}`);
@@ -1243,17 +1258,17 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // The agent's own numbers are a claim, not proof. The verdict comes
           // from running the recorded command in the project root.
           const run = await runCheck(projectRoot, contract.check, {
-            timeoutMs: CHECK_TIMEOUT_MS,
+            timeoutMs,
           });
           const output = run.stdout.trim() || run.stderr.trim();
           const intentResults = [];
           for (const requirement of stored?.intentRequirements ?? []) {
-            const requirementRun = await runCheck(projectRoot, requirement.check, { timeoutMs: CHECK_TIMEOUT_MS });
+            const requirementRun = await runCheck(projectRoot, requirement.check, { timeoutMs });
             intentResults.push(assessIntentCheck(requirement, requirementRun));
           }
           let status: "PASS" | "FAIL" = "FAIL";
           let reason = "";
-          if (run.timedOut) reason = `check timed out after ${CHECK_TIMEOUT_MS}ms`;
+          if (run.timedOut) reason = `check timed out after ${timeoutMs}ms`;
           else if (run.error) reason = `check could not start: ${run.error}`;
           else if (run.exitCode === null) reason = "check was killed before it exited";
           else if (run.exitCode !== 0) reason = `check exited with ${run.exitCode}`;

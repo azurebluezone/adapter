@@ -80,17 +80,27 @@ const ALL_SPECIALIST_IDS = [
   "zombiecoder",
   "build",
 ] as const;
+// A role agent may call any other work specialist so a UI-selected main agent
+// can reach the needed domain expert. Two boundaries remain: a chair
+// (`manu`/`zombiecoder`) is never launched as a worker, and an agent never
+// launches itself. Majnu is the evidence gate and cannot delegate further.
+const WORK_SPECIALIST_IDS = ALL_SPECIALIST_IDS.filter(
+  (id) => id !== "manu" && id !== "zombiecoder",
+);
+function roleTargets(agentID: string): readonly string[] {
+  return WORK_SPECIALIST_IDS.filter((id) => id !== agentID);
+}
 const SPECIALIST_TARGETS: Readonly<Record<string, readonly string[]>> = {
-  zombiecoder: ALL_SPECIALIST_IDS,
-  manu: ALL_SPECIALIST_IDS,
-  jarin: ["majnu"],
-  brishti: ["majnu"],
-  rashed: ["majnu"],
-  halim: ["majnu"],
+  zombiecoder: WORK_SPECIALIST_IDS,
+  manu: WORK_SPECIALIST_IDS,
+  jarin: roleTargets("jarin"),
+  brishti: roleTargets("brishti"),
+  rashed: roleTargets("rashed"),
+  halim: roleTargets("halim"),
   majnu: [],
-  nila: ["majnu", "brishti", "jarin"],
-  tuhin: ["majnu"],
-  build: ["majnu"],
+  nila: roleTargets("nila"),
+  tuhin: roleTargets("tuhin"),
+  build: roleTargets("build"),
 };
 
 /** Hard cap for one parallel reviewer or specialist batch. */

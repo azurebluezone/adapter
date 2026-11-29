@@ -17,7 +17,7 @@ User request
   -> watchdog repairs/refreshes project state
   -> deterministic intent + focus resolver selects a small file slice
   -> selected dropdown agent is the primary owner (রাজা)
-  -> bounded reviewers gather evidence (সেনাপতি)
+  -> bounded work specialists gather evidence (সেনাপতি)
   -> visible goal-contract preview + user approval
   -> edit / approved real check / review
   -> owner reports evidence, files, command output, and any UNVERIFIED gap

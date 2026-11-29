@@ -20,16 +20,18 @@ runtime state তৈরি করে; প্রজেক্টের ভিত�
 
 - ১০টি এজেন্ট, প্রত্যেকটি `mode: all`; dropdown-এ নির্বাচিত agent-ই primary,
   আর সে অনুমোদিত bounded subagent ব্যবহার করতে পারে।
-- UI-তে নির্বাচিত model-ই মূল এজেন্ট চালায় (কোনো pin নয়); বাকি প্রতিটি
-  subagent OpenCode catalog থেকে একটি করে আলাদা model পায় — কোনো hardcoded
-  model ref নেই।
+- UI-তে নির্বাচিত model-ই মূল এজেন্ট চালায়; default-এ `agentModelPins: true`
+  হলে install-time catalog mapping অনুযায়ী subagent আলাদা model পায়, মূল
+  এজেন্ট unpinned থাকে। `agentModelPins: false` দিলে সবাই session-এর model
+  inherit করে — কোনো hardcoded model ref নেই।
 - OpenAI-compatible provider-এর `/v1/models` থেকে মডেল তালিকা নেওয়া হয়।
 - Provider URL অনুপস্থিত হলে OpenCode-এর সক্রিয় free/default model মূল এজেন্টের
   জন্য থাকে, আর বাকি free models subagent-গুলোতে ভাগ হয়; valid model ref না
   থাকলে কোনো pin লেখা হয় না এবং session model-ই থাকে।
 - প্রতিটি প্রজেক্টের জন্য `.zombiecoder/SSOT.md`, `syllabus.md`, memory ও
   audit state তৈরি হয়।
-- MCP server opt-in: `--with-local-mcp` বা `--mcp-url` দিলে এবং probe সফল হলে register হয়; কোনো server shipped default নয়।
+- তিনটি bundled MCP (`cdp`, `image-brand`, `public-api`) default-এ register হয়;
+  `--no-local-mcp` দিয়ে বন্ধ করা যায়। External `--mcp-url` আলাদা server হিসেবে যোগ হয়।
 - Origin handshake (URL-only): trusted origin থেকে শুধু base URL sync করা যায়;
   API key, cookie বা browser session transfer হয় না।
 - API key, provider URL, provider ID, model strategy ও baseline model
@@ -684,7 +686,8 @@ Checklist:
   syllabus-এ লেখা হয়।
 - কোনো write-এর আগে `goal_contract` open; এক session-এ একটাই contract খোলা
   থাকে, আর open-এ check একবার baseline হিসেবে চলে (আগেই pass করলে contract
-  লেখাই হয় না)। close নিজে check command চালায় — agent নিজে PASS বলে না;
+  লেখাই হয় না)। close নিজেই check command চালায় — agent নিজে PASS বলে না;
+  check timeout default 120s, দরকারে `timeout_ms` (5–300s) দিয়ে বাড়ানো যায়;
   v3 contract-এর `goal/open/<id>` marker ছাড়া close হয় না।
 - evidence path/command/exit code ছাড়া "হয়ে গেছে" নেই।
 
@@ -1661,8 +1664,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  e1a85f1cb978a32f241cb8b46d014924bd64f2009ac6f0d9d9f17ce1b3a13c6a  ║
-║  files 213 · bytes 2016850 · base d836347 · dirty                        ║
+║  root  f33716f6069db84a65b698b9f511ee2dd69839751abdf306e9bdd29236c7a176  ║
+║  files 213 · bytes 2028243 · base 26f0268 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1670,7 +1673,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-11-29T17:35:42.375Z
+> Base commit is the code tree before this seal commit. Generated: 2026-11-29T18:15:14.611Z
 
 </div>
 <!-- INTEGRITY:END -->

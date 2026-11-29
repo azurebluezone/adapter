@@ -44,6 +44,42 @@ function renderProjectMap(fp: Fingerprint): string[] {
   return out;
 }
 
+const HINT_TEST = /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[a-z0-9]+$/i;
+const HINT_LOG = /(?:^|\/)logs?\/.*\.log$|^[^/]+\.log$/i;
+const HINT_CI = /^(?:\.github\/workflows\/|\.gitlab-ci\.yml$|Jenkinsfile$|azure-pipelines\.yml$|\.circleci\/|bitbucket-pipelines\.yml$)/i;
+const HINT_DOC = /^(?:README(?:\.[a-z0-9]+)?|(?:docs?)\/.*\.md)$/i;
+
+function hintPaths(fp: Fingerprint, pattern: RegExp): string[] {
+  const files = [...new Set([...(fp.files ?? []), ...(fp.evidenceFiles ?? [])])];
+  return files.filter((file) => pattern.test(file)).sort();
+}
+
+function hintExamples(paths: string[], limit = 3): string {
+  if (paths.length === 0) return "_none_";
+  const shown = paths.slice(0, limit).map((file) => "`" + file + "`");
+  return shown.join(", ") + (paths.length > limit ? " … +" + (paths.length - limit) : "");
+}
+
+function renderHealthHints(fp: Fingerprint): string[] {
+  const tests = hintPaths(fp, HINT_TEST);
+  const logs = hintPaths(fp, HINT_LOG);
+  const ci = hintPaths(fp, HINT_CI);
+  const docs = hintPaths(fp, HINT_DOC);
+  return [
+    "### Health hints (auto)",
+    "",
+    "| Signal | Count | Examples |",
+    "| --- | --- | --- |",
+    "| Test files | " + tests.length + " | " + hintExamples(tests) + " |",
+    "| Log files | " + logs.length + " | " + hintExamples(logs) + " |",
+    "| CI config | " + ci.length + " | " + hintExamples(ci) + " |",
+    "| Docs | " + docs.length + " | " + hintExamples(docs) + " |",
+    "",
+    "_Counts come from the path index; no test command ran. During setup `project_onboarding` reads logs, manifests and the recent audit trail, then appends the real gaps and failures to §6._",
+    "",
+  ];
+}
+
 export function renderSyllabusSeed(fp: Fingerprint, agentIds: string[]): string {
   const langs = fp.languages.slice(0, 8).map((l) => l.name).join(", ") || "unknown";
   const top =
@@ -88,6 +124,7 @@ export function renderSyllabusSeed(fp: Fingerprint, agentIds: string[]): string 
     `missing or stale, explore the project and update this section in place; add`,
     `durable lessons to §5._`,
     ``,
+    ...renderHealthHints(fp),
     `## 3. Agents bound to this project`,
     ``,
     agentIds.map((a) => "- `" + a + "`").join("\n"),
@@ -104,7 +141,7 @@ export function renderSyllabusSeed(fp: Fingerprint, agentIds: string[]): string 
     `8. Never lie. Admit a mistake; an honest "I don't know" beats a confident guess.`,
     `9. Read the directory and this syllabus before writing; do not rely on memory.`,
     `10. Shortest evidence-backed answer wins. Send only the necessary context to the provider.`,
-    `11. The selected agent remains task owner and reporter. Delegation is bounded by the roster permission matrix: chair/Manu may launch up to 4 work specialists, role agents may launch only their named reviewers, and Majnu cannot delegate. Reviewers return findings to the owner; nested or roster-wide swarms are forbidden.`,
+    `11. The selected agent remains task owner and reporter. Delegation is bounded by the roster permission matrix: chair/Manu may launch up to 4 work specialists, role agents may launch any bounded work specialist except a chair or themselves, and Majnu cannot delegate. Specialists return findings to the owner; nested or roster-wide swarms are forbidden.`,
     `12. Before work, read the input intake (§5) and the SSOT: locate the files bound to the request, then start. Planning stays at the goal-contract level; no long planning loops between syllabus and conversation.`,
     ``,
     `## 5. Input intake`,
@@ -167,6 +204,7 @@ export function ensureSyllabus(projectRoot: string, fp: Fingerprint, agentIds: s
     const needsUpgrade =
       !existing.includes("## 2. Footprint") ||
       !existing.includes("### Project map") ||
+      !existing.includes("### Health hints") ||
       !/^## 5\. Input intake$/m.test(existing) ||
       hasLegacyAgent;
     if (!needsUpgrade) {

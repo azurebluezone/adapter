@@ -79,6 +79,28 @@ test("unknown topic says so instead of scanning blindly", () => {
   assert.match(plan.text, /Do not scan the repository blindly/);
 });
 
+test("content fallback finds a symbol when no filename matches", () => {
+  const root = tempProject(["src/alpha.ts", "src/beta.ts"]);
+  fs.writeFileSync(path.join(root, "src/alpha.ts"), "export function createInvoice() { return 1; }\n", "utf8");
+  fs.writeFileSync(path.join(root, "src/beta.ts"), "export const unrelated = true;\n", "utf8");
+  const files = listProjectFiles(root);
+  const plan = resolveFocus(files, "createInvoice কোথায় defined?", root);
+  assert.equal(plan.primary[0]?.path, "src/alpha.ts");
+  assert.match(plan.primary[0]?.reason ?? "", /content "createinvoice"/);
+  const again = resolveFocus(files, "createInvoice কোথায় defined?", root);
+  assert.deepEqual(plan.primary.map((hit) => hit.path), again.primary.map((hit) => hit.path));
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
+test("an explicit filename still wins over content search", () => {
+  const root = tempProject(["src/alpha.ts", "src/beta.ts"]);
+  fs.writeFileSync(path.join(root, "src/alpha.ts"), "export function createInvoice() { return 1; }\n", "utf8");
+  const plan = resolveFocus(listProjectFiles(root), "beta.ts", root);
+  assert.equal(plan.primary[0]?.path, "src/beta.ts");
+  assert.doesNotMatch(plan.primary[0]?.reason ?? "", /^content /);
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test("resolver is deterministic", () => {
   const message = "routes/web.php আর UserController";
   const a = resolveFocus(LARAVEL, message);

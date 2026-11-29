@@ -428,7 +428,7 @@ export function buildContextPack(
     : [
         "- none for this session.",
         "- Before the first write/edit/shell that changes the project, call `goal_contract` open: real input, observable expected output, check command, pass criteria.",
-      ];  // Focus: turn the user's sentence into the smallest truthful file set. This is
+      ];
   // Focus: turn the user's sentence into the smallest truthful file set. This is
   // what stops the "plan first, scan everything" loop the audit found.
   let focusPlan: FocusPlan | null = null;
@@ -436,7 +436,7 @@ export function buildContextPack(
   if (String(userMessage ?? "").trim().length > 0) {
     try {
       projectFiles = listProjectFiles(projectRoot);
-      if (projectFiles.length > 0) focusPlan = resolveFocus(projectFiles, userMessage);
+      if (projectFiles.length > 0) focusPlan = resolveFocus(projectFiles, userMessage, projectRoot);
     } catch {
       focusPlan = null;
     }

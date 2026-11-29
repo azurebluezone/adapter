@@ -9,6 +9,20 @@ import { spawn } from "node:child_process";
 
 export type MatchMode = "contains" | "equals" | "regex" | "json";
 
+/** Default and hard bounds for one goal-contract check command. */
+export const DEFAULT_CHECK_TIMEOUT_MS = 120_000;
+export const MIN_CHECK_TIMEOUT_MS = 5_000;
+export const MAX_CHECK_TIMEOUT_MS = 300_000;
+
+/** Clamp an explicit timeout or env value into the safe window. */
+export function resolveCheckTimeout(value: unknown, fallback = DEFAULT_CHECK_TIMEOUT_MS): number {
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (raw === undefined || raw === null || raw === "") return fallback;
+  const numeric = Number(raw);
+  if (!Number.isFinite(numeric)) return fallback;
+  return Math.min(MAX_CHECK_TIMEOUT_MS, Math.max(MIN_CHECK_TIMEOUT_MS, Math.trunc(numeric)));
+}
+
 export type GoalContractFields = {
   goal: string;
   input: string;
@@ -26,6 +40,8 @@ export type GoalContractFields = {
   scope: string;
   /** ISO timestamp of open; the intent judge counts 180s from here. */
   openedAt: string;
+  /** Per-check timeout used by close; omitted by pre-timeout contracts. */
+  timeoutMs?: number;
 };
 
 export type FailedContract = {
@@ -166,6 +182,9 @@ export function parseContract(syllabus: string, id: string): GoalContractFields 
     result: field("result"),
     scope: field("scope"),
     openedAt: field("openedAt"),
+    ...(Number(field("timeoutMs")) >= MIN_CHECK_TIMEOUT_MS
+      ? { timeoutMs: resolveCheckTimeout(field("timeoutMs")) }
+      : {}),
   };
 }
 
@@ -196,6 +215,7 @@ export function formatContractBlock(input: ContractBlockInput): string {
     line("result", input.result),
     line("scope", input.scope),
     line("openedAt", input.openedAt),
+    ...(input.timeoutMs ? [line("timeoutMs", String(resolveCheckTimeout(input.timeoutMs)))] : []),
     line("expected", input.expected),
     line("check", `\`${input.check}\``),
     line("pass", input.pass),

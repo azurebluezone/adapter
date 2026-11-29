@@ -38,8 +38,8 @@ pass/fail line. A missing command is `NOT_TESTED`, not `PASS`.
   syllabus says `complete` or `truncated` for the file index
   (`src/zombie/scan.ts`, `src/zombie/syllabus.ts`).
 - The selected agent stays task owner/reporter. `zombiecoder` and `manu` may
-  launch up to 4 roster work specialists; role agents may launch only bounded
-  reviewers in the permission matrix; `majnu` cannot delegate. Plugin hooks
+  launch up to 4 roster work specialists; role agents may launch any bounded
+  work specialist except a chair or themselves; `majnu` cannot delegate. Plugin hooks
   enforce target ids, batch size, and the task owner's final responsibility.
 - `goal_contract` is one-open-per-session. open runs the check once as a
   baseline; a baseline that already passes writes no contract. A v3 contract
@@ -107,8 +107,8 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  e1a85f1cb978a32f241cb8b46d014924bd64f2009ac6f0d9d9f17ce1b3a13c6a  ║
-║  files 213 · bytes 2016850 · base d836347 · dirty                        ║
+║  root  f33716f6069db84a65b698b9f511ee2dd69839751abdf306e9bdd29236c7a176  ║
+║  files 213 · bytes 2028243 · base 26f0268 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -116,7 +116,7 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-11-29T17:35:42.375Z
+> Base commit is the code tree before this seal commit. Generated: 2026-11-29T18:15:14.611Z
 
 </div>
 <!-- INTEGRITY:END -->
