@@ -1943,6 +1943,45 @@ test("syncProviderBaseUrl touches only settings.baseURL", () => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
+test("a read-only answer with no open contract passes the idle judge", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const hook = fake.sessionHooks["http.response"];
+    assert.equal(typeof hook, "function", "http.response hook was not registered");
+    const sessionID = "ses_idle_judge";
+    await seedToolRoute(fake, sessionID, "manu", "muse.ai কী?");
+    const event = {
+      kind: "primary",
+      sessionID,
+      agent: "manu",
+      model: { providerID: "opencode", modelID: "big-pickle" },
+      response: new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: "ভাইয়া, muse.ai একটি ভিডিও সার্চ প্রোডাক্ট।",
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    };
+    await hook(event);
+    const body = await event.response.text();
+    assert.doesNotMatch(body, /প্রমাণ ছাড়া উত্তর আটকে/, "an idle judge must not block the answer");
+    assert.doesNotMatch(body, /no deterministic intent-checklist verdict exists/);
+    assert.match(body, /muse\.ai/);
+  } finally {
+    await cleanup();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a gate-blocked answer retries the same agent and then opens the breaker", async () => {
   const root = tempProject();
   const fake = makeContext(root);

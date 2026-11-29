@@ -614,6 +614,31 @@ test("applyResponseGate rewrites an unproven JSON answer and passes a proven one
   assert.equal((await passed.response.text()).includes("root cause"), true);
 });
 
+test("a route-gate failure reports its real reason instead of a fake evidence failure", async () => {
+  const root = seedProject();
+  const routeReason = "no deterministic intent-checklist verdict exists";
+  const response = new Response(
+    JSON.stringify({
+      choices: [{ message: { role: "assistant", content: "muse.ai is a video search product." } }],
+    }),
+    { status: 200, headers: { "content-type": "application/json" } },
+  );
+  const blocked = await applyResponseGate(response, {
+    allowedRoot: root,
+    route: () => ({ passed: false, reason: routeReason }),
+  });
+  assert.equal(blocked.verdict.passed, false);
+  const body = await blocked.response.text();
+  assert.match(body, /রুট-গেটে আটকে/);
+  assert.equal(body.includes(routeReason), true, "the real route reason must reach the user");
+  assert.equal(
+    body.includes("প্রমাণ ছাড়া উত্তর আটকে"),
+    false,
+    "a route failure must not claim the answer lacked evidence",
+  );
+  assert.match(body, /UNVERIFIED/);
+});
+
 test("applyResponseGate streams an unproven answer through and annotates it", async () => {
   const root = seedProject();
   const claim = "I fixed the bug in the login flow, the issue was the poll timer and the stale HTML.";

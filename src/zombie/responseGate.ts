@@ -921,6 +921,20 @@ function safeRoute(
   }
 }
 
+function routeFailureMessage(reason: string, originalLength: number): string {
+  return [
+    "**উত্তরটি রুট-গেটে আটকে গেছে — UNVERIFIED (route release blocked)**",
+    "",
+    `কারণ: ${reason}`,
+    "",
+    "এটি প্রমাণ-গেটের ব্যর্থতা নয়; রুট বা contract এখনো উত্তরটি ছাড়েনি।",
+    "",
+    `Model ${originalLength} characters produced করেছে।`,
+    "",
+    "পরবর্তী ধাপ: উপরের কারণ অনুযায়ী investigation, intent-checklist বা contract সম্পূর্ণ করে আবার চেষ্টা করুন।",
+  ].join("\n");
+}
+
 function routeFailure(reason: string, originalLength: number): ResponseVerdict {
   return {
     passed: false,
@@ -928,7 +942,7 @@ function routeFailure(reason: string, originalLength: number): ResponseVerdict {
     matched: [],
     violations: [`route: ${reason}`],
     reason,
-    truth: truthMessage(originalLength),
+    truth: routeFailureMessage(reason, originalLength),
   };
 }
 

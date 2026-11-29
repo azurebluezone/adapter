@@ -60,6 +60,12 @@ export function judgeVerdictFromClose(input: CloseVerdictInput): JudgeVerdict {
 }
 
 export function judgeGate(input: JudgeGateInput): JudgeGateResult {
+  // A verdict is required only while a contract is actually open. Conversational
+  // and read-only turns have no contract, so their judge is idle and must not
+  // block the answer. This exact bug rejected a web-research answer with
+  // "no deterministic intent-checklist verdict exists" even though the route
+  // release had already passed.
+  if (!input.due) return { ok: true, blocked: false, reason: "no intent-checklist verdict is due" };
   const verdict = input.verdict;
   if (!verdict) return { ok: false, blocked: true, reason: "no deterministic intent-checklist verdict exists" };
   if (input.contractID && verdict.contractID !== input.contractID) {

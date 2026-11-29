@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-11-29T18:18:50.847Z",
+  "generated_at": "2026-11-29T18:35:34.813Z",
   "scope": [
     "src",
     "bin",
@@ -12,13 +12,13 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "38acf7c54a910961a51326c8f208b9eb972ceaf029e7700ffe4d7260c5f42601",
-  "file_count": 213,
-  "total_bytes": 2028515,
+  "root_sha256": "072569623e13805c137e415d1564bb32a05c3449bae9c72a7446374f26e91036",
+  "file_count": 214,
+  "total_bytes": 2033874,
   "git": {
-    "commit": "73f18fa",
+    "commit": "94c92f4",
     "branch": "main",
-    "dirty": false
+    "dirty": true
   },
   "files": [
     {
@@ -618,8 +618,8 @@
     },
     {
       "path": "src/zombie/intentChecklistRuntime.ts",
-      "bytes": 3461,
-      "sha256": "aa9a04b684eab0b49877a802f02be5872392f469e998cb2e242a90b585d6841c"
+      "bytes": 3908,
+      "sha256": "3a3056955fa6444a8a28354fc0a084779054dba6895002c239d4e0f9105bb61a"
     },
     {
       "path": "src/zombie/intentJudge.ts",
@@ -728,8 +728,8 @@
     },
     {
       "path": "src/zombie/responseGate.ts",
-      "bytes": 42467,
-      "sha256": "880a707cc72246f8733eca1fc2dfe7f724181260c736a7d6266860d874dd58df"
+      "bytes": 43244,
+      "sha256": "9fadc29e61f291496697be88b784a2bfae2d1fb582deed315494f7f67c2d52a2"
     },
     {
       "path": "src/zombie/roadmap.ts",
@@ -858,8 +858,8 @@
     },
     {
       "path": "test/context.test.ts",
-      "bytes": 38348,
-      "sha256": "d55a90a95707e0a5a82dad8967b436bd3890c4931545e2725d893f9e06579de9"
+      "bytes": 39406,
+      "sha256": "0de606619f6502e03e9e99dba0d095b94d4642e992f7b23ef6782734e7b3b77f"
     },
     {
       "path": "test/design.test.ts",
@@ -905,6 +905,11 @@
       "path": "test/installSpace.test.ts",
       "bytes": 2234,
       "sha256": "8d589c1d8e2423869c788c11435e0fc23be6abc5145d7b66c9fb54cc09671c71"
+    },
+    {
+      "path": "test/intentChecklistRuntime.test.ts",
+      "bytes": 1618,
+      "sha256": "ddc6ac649e52e4308b36b1f7e0bc464a9986df868aefea74c7a29872a923bc7c"
     },
     {
       "path": "test/intentJudge.test.ts",
@@ -983,8 +988,8 @@
     },
     {
       "path": "test/plugin.test.ts",
-      "bytes": 103143,
-      "sha256": "d76e338fce3c3b1c84436fdf45e0dab229f6c97feb639e4227da1b0c549042f1"
+      "bytes": 104602,
+      "sha256": "d4a6fea5b680d4b12d869b78d66f8be8f313cfa4290a376f832f11b7cc94d5af"
     },
     {
       "path": "test/promptBudget.test.ts",
