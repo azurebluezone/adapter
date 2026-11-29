@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-11-29T18:35:34.813Z",
+  "generated_at": "2026-11-29T18:36:31.265Z",
   "scope": [
     "src",
     "bin",
@@ -16,9 +16,9 @@
   "file_count": 214,
   "total_bytes": 2033874,
   "git": {
-    "commit": "94c92f4",
+    "commit": "9258ce8",
     "branch": "main",
-    "dirty": true
+    "dirty": false
   },
   "files": [
     {

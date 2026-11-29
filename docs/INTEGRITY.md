@@ -8,17 +8,17 @@
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
 ║  root  072569623e13805c137e415d1564bb32a05c3449bae9c72a7446374f26e91036  ║
-║  files 214 · bytes 2033874 · base 94c92f4 · dirty                        ║
+║  files 214 · bytes 2033874 · base 9258ce8 · clean                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2026-11-29T18:35:34.813Z` |
-| Base commit | `94c92f4` |
+| Generated (UTC) | `2026-11-29T18:36:31.265Z` |
+| Base commit | `9258ce8` |
 | Branch | `main` |
-| Code tree | `dirty` |
+| Code tree | `clean` |
 | Files | 214 |
 | Bytes | 2033874 |
 | Root SHA-256 | `072569623e13805c137e415d1564bb32a05c3449bae9c72a7446374f26e91036` |
