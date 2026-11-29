@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Visible-surface check: footprint health, automatic roadmap, the judge debate
-// cards, the release gate, the UI payload shape and the context-pack sections.
+// Visible-surface check: footprint health, automatic roadmap, the UI payload shape
+// and the context-pack sections.
 //
 //   node --experimental-strip-types scripts/check-ui-surface.mjs
 //
@@ -15,11 +15,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { AGENT_CONTROLLERS } from "../src/agents/index.ts";
 import { buildContextPack } from "../src/zombie/context.ts";
-import { formatContractBlock } from "../src/zombie/goalContract.ts";
-import { buildJudgePrompt, debateTranscript, judgeGate, JUDGE_MAX_QUESTIONS } from "../src/zombie/intentJudge.ts";
 import { memoryCompactFile, ssotFile, syllabusFile } from "../src/zombie/paths.ts";
 import { ROADMAP_MIN_FILES, roadmapFile, roadmapSummary } from "../src/zombie/roadmap.ts";
-import { toolSpecs } from "../src/zombie/server.ts";
 import { recordProjectFootprint } from "../src/zombie/syllabus.ts";
 import { hasEmojiOrIcon, uiCard } from "../src/zombie/uiCard.ts";
 
@@ -102,204 +99,7 @@ check(
   sparseSyllabus.includes(`below the ${ROADMAP_MIN_FILES}-file big-project threshold`),
 );
 
-// 3. The judge prompt is built from the original request and the syllabus, and
-//    it routes real skill loading; the worker's claim has no field to hide in.
-const contractBlock = formatContractBlock({
-  id: "gc-ui",
-  status: "open",
-  goal: "Ship the visible surface",
-  input: "original user request",
-  deliverable: "cards and roadmap",
-  result: "pending",
-  scope: "src, scripts",
-  openedAt: "2026-11-23T00:00:00.000Z",
-  expected: "UI_SURFACE_OK",
-  check: "node scripts/check-ui-surface.mjs",
-  pass: "exit 0 and UI_SURFACE_OK",
-  match: "contains",
-  guard: "path:line evidence",
-});
-const judgePrompt = buildJudgePrompt({
-  originalRequest: "USER_REQUEST_SENTINEL: footprint health, roadmap, judge debate and tone",
-  contract: {
-    id: "gc-ui",
-    goal: "Ship the visible surface",
-    deliverable: "cards and roadmap",
-    result: "pending",
-    scope: "src, scripts",
-    openedAt: "2026-11-23T00:00:00.000Z",
-    expected: "UI_SURFACE_OK",
-    check: "node scripts/check-ui-surface.mjs",
-  },
-  syllabusExcerpt: `Contract gc-ui\n\n${contractBlock}`,
-  evidence: [{ tool: "shell", target: "node scripts/check-ui-surface.mjs", output: "UI_SURFACE_OK" }],
-});
-check("the judge prompt carries the original request", judgePrompt.includes("USER_REQUEST_SENTINEL"));
-check("the judge prompt carries the syllabus facts", judgePrompt.includes("### Goal Contract gc-ui"));
-check(
-  "the judge prompt routes skill loading",
-  judgePrompt.includes("skill_catalog") && judgePrompt.includes("action=route") && judgePrompt.includes("action=get"),
-);
-check(
-  "the judge prompt reads the syllabus and the web when version-sensitive",
-  judgePrompt.includes("read_syllabus") && judgePrompt.includes("websearch"),
-);
-check("the judge prompt carries the routed-skill section", judgePrompt.includes("## Routed skills"));
-check("the judge prompt has no worker-summary field", !/worker summary/i.test(judgePrompt));
-check("the judge may ask, but the answer stays the worker's job", judgePrompt.includes("action=ask"));
-check("the judge question budget is two", JUDGE_MAX_QUESTIONS === 2);
-
-// 4. The real tool: ask, answer and record produce visible cards that show both
-//    sides, and the worker cannot approve itself.
-const judgeRoot = makeProject();
-const contractID = "gc-ui";
-fs.writeFileSync(
-  syllabusFile(judgeRoot),
-  `# Syllabus\n\n${contractBlock}\n\n### Investigation notes\n\n- The preview bug came from a truncated description.\n`,
-);
-const store = new Map();
-const storage = {
-  get: async (key) => (store.has(key) ? store.get(key) : null),
-  set: async (key, value) => {
-    store.set(key, value);
-  },
-  remove: async (key) => {
-    store.delete(key);
-  },
-};
-const cards = [];
-const deps = {
-  projectRoot: () => judgeRoot,
-  installRoot: () => judgeRoot,
-  storage,
-  refreshSsot: () => ({ sha256: "0", file: ssotFile(judgeRoot), bytes: 0 }),
-  modelPlan: () => ({}),
-  synthetic: async (input) => {
-    cards.push(input);
-  },
-};
-const specs = toolSpecs(deps);
-const intentJudge = specs.find((spec) => spec.name === "intent_judge");
-check("the intent_judge tool is registered", Boolean(intentJudge));
-
-await storage.set(`judge/contract/${contractID}`, {
-  contractID,
-  sessionID: "ses_worker",
-  openedAt: new Date(Date.now() - 200_000).toISOString(),
-  check: "node scripts/check-ui-surface.mjs",
-  expected: "UI_SURFACE_OK",
-});
-await storage.set(`judge/intent/${contractID}`, {
-  contractID,
-  sessionID: "ses_worker",
-  request: "USER_REQUEST_SENTINEL: footprint health, roadmap, judge debate and tone",
-});
-await storage.set("judge/agent/ses_judge", { agent: "intent-judge" });
-
-const promptResult = await intentJudge.run({ action: "prompt", contractID }, { sessionID: "ses_worker" });
-check("the tool returns the built judge prompt", String(promptResult.prompt).includes("USER_REQUEST_SENTINEL"));
-check("the prompt action marks the judge due state", promptResult.due === true);
-
-const firstAsk = await intentJudge.run(
-  { action: "ask", contractID, question: "Which real file proves the roadmap is written?" },
-  { sessionID: "ses_judge" },
-);
-check("the judge can ask one question", firstAsk.asked === 1 && firstAsk.remaining === 1);
-const askCard = cards.find((card) => card.metadata?.kind === "intent-judge-question");
-check("the question is visible as a card", Boolean(askCard));
-check("the question card shows the judge side", Boolean(askCard) && askCard.text.includes("Which real file"));
-check("the question card uses the native full-message surface", askCard?.metadata?.source === "goal");
-check("the question card has no emoji or icon", askCard ? !hasEmojiOrIcon(askCard.text) : false);
-
-const answer = await intentJudge.run(
-  { action: "answer", contractID, answer: "src/zombie/roadmap.ts:233 writes the file; check output UI_SURFACE_OK." },
-  { sessionID: "ses_worker" },
-);
-const answerCard = cards.find((card) => card.metadata?.kind === "intent-judge-answer");
-check("the worker can answer the question", answer.answered === 1);
-check("the answer card shows both sides", Boolean(answerCard) && answerCard.text.includes("Which real file") && answerCard.text.includes("roadmap.ts:233"));
-check("the answer card has no emoji or icon", answerCard ? !hasEmojiOrIcon(answerCard.text) : false);
-
-const secondAsk = await intentJudge.run(
-  { action: "ask", contractID, question: "Which command produced the PASS evidence?" },
-  { sessionID: "ses_judge" },
-);
-check("the judge may ask a second question", secondAsk.asked === 2);
-let thirdAskFailed = false;
-try {
-  await intentJudge.run({ action: "ask", contractID, question: "A third question that should be refused." }, { sessionID: "ses_judge" });
-} catch {
-  thirdAskFailed = true;
-}
-check("a third question is refused", thirdAskFailed);
-await intentJudge.run(
-  { action: "answer", contractID, answer: "node --experimental-strip-types scripts/check-ui-surface.mjs exited 0." },
-  { sessionID: "ses_worker" },
-);
-
-let selfApprovalFailed = false;
-try {
-  await intentJudge.run({ action: "record", contractID, status: "PASS", reason: "the worker tries to approve itself" }, { sessionID: "ses_worker" });
-} catch {
-  selfApprovalFailed = true;
-}
-check("the worker cannot record its own verdict", selfApprovalFailed);
-
-const verdict = await intentJudge.run(
-  { action: "record", contractID, status: "PASS", reason: "src/zombie/roadmap.ts:233 exists; check exited 0 with UI_SURFACE_OK" },
-  { sessionID: "ses_judge" },
-);
-const verdictCard = cards.find((card) => card.metadata?.kind === "intent-judge-verdict");
-check("the judge can record PASS", verdict.status === "PASS");
-check("the verdict card shows the debate", Boolean(verdictCard) && verdictCard.text.includes("Which real file") && verdictCard.text.includes("roadmap.ts:233"));
-check("the verdict card states the verdict", Boolean(verdictCard) && verdictCard.text.includes("Intent judge verdict: PASS"));
-check("the verdict card has no emoji or icon", verdictCard ? !hasEmojiOrIcon(verdictCard.text) : false);
-
-const transcript = debateTranscript({
-  contractID,
-  sessionID: "ses_worker",
-  workerClaim: "worker claim",
-  questions: [{ at: "2026-11-23T00:01:00.000Z", question: "q1", answer: "a1" }],
-  verdict: { contractID, status: "FAIL", reason: "missing file", at: "2026-11-23T00:02:00.000Z", judge: "intent-judge" },
-});
-check(
-  "the transcript keeps both sides and the verdict",
-  transcript.includes("worker claim") && transcript.includes("q1") && transcript.includes("a1") && transcript.includes("FAIL"),
-);
-
-// 5. The gate: due with no verdict blocks, PASS releases, FAIL blocks, and the
-//    judge's own turn is never blocked by its own gate.
-const dueNow = Date.now();
-const openedAt = new Date(dueNow - 200_000).toISOString();
-check("due with no verdict blocks the worker", judgeGate({ due: true, verdict: null, contractID }).blocked === true);
-check(
-  "a PASS verdict releases the worker",
-  judgeGate({
-    due: true,
-    verdict: { contractID, status: "PASS", reason: "evidence", at: openedAt, judge: "intent-judge" },
-    contractID,
-  }).blocked === false,
-);
-check(
-  "a FAIL verdict keeps the worker blocked",
-  judgeGate({
-    due: true,
-    verdict: { contractID, status: "FAIL", reason: "evidence", at: openedAt, judge: "intent-judge" },
-    contractID,
-  }).blocked === true,
-);
-check(
-  "the judge turn itself is not blocked",
-  judgeGate({
-    due: true,
-    verdict: null,
-    contractID,
-    judgeTurn: true,
-  }).blocked === false,
-);
-check("before the delay nothing blocks", judgeGate({ due: false, verdict: null, contractID }).blocked === false);
-
-// 6. One UI payload shape: full text in `description`, source `goal`, no
+// 3. One UI payload shape: full text in `description`, source `goal`, no
 //    emoji/icon, and every synthetic call site goes through the helper.
 const card = uiCard({ sessionID: "ses_ui", kind: "demo", text: "Footprint check\n\nProblems found: 2" });
 check("the card keeps the full text", card.description === "Footprint check\n\nProblems found: 2");
@@ -321,7 +121,7 @@ for (const file of ["src/zombie/server.ts", "src/plugin.ts"]) {
   check(`${file}: no raw short description card remains`, !/description:\s*"zombiecoder/.test(source));
 }
 
-// 7. Every agent prompt carries the tone, narration, no-symbol and
+// 4. Every agent prompt carries the tone, narration, no-symbol and
 //    one-question rules through the shared block.
 const prompts = AGENT_CONTROLLERS.map((agent) => [agent.id, agent.prompt()]);
 const requiredRules = [
@@ -337,7 +137,7 @@ for (const rule of requiredRules) {
   check(`every prompt carries the rule: ${rule}`, missing.length === 0, missing.join(", "));
 }
 
-// 8. The context pack shows the original intent, judge state, latest
+// 5. The context pack shows the original intent, judge state, latest
 //    investigation, roadmap and the archive pointer.
 const contextRoot = bigRoot;
 fs.writeFileSync(
@@ -380,7 +180,10 @@ const pack = buildContextPack(
   },
 );
 check("the pack shows the stored original intent", pack.text.includes("ORIGINAL_INTENT_SENTINEL"));
-check("the pack shows the judge state", pack.text.includes("### Judge state") && pack.text.includes("Pending question"));
+check(
+  "the pack shows the deterministic judge state",
+  pack.text.includes("### Judge state") && pack.text.includes("Release: final response requires PASS"),
+);
 check("the pack shows the latest investigation lesson", pack.text.includes("### Latest investigation (syllabus)"));
 check("the pack shows the roadmap", pack.text.includes("### Roadmap (auto)") && pack.text.includes(roadmapFile(contextRoot)));
 check("the pack points at the append-only archive", pack.text.includes("append-only at"));

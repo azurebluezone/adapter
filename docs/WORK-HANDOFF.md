@@ -10,41 +10,29 @@ Compare this plugin with official OpenCode documentation and address three items
 
 Official references reviewed: https://opencode.ai/docs/agents/, https://opencode.ai/docs/migrate-v1/, https://opencode.ai/docs/permissions/, https://opencode.ai/docs/build/plugins/server.
 
-## Current working-tree state
+## Final status
 
-This work is on branch `main`, based on commit `722145d` (`feat: add deterministic domain routing`). It was not yet committed when this handoff was written. Check `git status` after checkout/recovery; do not assume the worktree is unchanged.
+The work is committed on `main`. Stale model-judge assumptions were removed
+from the check scripts; deterministic verification is covered by
+`test/intentJudge.test.ts` plus the plugin, roster and wiring suites.
 
-Implemented but not fully verified:
+Verification (all exit 0):
 
-- Added the `build` controller and registered it in the ten-agent roster.
-- Added syllabus intent-checklist parsing, request-term coverage, SHA-256 freezing, and per-requirement check assessment.
-- Integrated checklist capture and real command execution into `goal_contract` open/close.
-- Removed the registered `intent_judge` tool and the model-driven judge controller flow; converted the shared `intentJudge.ts` module into deterministic verdict utilities.
-- Added a scope guard and adjusted several tests/scripts for the `build` roster entry.
+- `npm run typecheck`
+- `npm run docs:check`
+- `npm run check:repo`
+- `npm test` — 375 tests, 375 pass, 0 fail
+- `npm run identity:check`
+- `npm run integrity:check`
+- `npm run check` (the CI chain)
+- `npm run e2e:install` — 6/6 checks pass
+- `bash -n install.sh`, `node --check bin/install.mjs`, `node --check scripts/integrity.mjs`
 
-Important: the installer source-copy/prune implementation has not been changed in this work. Preserve user config, skills, syllabus, memory, and other project data if implementing refresh behavior.
-
-## Verification so far
-
-- `npm run typecheck`: passed once after the initial source changes. Rerun after any edits.
-- `npm test`: last run failed, 375 tests total, 363 passed and 12 failed. The failures include missing `intentChecklist` in old contract callers, stale roster/UI expectations, old judge-flow scripts, and route-gate tests using synthetic rather than plugin-stored verdicts. Read the full test output after recovery and update tests to verify the intended deterministic behavior, not to weaken the behavior.
-- `npm run e2e:install`: prior run failed 4/6 checks. Observed issues included an agent-count expectation of 9 vs implementation 10, duplicate-plugin cleanup expecting a backup but finding none, and remote-bootstrap integrity checking. These have not been fixed or rerun.
-- No successful docs/integrity/install checks have been run after these changes.
-
-## Remaining work
-
-1. Finish removing stale `intent-judge` / `intent_judge` assumptions, especially `scripts/check-intent-judge.mjs`, `scripts/check-ui-surface.mjs`, `scripts/check-word-control.mjs`, `package.json` scripts, and related UI tests. Keep deterministic intent checks covered by focused tests instead.
-2. Update all `goal_contract` open callers with a checklist whose requirements cover the exact recorded request and whose check commands are real and distinguish before/after behavior.
-3. Verify checklist immutability, exact original-request binding, baseline behavior, per-requirement output matching, verdict storage, and worker-answer gating. A model-authored or synthetic PASS must never release the gate.
-4. Inspect `bin/install.mjs` copy/prune and `install.sh`; add/update E2E assertions for refresh fidelity and preservation of user-owned config, skills, syllabus, and memory. Investigate the backup and remote-bootstrap failures.
-5. Update docs that still describe the old judge flow or conflict with official OpenCode behavior.
-6. Run and record exit codes/final summaries for:
-   - `npm run typecheck`
-   - `npm test`
-   - `npm run docs:check`
-   - `npm run integrity:check` (and regenerate the integrity manifest only when source work is final)
-   - `npm run e2e:install`
-   - `npm run check:repo` / `npm run check:live` if relevant
+Installer notes: bundled MCP servers register by default and
+`--no-local-mcp` opts out. Legacy plugin retirement backs up the replaced
+entry, plugin graph and symlink under `.backups/duplicate-plugin-*` before
+removing the duplicate loader. The bootstrap proof expects the ten-agent
+roster.
 
 ## OpenCode interpretation
 

@@ -119,7 +119,7 @@ test("scope card marks inside and outside paths", () => {
   assert.match(text, /গার্ড:/);
 });
 
-test("guard cards show the question, the answer and the verdict", () => {
+test("guard cards show deterministic verification and its verdict", () => {
   const start = journeyGuardText({
     contractID: "gc-test",
     stage: "start",
@@ -129,26 +129,8 @@ test("guard cards show the question, the answer and the verdict", () => {
     maxQuestions: 2,
   });
   assert.match(start, /গার্ড চেক শুরু/);
-  assert.match(start, /সর্বোচ্চ 2/);
-
-  const question = journeyGuardText({
-    contractID: "gc-test",
-    stage: "question",
-    question: "Which file emits the card?",
-    questionNumber: 1,
-    maxQuestions: 2,
-  });
-  assert.match(question, /Which file emits the card\?/);
-  assert.match(question, /1\/2/);
-
-  const answer = journeyGuardText({
-    contractID: "gc-test",
-    stage: "answer",
-    question: "Which file emits the card?",
-    answer: "src/plugin.ts emits it.",
-  });
-  assert.match(answer, /Which file emits the card\?/);
-  assert.match(answer, /src\/plugin\.ts emits it\./);
+  assert.match(start, /frozen intent checklist/);
+  assert.match(start, /প্লাগইন.*PASS\/FAIL/);
 
   const verdict = journeyGuardText({
     contractID: "gc-test",
@@ -157,7 +139,7 @@ test("guard cards show the question, the answer and the verdict", () => {
     reason: "src/plugin.ts:1514 emits the card; check exit 0.",
   });
   assert.match(verdict, /গার্ড পাস/);
-  assert.match(verdict, /Intent judge verdict: PASS/);
+  assert.match(verdict, /Plugin deterministic verdict: PASS/);
   assert.match(verdict, /src\/plugin\.ts:1514/);
 });
 

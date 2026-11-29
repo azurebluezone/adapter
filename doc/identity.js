@@ -21,10 +21,10 @@ export const IDENTITY = Object.freeze({
 
 export const IDENTITY_MANIFEST = Object.freeze({
   version: "0.1.0",
-  generated_at: "2026-11-23T06:01:53.220Z",
+  generated_at: "2026-11-29T16:21:07.659Z",
   algorithm: "sha256",
   scope: "canonical JSON of this object, checksum field removed",
-  checksum: "a9a5446e11c60a2256fedb9099d699e57d9c19607409258c8a09cd61403bd225",
+  checksum: "afe05416e9ed660cc69d3ec3ea6ca60b2d0c49a0027da53a9ddd32b41b17afc2",
 });
 
 export const HEADER = Object.freeze({ name: "X-ZombieCoder-Powered-By", value: "ZombieCoder-by-SahonSrabon" });

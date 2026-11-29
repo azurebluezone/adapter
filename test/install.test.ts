@@ -158,10 +158,11 @@ test("installer never writes provider/undefined when /models is empty", async ()
         assert.ok(provider, "supplied provider URL was not registered");
         assert.equal(provider.settings.apiKey, undefined);
         assert.deepEqual(provider.models, {});
-        // Bundled MCP servers are opt-in, not a default surface.
-        assert.equal(config.mcp, undefined);
-        assert.match(result.stdout, /copy MCP servers.*skipped \(opt-in/);
-        assert.match(result.stdout, /verify MCP tools \(stdio\).*skipped \(opt-in/);
+        // Bundled MCP servers are a default surface for clean installs.
+        for (const name of ["image-brand", "public-api", "cdp"]) {
+          assert.equal(config.mcp?.servers?.[name]?.type, "local", `mcp.${name} missing by default`);
+        }
+        assert.match(result.stdout, /copy MCP servers.*3 server\(s\)/);
         assert.equal(zombiecoder.installMode, "project");
         assert.equal(zombiecoder.customProviderUrl, base);
         // Native global skill: SKILL.md, not only the legacy flat file.
@@ -412,7 +413,10 @@ test("installer retires a generated legacy home plugin entry instead of loading 
     const globalEntry = path.join(home, ".config", "opencode", "plugins", "zombiecoder.ts");
     assert.ok(fs.existsSync(globalEntry), "the global entrypoint must exist");
     assert.equal(fs.existsSync(legacyEntry), false, "the legacy entrypoint must not register a second plugin");
-    assert.equal(fs.existsSync(path.join(legacyRoot, ".backups")), false, "clean install must not create backup directories");
+    const backupRoot = path.join(legacyRoot, ".backups");
+    const backups = fs.existsSync(backupRoot) ? fs.readdirSync(backupRoot) : [];
+    assert.ok(backups.length > 0, "retirement must back up the generated legacy entry");
+    assert.ok(fs.existsSync(path.join(backupRoot, backups[0], "zombiecoder.ts")), "backup must keep the legacy entry");
     assert.match(result.stdout, /retired/i);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
@@ -448,7 +452,14 @@ test("installer replaces a symlinked legacy plugin directory with one real canon
     assert.ok(fs.existsSync(path.join(canonicalPlugins, "zombiecoder.ts")));
     assert.ok(fs.existsSync(path.join(canonicalPlugins, "zombiecoder", "plugin.ts")));
     assert.equal(fs.existsSync(path.join(legacyPlugins, "zombiecoder.ts")), false);
-    assert.equal(fs.existsSync(path.join(legacyRoot, ".backups")), false, "clean install must not create backup directories");
+    const backupRoot = path.join(legacyRoot, ".backups");
+    const backups = fs.existsSync(backupRoot) ? fs.readdirSync(backupRoot) : [];
+    assert.ok(backups.length > 0, "retirement must back up the symlinked legacy graph");
+    assert.ok(fs.existsSync(path.join(backupRoot, backups[0], "zombiecoder.ts")), "backup must keep the legacy entry");
+    assert.ok(
+      fs.existsSync(path.join(backupRoot, backups[0], "install-plugins.symlink")),
+      "backup must record the replaced plugins symlink",
+    );
     assert.equal(fs.existsSync(path.join(legacyPlugins, "zombiecoder.ts")), false);
     assert.match(result.stdout, /retired/i);
   } finally {
@@ -927,30 +938,20 @@ test("installer passes the provider key to the probe and to opencode.json", asyn
   );
 });
 
-test("installer leaves bundled MCP servers out unless --with-local-mcp is passed", async () => {
+test("installer registers bundled MCP servers by default and --no-local-mcp opts out", async () => {
   await withServer(
     (_req, res) => {
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify({ object: "list", data: [] }));
     },
     async (base) => {
-      const off = await installProject(base);
-      try {
-        assert.equal(off.status, 0, String(off.stderr || off.stdout || ""));
-        const config = JSON.parse(fs.readFileSync(path.join(off.root, "opencode.json"), "utf8"));
-        assert.equal(config.mcp, undefined, "bundled MCP servers were registered without opt-in");
-        assert.match(off.stdout, /copy MCP servers.*skipped \(opt-in/);
-      } finally {
-        fs.rmSync(off.root, { recursive: true, force: true });
-      }
-
-      const on = await installProject(base, ["--with-local-mcp"]);
+      const on = await installProject(base);
       try {
         assert.equal(on.status, 0, String(on.stderr || on.stdout || ""));
         const config = JSON.parse(fs.readFileSync(path.join(on.root, "opencode.json"), "utf8"));
         for (const name of ["image-brand", "public-api", "cdp"]) {
           const entry = config.mcp?.servers?.[name];
-          assert.ok(entry, `mcp.${name} missing with --with-local-mcp`);
+          assert.ok(entry, `mcp.${name} missing by default`);
           assert.equal(entry.type, "local");
           assert.ok(
             fs.existsSync(entry.command[1]),
@@ -958,14 +959,25 @@ test("installer leaves bundled MCP servers out unless --with-local-mcp is passed
           );
           assert.match(entry.command[1], new RegExp(`[\\\\/]mcp[\\\\/]${name}[\\\\/]server\\.mjs$`));
         }
+        assert.match(on.stdout, /copy MCP servers.*3 server\(s\)/);
       } finally {
         fs.rmSync(on.root, { recursive: true, force: true });
+      }
+
+      const off = await installProject(base, ["--no-local-mcp"]);
+      try {
+        assert.equal(off.status, 0, String(off.stderr || off.stdout || ""));
+        const config = JSON.parse(fs.readFileSync(path.join(off.root, "opencode.json"), "utf8"));
+        assert.equal(config.mcp, undefined, "bundled MCP servers were registered despite --no-local-mcp");
+        assert.match(off.stdout, /copy MCP servers.*skipped \(--no-local-mcp\)/);
+      } finally {
+        fs.rmSync(off.root, { recursive: true, force: true });
       }
     },
   );
 });
 
-test("installer keeps an owner-installed MCP server when bundled servers are opt-in", async () => {
+test("installer keeps an owner-installed MCP server when bundled servers are disabled", async () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "zombiecoder-mcp-owner-"));
   const mcpDir = path.join(root, ".opencode", "mcp", "cdp");
   fs.mkdirSync(mcpDir, { recursive: true });
@@ -984,6 +996,7 @@ test("installer keeps an owner-installed MCP server when bundled servers are opt
     "--no-opencode",
     "--no-mcp-check",
     "--no-space-check",
+    "--no-local-mcp",
   ]);
   try {
     assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));

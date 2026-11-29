@@ -181,7 +181,7 @@ Options:
   --allow-slow           keep a provider even when prompt throughput is below 20 tok/s
   --no-probe-tools       skip the tool-call capability probe
   --mcp-url <url>        optional remote MCP server URL
-  --with-local-mcp       copy and register the bundled stdio MCP servers (off by default)
+  --no-local-mcp         skip copying/registering bundled stdio MCP servers (enabled by default)
   --origin-url <url>     optional public origin handshake URL
   --no-install           skip npm install
   --no-lsp               skip LSP server install + lsp config generation
@@ -401,9 +401,9 @@ if (DO_SPACE_CHECK) {
 const FAST_MODE = flag("--fast");
 const ALLOW_SLOW = flag("--allow-slow");
 const PROBE_TOOLS = !flag("--no-probe-tools");
-// The bundled stdio servers stay in the package, but registering them by
-// default made every install advertise tools the owner never asked for.
-const WITH_LOCAL_MCP = flag("--with-local-mcp");
+// Bundled MCP servers are configured by default so clean installs expose their
+// shipped tools without a manual second step. Owners can explicitly opt out.
+const WITH_LOCAL_MCP = !flag("--no-local-mcp");
 const MODEL_STRATEGY_FLAG = value("--model-strategy", null);
 const ALLOWED_STRATEGIES = new Set(["auto", "custom", "free", "baseline", "random"]);
 if (MODEL_STRATEGY_FLAG !== null && !ALLOWED_STRATEGIES.has(String(MODEL_STRATEGY_FLAG))) {
@@ -876,6 +876,24 @@ function retireLegacyDuplicateEntry() {  const installRoot = path.resolve(CONFIG
   const removeGenerated = (source) => {
     fs.rmSync(source, { recursive: true, force: true });
   };
+  const legacyEntry = path.join(otherPlugins, "zombiecoder.ts");
+  const legacyGraph = path.join(otherPlugins, "zombiecoder");
+  if (fs.existsSync(legacyEntry) || fs.existsSync(legacyGraph) || isLink(otherPlugins)) {
+    const backupRoot = path.join(other.root, ".backups");
+    ensureDir(backupRoot);
+    let backup = path.join(backupRoot, `duplicate-plugin-${Date.now()}-${process.pid}`);
+    let suffix = 0;
+    while (fs.existsSync(backup)) backup = path.join(backupRoot, `duplicate-plugin-${Date.now()}-${process.pid}-${++suffix}`);
+    ensureDir(backup);
+    if (isLink(otherPlugins)) {
+      fs.writeFileSync(path.join(backup, "plugins.symlink"), fs.readlinkSync(otherPlugins) + "\\n");
+    }
+    if (isLink(installPlugins)) {
+      fs.writeFileSync(path.join(backup, "install-plugins.symlink"), fs.readlinkSync(installPlugins) + "\n");
+    }
+    if (fs.existsSync(legacyEntry)) fs.cpSync(legacyEntry, path.join(backup, "zombiecoder.ts"));
+    if (fs.existsSync(legacyGraph)) fs.cpSync(legacyGraph, path.join(backup, "zombiecoder"), { recursive: true });
+  }
 
   let sameFile = false;
   try {
@@ -1437,12 +1455,11 @@ await step("seed native skills", async () => {
   )}/ (${SKILL_CATALOG.length} catalog)`;
 });
 
-// ---- 2c. optional in-repo MCP servers ----------------------------------------
-// The package still ships stdio MCP servers under mcp/, but they are opt-in:
-// registering them by default polluted every config with tools the owner never
-// requested. --with-local-mcp copies and registers them explicitly.
+// ---- 2c. bundled in-repo MCP servers -----------------------------------------
+// These shipped servers are configured by default for clean installs.
+// --no-local-mcp is the explicit opt-out.
 await step("copy MCP servers", () => {
-  if (!WITH_LOCAL_MCP) return "skipped (opt-in: --with-local-mcp)";
+  if (!WITH_LOCAL_MCP) return "skipped (--no-local-mcp)";
   const source = path.join(PACKAGE_ROOT, "mcp");
   if (!fs.existsSync(source)) return "none (this package has no mcp/ directory)";
   const target = path.join(CONFIG_DIR, "mcp");
@@ -1467,7 +1484,7 @@ if (WITH_LOCAL_MCP) {
   report.steps.push({
     step: "isolate alternate MCP root",
     ok: true,
-    detail: "skipped (opt-in: --with-local-mcp)",
+    detail: "skipped (--no-local-mcp)",
   });
 }
 
@@ -1619,11 +1636,12 @@ await step("seed zombiecoder config", () => {
     customProviderApiKey: PROVIDER_KEY,
     mcpUrl: MCP_URL,
     // Environment-owned MCP namespaces. The plugin reads this list and never
-    // hardcodes a server name. Without --with-local-mcp the owner's existing
-    // list survives; the plugin still works with an empty list.
-    mcpAllow: WITH_LOCAL_MCP
-      ? listMcpServers(path.join(CONFIG_DIR, "mcp")).map((server) => server.name)
-      : Array.isArray(existing.mcpAllow) ? existing.mcpAllow : [],
+    // hardcodes a server name. Preserve owner entries and add bundled servers;
+    // --no-local-mcp leaves existing entries untouched.
+    mcpAllow: [...new Set([
+      ...(Array.isArray(existing.mcpAllow) ? existing.mcpAllow : []),
+      ...(WITH_LOCAL_MCP ? listMcpServers(path.join(CONFIG_DIR, "mcp")).map((server) => server.name) : []),
+    ])],
     // The plugin protects its source tree from writes made by sessions whose
     // working directory is elsewhere. Record where this install came from.
     sourceRoot: PACKAGE_ROOT,
@@ -1975,10 +1993,9 @@ await step("sync opencode.json (providers, agents, permissions, MCP)", async () 
     else delete next.model;
   }
 
-  // Bundled stdio servers are registered only with --with-local-mcp; they need
-  // no network but they are not a default surface. The remote MCP is registered
-  // only when the probe actually reached it — a dead default URL in
-  // opencode.json slows every boot and teaches the user to ignore errors.
+  // Bundled stdio servers are registered by default and need no network. The
+  // remote MCP is registered only when the probe actually reached it — a dead
+  // default URL in opencode.json slows every boot and teaches the user to ignore errors.
   //
   // V2 shape first: direct `mcp.<name>` entries are moved under `mcp.servers`
   // and `enabled:false` becomes `disabled:true`. A V1-shaped entry is ignored by
@@ -2103,7 +2120,7 @@ if (DO_PROVIDER_CONFIG && DO_MCP_CHECK && WITH_LOCAL_MCP) {
     step: "verify MCP tools (stdio)",
     ok: true,
     detail: !WITH_LOCAL_MCP
-      ? "skipped (opt-in: --with-local-mcp)"
+      ? "skipped (--no-local-mcp)"
       : DO_MCP_CHECK
         ? "skipped (--no-provider-config)"
         : "skipped (--no-mcp-check)",

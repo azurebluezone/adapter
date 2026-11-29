@@ -7,21 +7,21 @@
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  e86134d3b98da05815d45269c370a472402ee9d1eeb2bbf4d10cda893dc55d16  ║
-║  files 206 · bytes 1991920 · base f1ea8fd · dirty                        ║
+║  root  ecf4bb6ba44c41299a8416bd081fa59163f271b16638171b066a8a31b91bc3e9  ║
+║  files 209 · bytes 1964149 · base 2ca53fe · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2026-11-25T15:10:01.412Z` |
-| Base commit | `f1ea8fd` |
+| Generated (UTC) | `2026-11-29T16:46:17.051Z` |
+| Base commit | `2ca53fe` |
 | Branch | `main` |
 | Code tree | `dirty` |
-| Files | 206 |
-| Bytes | 1991920 |
-| Root SHA-256 | `e86134d3b98da05815d45269c370a472402ee9d1eeb2bbf4d10cda893dc55d16` |
+| Files | 209 |
+| Bytes | 1964149 |
+| Root SHA-256 | `ecf4bb6ba44c41299a8416bd081fa59163f271b16638171b066a8a31b91bc3e9` |
 
 ## Scope
 
@@ -47,7 +47,7 @@ npm run integrity:check
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|
-| `bin/install.mjs` | 96313 | `e47ba36799b0b756218c588b38ec4efa0211cde71ad0206839934a0f67783774` |
+| `bin/install.mjs` | 97226 | `275b9bec904c9356be2e48b235364dedfc5eeacf3fd8e43d5d07ba86d14f3e31` |
 | `bin/quick-install.mjs` | 5641 | `c6847f6d2dae8c70dfb2f03d665784e2f382884585a1f6e140b232dc8432bfcc` |
 | `docs/skills/bootstrap.md` | 574 | `0580d9dff2bf4a466597b5dcb41792ba7bba22175e37ff95dfa716acb057e51c` |
 | `docs/skills/cpanel.md` | 1867 | `f056fa581f9a0fa268556d8769fc2c5389a864fbd552e90b1692efde0c003537` |
@@ -72,7 +72,7 @@ npm run integrity:check
 | `docs/skills/typescript.md` | 638 | `07d314e2ab542bbfe39b5fdcfd1e4f8ebc255b61ca989c3f9970608e1095cc5e` |
 | `docs/skills/uiux-delivery.md` | 3952 | `c2a66f4f4f3edbee5135b6e4b05ef82165f35baf1f9a7138c0d0f0d268394e15` |
 | `docs/skills/web-delivery.md` | 4247 | `61ce13fc7897d4cb1a7bd59cfaa058ef6d94d6d7e7cb34295b179bc7e72cf0db` |
-| `install.sh` | 38130 | `c3785f31e1a7da6866ceadfa828afd165114cbcb2f2f7d6ff17e445d3daef002` |
+| `install.sh` | 38131 | `9bb2f12498a4f9114cf3eefa999894f10ac7e9e112ad518ed0f9d585ad02d80b` |
 | `LICENSE` | 1961 | `d06b8b22307bf25fa4e3dba778ad2ccc1350c2e5cd1b5e6ed40c2de25b6cd95a` |
 | `mcp/cdp/e2e-live.mjs` | 6342 | `5bba9df285ffec88c07da877df772b4c7f08aeedee21adf7845e1b7d4b961a53` |
 | `mcp/cdp/README.md` | 4509 | `9be4ea29ff1173489eeebf66746ce5113070b11f6c17050c6ac4bd85c9e3e559` |
@@ -93,24 +93,23 @@ npm run integrity:check
 | `mcp/public-api/sources.mjs` | 17211 | `bd18b936496f7cc34e390f2d3f8b5ac54a8cf412e7d447e40b42b26868ad55fc` |
 | `mcp/public-api/test/public-api.test.mjs` | 3599 | `eb0ffc399dfab82869c693130792b2da6c911e27126cffc8f4fbd5619c26ebd1` |
 | `mcp/shared/client.mjs` | 2609 | `acc65207ae92b58082f2ff1df8570d076c710b5303a6ea7fe51f6ac1a62c088c` |
-| `package.json` | 3402 | `851a6df7768e1355f34acae9c1a45817c34ae56be59bdb055109d3a9eef7753f` |
+| `package.json` | 3336 | `03ac475dd40117556bff11139734a08fd195f15828e75f7b51acd842f077d76a` |
 | `scripts/agent-model-sync-probe.mjs` | 8715 | `9c4035817fe57f01543fb348a334a6e161f31a9acecdfed4d8ab366e5c738607` |
-| `scripts/agents-check.mjs` | 6922 | `15860e03a508e6d034da4451f4fbf0fe219990ab56cd7f59435a20cd705f97a9` |
+| `scripts/agents-check.mjs` | 6938 | `dc7aa319d5f27070c6d82c739d7bd40da9d285bf480cbde03801b085f6b20a89` |
 | `scripts/allow-always-check.mjs` | 3138 | `514642a97a4f3a3a3f67b68789d8b2e1665680d2623e79d14ba640c6d395c257` |
 | `scripts/audit-install.mjs` | 9325 | `74ab674aa38fac5104a0ba89de7127f33ca12817d225602fe3df363ec61fa5d5` |
 | `scripts/check-claim-gate.mjs` | 6516 | `17a5e142e5270c99bc11683944012a2e1b77ce67a48d7b1db91b955256ca8343` |
 | `scripts/check-clone-install.mjs` | 8713 | `cd98c915d0e262299fd8fd903a9c8a16539b4184fe93ac8306a1f9569c453184` |
 | `scripts/check-install-assets.mjs` | 6538 | `2ebbd9ec3122f9ca50ef1501bb8c878b686ed970445ef02f46aadff2d0f445f0` |
-| `scripts/check-install-surface.mjs` | 10926 | `2590fe99130c047fdae52265772fbcee5153dc20788df2e23e60d608edac9d1f` |
-| `scripts/check-intent-judge.mjs` | 10972 | `46bffff6d5040732c4eaeb7f9fddb1b29fbf879612d2ae4e1f7cf92c21e656df` |
-| `scripts/check-journey-ui.mjs` | 10519 | `b7dbf6537f02aaa3ff6658ef3d0d4ca7b7c129c03e8f957f7308e940063c5866` |
+| `scripts/check-install-surface.mjs` | 10942 | `d4ead715da0954cbfe25dd45d7cdc1295a63aea7db018657e201647063cdaf10` |
+| `scripts/check-journey-ui.mjs` | 9897 | `f26d170125dec159aef5253700ab31cc183f541e3faeb233e031c2217574ba31` |
 | `scripts/check-release.mjs` | 6497 | `9ec29c06bbe9009b62d2452977c091fc407eb091684f06cb11d02e1417f642fc` |
 | `scripts/check-skill-library-yaml.mjs` | 10759 | `9f381d6eb1909629eff70d925239291b34391731b35d853ecf4c3426766ac357` |
-| `scripts/check-ui-surface.mjs` | 17412 | `828e370ddc9c4925a9adfe5b9c4e3a3ea4f770adf079639297ecfd7bd27c703d` |
-| `scripts/check-word-control.mjs` | 8451 | `19774ced859013a126a9ee4d28b0817d8e4af64bc4cf47a94ff7ff2e94bb287e` |
-| `scripts/configure.mjs` | 14622 | `28f32182db3801507ec223b6d41e8f306ec5924ddd21908736cabbf7ef72de46` |
+| `scripts/check-ui-surface.mjs` | 8650 | `d5fd7c484b4a036bc3a1304ed1ff533fdd31035b9a210f240debe907b5745e30` |
+| `scripts/check-word-control.mjs` | 4344 | `6dab7bff7f4d54a4471571ad4b1f1d30bf9ec71e01ca1455aca54cf1f9275a67` |
+| `scripts/configure.mjs` | 14554 | `2942e8901fb43ebf75149ec29a2cf8429889f02a6e6e8d05e264e6e3ee5c87fe` |
 | `scripts/docs-check.mjs` | 779 | `391e4b5f418b6357a67bba6019b2c2818fb3e86889a4eaba0722dc49802917e7` |
-| `scripts/e2e-install.mjs` | 14359 | `5cd83d49038061c85800dda280db0a646eac8a26d79a1aca02303e9c874e2972` |
+| `scripts/e2e-install.mjs` | 15665 | `9a49ec1f45a69af0fd6e85321de90f8817bedfda1509f7483520075776f26c3f` |
 | `scripts/e2e-modules.mjs` | 11543 | `1694ac11608f0d270a9d4f9b4495477a6faca49a75394f9ea5d639845eeba8a8` |
 | `scripts/finalize-probe.mjs` | 4698 | `ed5db5c8fcad94430a996a2897087e78bd03c19613784fc61e8480e656d8f9a8` |
 | `scripts/five-steps-probe.mjs` | 7003 | `f212a94be2e512963b5a5721797880c006089327efe6f8c02b7d26b5d70362da` |
@@ -120,19 +119,20 @@ npm run integrity:check
 | `scripts/lsp-probe.mjs` | 7294 | `77f7d44d6529d2d73376c4ca09053c046d3209af0b90ec1da5fda2335c4fe7ae` |
 | `scripts/merge-probe.mjs` | 4829 | `434ee159ce6937301fe3f22918b238c8e991c570c26a6e6157b5736c73d9a1dd` |
 | `scripts/modes-check.mjs` | 4343 | `6d606b06bb816eb50d58af0e35255e857292c90533b538e126fff7f1d4cb212f` |
-| `scripts/setup.mjs` | 13196 | `551c06728f72eca65bf16647d0801f3bf0c2a49f8920accf1a5827f939726611` |
+| `scripts/setup.mjs` | 13155 | `e94736e71aaebd3560c5d9636dc6a994a611f023edbcc779e3bf5c28b742a24a` |
 | `scripts/symbol-probe.mjs` | 3452 | `f9377dbe1d9f199a6d0a139ee46dc2ef4708fadc2dc1441ae5475c550dddc8fe` |
 | `scripts/verify-agent-route.mjs` | 8008 | `64647a5b434d85fc8d0bc5d31dd610a2a3df0f5a75624aead0265b27dd5f5a84` |
-| `scripts/verify-wiring.mjs` | 32588 | `5139198f9e0c064bc0271c743ebeeaffbc73947a300c8bfcb0b96207a408a134` |
+| `scripts/verify-wiring.mjs` | 32415 | `2027c429fc37d61eefa7eb49d30c5ae7ea20d0b02ffa47500d304e7f3fa74297` |
 | `src/agents.ts` | 13479 | `0e9fc2b22e375579fb2e77d8772717aec58cf31bd0bad91795cbd0dd4b46574e` |
 | `src/agents/base.ts` | 8987 | `0a9b0b480cdfc8e796631b109e2c69c62e6bc4714e1004ed796bef6c76a2ecfb` |
 | `src/agents/brishti.ts` | 1905 | `1a894e846c733aac9c61b3c22b7d5f3254dc3063bdd0b604b2e697763f087de5` |
-| `src/agents/defaults.ts` | 7828 | `bf2678d1e0182c8bdecc84d8df7fc50a7d11321b840652afef98a507949a4871` |
+| `src/agents/build.ts` | 1776 | `c2f7c8889247bd90a9e5120d38153ceb81402f4656c6ed10ccef8585e1b04556` |
+| `src/agents/defaults.ts` | 7619 | `9ba34f312390825d950385743a813434bf6935ced71eb239ab80c34a94c64772` |
 | `src/agents/domainRouting.ts` | 4216 | `6da1fa01acdfbbb4bf0faffa8bd6d1bcebb12b900d5a762d95a90e2c13aeb652` |
-| `src/agents/domainSkills.ts` | 3004 | `b0e2a6ecb0dfda46a33bd32816dee0f01c5082453580ede3dd751da2a244c80a` |
+| `src/agents/domainSkills.ts` | 2852 | `ef33029cfec23629c684334eb5c9eb2fb90d7f1be90621849e168c1963e4d050` |
 | `src/agents/halim.ts` | 1935 | `2ddc0f5097e4d703b0e64548f4e6e1f930ec2e0dcfa6b5743ab117421e5ec83f` |
-| `src/agents/index.ts` | 4570 | `1b2483cf76249071c82c440a9470e79fcef49da340a110a70cc64f66add34609` |
-| `src/agents/intentJudge.ts` | 3066 | `db3a7c94a20c7ecaaefe4a13549b8021e1b513fc4238847f6f0a051db4b68c9a` |
+| `src/agents/index.ts` | 4552 | `2797fd16b5cd3d4ab53b7d18ab15c93a43703adc77da5e39dcf90e9f1e896a33` |
+| `src/agents/intentJudge.ts` | 159 | `26112334f7758b1c189c255dc76b68850666ffc3e5ec52a0a9354306a1debdd6` |
 | `src/agents/jarin.ts` | 1650 | `ff791ee47845d672a9dc86754d6f046a57e6b919395246015b8ed97241a6f603` |
 | `src/agents/majnu.ts` | 1820 | `d3f0aa732c87dadd00cac7866b19e4a08440e5d56e86066e5d0ee79334f3e61a` |
 | `src/agents/manu.ts` | 1781 | `04d229ac7298a076a5db7673d8bf0a76cfe5d6cf8931ef9f64f5570a03c8aeca` |
@@ -143,18 +143,18 @@ npm run integrity:check
 | `src/agents/shared.ts` | 8372 | `78b4824adffae1e610df662f16a77ca229f93ca7e93b797447566af45092fbdc` |
 | `src/agents/tuhin.ts` | 1964 | `9ff9a03166f09d8909ae2da277e30d62fd0f81e1f6deb68f8f103d811a031f14` |
 | `src/agents/turn.ts` | 4172 | `774e933b29f1f5177e68e09b1bae5fe9c13086301f77c41da6a39761ac323114` |
-| `src/agents/types.ts` | 3927 | `cee8e4d443274a47855e1ecd90ddd85ee982b776528cbc29f5450d839d492569` |
+| `src/agents/types.ts` | 3920 | `b74c45d74025a6b6eb5df1ec3ac342142dae7d6a01dbe5c6814d5cdca3e7e185` |
 | `src/agents/zombiecoder.ts` | 2380 | `da0185cb6f028e3c2b112c44c0029597f269dcf31300ab48cb384b48213975ea` |
 | `src/ethics.ts` | 12749 | `ff044cef999a1cc0c8eb0deb06d6bfaffd06de5504bc1f3837753db38a78db67` |
 | `src/generate.ts` | 6365 | `cd055ec2c0b40e753499298ef2434a4e1e9e6e470385b368a761a3abdbb6da90` |
 | `src/identity.ts` | 11767 | `e0a07f913823045857b811ed7cf87e9bc34172cd0fb0662ce75a92691cc49ffd` |
 | `src/install/space.ts` | 3813 | `098fe34dfe34003f1ad66cb1e6aa32f4ef8415bc9d81f198c61776fbd31f4931` |
-| `src/plugin.ts` | 126320 | `31deaf6a2f95db879df2538aab557e24f32f3e0bfad8a39c18a81187084883e8` |
-| `src/roster.ts` | 10496 | `c27d8e5a6e9efd4f75277f7bc960ab1833f2fd3a67e64c12970ff124ff2e5073` |
+| `src/plugin.ts` | 125524 | `4696bd12498d91a6964782cd93d27bcc6b3d8612c1020844e904107e1a89894e` |
+| `src/roster.ts` | 10509 | `23421561b21ac4a73a3fb78e1bd1940d567a623935a48e2d77333832c5b98043` |
 | `src/runtime.ts` | 16246 | `948b7c19df008d0961526d10d3f56c3c5a4739b9756e9487aa2fa0768fa41314` |
 | `src/zombie/circuitBreaker.ts` | 8526 | `a786855b8c6146dacc4d366976516883456d1c2644094cc773c70c4c63a0dba7` |
 | `src/zombie/claimEvidence.ts` | 4478 | `cc89b48bcb48fa6a01c424beea54ad6ddd215d9e2fdf9df3c7d83cf1d1494379` |
-| `src/zombie/context.ts` | 26157 | `cee99de119e8431a50fcf1ec1915131897efc70bd5053af334d4976d359164af` |
+| `src/zombie/context.ts` | 25694 | `151cdbbde0617a091ca3cab7d145aa74cfdb33569d778e2bcc9b0ee64e9fc677` |
 | `src/zombie/defaults.ts` | 3737 | `8343aa089d2fd9b8d4995f600f413dd5e4f650e4351c966583ae26e3552b7ec6` |
 | `src/zombie/design.ts` | 13478 | `7374301b4ebc6d5754456c7396cc85ee7cda6c599aa8c2d8a3c4e4cc7a83d3d0` |
 | `src/zombie/docsConsistency.ts` | 4401 | `c691b4f92f04e6f37606c0ef18823461bcd8fc6f489aeb52047bc4476a60fd27` |
@@ -162,12 +162,14 @@ npm run integrity:check
 | `src/zombie/frontmatter.ts` | 10771 | `97a5c91c10c8edf838b7e6d47ad2549874885c0316254c3457434ceff0f07b16` |
 | `src/zombie/goalContract.ts` | 16169 | `5207bdd9aae91bd82e2bb49f1f8293ddb50a8e72de1282ed9920866e3be80f92` |
 | `src/zombie/intent.ts` | 1358 | `a84a333928237442d0b6b7e558cf59bfb953f8d3d1e2f0247ce58a876f50da2e` |
-| `src/zombie/intentJudge.ts` | 14659 | `05352858033ce1530d8bc0bc9a3532d6c3ef46c0eeb65274c4bc7d1d88957ece` |
+| `src/zombie/intentChecklist.ts` | 9419 | `f9eb4ec6a92fc0eab7a414c21f2066e012ab1915f8859688bde8a909a1c45386` |
+| `src/zombie/intentChecklistRuntime.ts` | 3461 | `aa9a04b684eab0b49877a802f02be5872392f469e998cb2e242a90b585d6841c` |
+| `src/zombie/intentJudge.ts` | 646 | `bfb23423093427aea3b84c0e8da05f1621d0545c37e6cbf5c210fe4de2d12352` |
 | `src/zombie/intentRules.ts` | 3183 | `48fc812c23ffea6b7a759cff375606bd0a2dd9b2d5ccaa0bd3b3e5a49efecf58` |
 | `src/zombie/investigation.ts` | 8389 | `3c623a27de50d78ec47fbeba309c3cd21387e344c68b0fed63a5bf6eb52353e4` |
 | `src/zombie/investigationPackage.ts` | 5179 | `4453bdb4e1388c4d743670dd9d5765c9b3a896eff8f3e4eb86987a4b998a7eab` |
 | `src/zombie/io.ts` | 5501 | `ea1e2e86293380c1af37d143ed53fa231d824022a42d95c0c8aebf5542c255fd` |
-| `src/zombie/journey.ts` | 11203 | `e52ecdc9ecc5708d243f436fac35ddefb5796d0ecec5fe2a50a6c5d88e280c88` |
+| `src/zombie/journey.ts` | 10352 | `33575086bbf5c868d1575b9630782bc70ed56b23422eea37d1a3f5ead3c6da2b` |
 | `src/zombie/lsp.ts` | 13112 | `4ad4e476d20812de3f93bb8182d535cd3e1ed2764a8e117083daa9511cb25604` |
 | `src/zombie/lspConfig.ts` | 7794 | `afcb29b0335f0d693780057eedb9db4f37310b4dddde1b083d5b972f0bf7f66b` |
 | `src/zombie/mcp.ts` | 5564 | `2222d1adb6307c9767ac7392457acd25cf991c9130559825cc5ab383d6503b8a` |
@@ -188,7 +190,8 @@ npm run integrity:check
 | `src/zombie/runnerIdentity.ts` | 7631 | `7926e5533c287e0f757acd15623d4f0825a6eefa488379243059fd1f8ad659bc` |
 | `src/zombie/sanitize.ts` | 3325 | `c65236840a4e8b9f460149d3209f995171aa3535840e8882239ca2496d5a9ac5` |
 | `src/zombie/scan.ts` | 9555 | `cce5efb0b6eac0f80e3f6c990d2b7af564257d33aa6b097b15f586fef244f0af` |
-| `src/zombie/server.ts` | 116006 | `4aaf5e200e55dbc109ac02848c566ec06335818a4ddf3ab44e24e8b95e42c452` |
+| `src/zombie/scopeGuard.ts` | 1959 | `a6973d07d992084576e14387faab377ce4f9469aff2cc0bac22ca4c335ffe4fb` |
+| `src/zombie/server.ts` | 109712 | `21f1df90af05bd11b4ca79be3bf04d0d141c7cc814971b29dd9910df1e4e9042` |
 | `src/zombie/shellGuard.ts` | 7546 | `5c77f8a4cb8395c8795dd80411b1553a884fda5c4c3f2c7de0738ce7b4a2687c` |
 | `src/zombie/skillCard.ts` | 10623 | `feebc903d5ea1c22d2b7c236cc3fc3b575b6998ecf743309609a4d7d4604cfad` |
 | `src/zombie/skillCatalog.ts` | 24872 | `224cd05412f6e729da834b3573e965406faef549b5f77bc07a6827b68339c8c6` |
@@ -203,7 +206,7 @@ npm run integrity:check
 | `src/zombie/transform.ts` | 3964 | `1c25f3eb1f6ecc9c8ed68b9894f2dfcffb75e233540be06b81f8bda78cc11ba2` |
 | `src/zombie/uiCard.ts` | 1810 | `0eaf8118a3e81bb3b4ea75aaa30c94e60925e8e99ced3a928ed7b69f33f2dd9a` |
 | `src/zombie/watchdog.ts` | 8617 | `4eb7c12c28bc6080ef224f2cc4acbc71fbf42812a46bfd69a73b65f6eedb8a57` |
-| `test/agents.test.ts` | 17871 | `7040b04ae848a57eef68f8be7be6787d8d2a01d5bef1767e3b6c99bf3011f5e5` |
+| `test/agents.test.ts` | 17970 | `4e8052955f02909ddf1468ed095df8af269e869d7cd0d19c6021edb370f68630` |
 | `test/audit-install.test.ts` | 6800 | `50bbd3344f1913526ade85cbcf7d6c84a4990d4829c0cf39631017dd3e1305ad` |
 | `test/capabilities.test.ts` | 3664 | `ec17caab25ef940f0c786b01250061a8e0ac80ed3cd893c0686ddc3103e8c474` |
 | `test/cdp.test.ts` | 3801 | `6f0ef1238920a09d68174f415951da4f7e8c53b01279e90e147c3d7f315916a4` |
@@ -216,12 +219,12 @@ npm run integrity:check
 | `test/frontmatter.test.ts` | 3204 | `5b20743b544ef7c3be3f77c3d9377f577c31a1f30fadc9462a4ad22760ddadc2` |
 | `test/goalContract.test.ts` | 8042 | `e51ad46f29b6e4a4aa715facfe987140eee7d088c212d4a9b069d40e29c2a729` |
 | `test/identity.test.ts` | 4431 | `7656158eb5b4af30939741bc4a1515095400e10a1da999bb40f2339e821ddaea` |
-| `test/install.test.ts` | 43509 | `44e108209bb53360637508575cec93e5563d95d3901c2b368608b6b355f8a3f2` |
+| `test/install.test.ts` | 44267 | `a75690844debf0372b066b586cab206d30c236fd8273a2462fa2faf7ec85a28a` |
 | `test/installSpace.test.ts` | 2234 | `8d589c1d8e2423869c788c11435e0fc23be6abc5145d7b66c9fb54cc09671c71` |
-| `test/intentJudge.test.ts` | 1164 | `12a9af8d63f39ae5384e76fc4253779309ee99d0dc92c37ebd3c2de9c85aec97` |
+| `test/intentJudge.test.ts` | 1163 | `8afa0e2b117bf8acdc58a29b22d40878d6ffbb036678c3fce1b407318fd43ea8` |
 | `test/investigation.test.ts` | 2983 | `5c21563ea63fd1a876e1f215d738b5741a687a7e71378b64d069a1b59bc863ab` |
 | `test/io.test.ts` | 1737 | `5e07043c9e0b58d59687415b96a80b786f05fa574a080948fefa1ee407b4c801` |
-| `test/journey.test.ts` | 8894 | `a1e85370c91acd12ea218ad6b74686648529518d647f0d2328dfe805997aeca0` |
+| `test/journey.test.ts` | 8404 | `c71f74d840e8912b50ff0a7d92be56d8de99dfd894e42814c01129fab8898865` |
 | `test/lsp.test.ts` | 2276 | `e6808cbdb5df0d78dd645b1b5a0e73ce64029eb2aa0e09516e585e523b673a6a` |
 | `test/lspConfig.test.ts` | 5170 | `074bd54fd9163aaaa1ccdf9cbe6b647ca0c60e150cccb2553cd42330996f8952` |
 | `test/mcp.test.ts` | 2352 | `b4ccdef6695d1b05082cd6ea7a1003f692daf606913e9456be1eca2c61e98fb7` |
@@ -233,12 +236,12 @@ npm run integrity:check
 | `test/onboarding.test.ts` | 7226 | `3caea75b2ff1b754d4f535b910a4ea143cf8d4d35c8cb3cff30a17f1ff7c7a9b` |
 | `test/opencodeRuntime.test.ts` | 3366 | `bf0c644e9ffe3e572d49c3e2ccab99cf752e88f27cd4b9cf4596ddbc16434fdd` |
 | `test/origin.test.ts` | 4002 | `d75f26822785389c2c9a3b1213c74555ced930c374797d2e702c80fad6788b9f` |
-| `test/plugin.test.ts` | 99648 | `3e1147e0cb343d546105f6111a263ba3336c39f1ebd03b289561c06eae81566a` |
+| `test/plugin.test.ts` | 102981 | `cc272773ec62cd2dc7eb90ed6c405e2a4114e9b8abe1da0dda9923cf689b5288` |
 | `test/promptBudget.test.ts` | 870 | `7b8f24cc1757bf37c177031a42e3f1041c0d1eeec5014d12148d896707035876` |
 | `test/protected.test.ts` | 2931 | `cfb688a6c80a5cca80cb817be625684ad258ef5985adbc7a749a6e623070c88b` |
 | `test/regressions.test.ts` | 3876 | `7ce8c653eabb5cd68334e6d2c2368f286349d17bfacaba1a40e6bf8e67588c79` |
 | `test/repo.test.ts` | 3828 | `7a8cefac511c72ec80ce4447f94f8cb5c2a2a8c5399de997bbef76d10851d1c6` |
-| `test/roster.test.ts` | 4675 | `a04ff5706530fe0faf27cd697259ce07893ff0f021abf1bfdc582510c5da3938` |
+| `test/roster.test.ts` | 4694 | `40e76f8ba35015391858395f96c6e35dc65d9fe326b9c0763de2444f6c48322e` |
 | `test/route.test.ts` | 7296 | `adbfe0b3569bcfb02e342e51604e7c61925ffa051704e5d765de96b1f30bd15d` |
 | `test/runnerIdentity.test.ts` | 4131 | `81b07d69e405b506bb10b0ebea40241d0bc6cc1257f97ed888c14170d86e9f86` |
 | `test/sanitize.test.ts` | 2020 | `caad202b8910f05c0ad655650b7fca3212242938a7d9122c7c83a6025fa9111d` |
@@ -249,10 +252,10 @@ npm run integrity:check
 | `test/symbols.test.ts` | 3929 | `7fc1034d154ef986be98ddb509b3b716500642e9a5608049e1b938d39fc834ac` |
 | `test/taskClass.test.ts` | 3609 | `39029dc4d076a9c565cc39a4035d0f9e579df09d59ceabdef96a8d60dd21ab40` |
 | `test/toolArchive.test.ts` | 2218 | `f8c79a781811f6f7f0813168d34c2607a04747f7a737d0cb114c5e65ffe3842c` |
-| `test/tools.test.ts` | 7171 | `1c537b4ec6d6be176432d1eed37b76cc11beab2468a6ad6c77f1f6fb87ea35b1` |
+| `test/tools.test.ts` | 7388 | `8d886d0a5ef05f3b8618ae6fa3ac8c76cc902db4b6454bcb115cd84da1e0795d` |
 | `test/turn.test.ts` | 6131 | `4797ed411a2443233c5626dc5b1951971a2b74ca5702a9b12aa0beeba95502fe` |
 | `test/watchdog.test.ts` | 4197 | `cf522fe217f804c45fc55c1b405a1f7d4cda0d4f3134c7a3388202e9a3ae0b53` |
-| `test/wiring.test.ts` | 9821 | `b3b435c23012901aa4383097ca3020468bbe07997b9cda740c37cdfefcc6c59c` |
+| `test/wiring.test.ts` | 9756 | `e4fb498701e59104a4fc11db77b2afb34821b8818649c3bbd80c6d6a2b4a43e7` |
 
 ## Footer
 

@@ -43,7 +43,6 @@ import { isStandInPath } from "./responseGate.ts";
 import {
   journeyCloseText,
   journeyContractText,
-  journeyGuardText,
   journeyScopeText,
 } from "./journey.ts";
 import {
@@ -864,6 +863,40 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               reason: "the contract check already passes before work",
               next: "Tell the user the check already passes. Make the real change first, then open a contract with a check that fails now.",
             };
+          }
+          // Each frozen requirement must also describe a change that is not
+          // already true. Otherwise an agent could attach a passing checklist
+          // to an unrelated contract and claim it verified the request.
+          for (const requirement of requirements) {
+            const requirementBaseline = await runCheck(projectRoot, requirement.check, {
+              timeoutMs: Math.min(BASELINE_TIMEOUT_MS, 5000),
+            });
+            const requirementOutput = requirementBaseline.stdout.trim() || requirementBaseline.stderr.trim();
+            const requirementAlreadyPasses = !requirementBaseline.timedOut &&
+              !requirementBaseline.error &&
+              requirementBaseline.exitCode === 0 &&
+              requirementOutput.length > 0 &&
+              matches(requirementOutput, requirement.expected, requirement.match);
+            if (requirementAlreadyPasses) {
+              audit(projectRoot, "goal_contract", {
+                kind: "goal_contract.intent_baseline_block",
+                status: "rejected",
+                sessionID,
+                requirement: requirement.id,
+                check: requirement.check,
+                expected: requirement.expected,
+              });
+              return {
+                id: null,
+                status: "intent-already-passing",
+                wrote: false,
+                approved: true,
+                requirement: requirement.id,
+                exitCode: requirementBaseline.exitCode,
+                observed: oneLine(requirementOutput, 1000),
+                reason: `intent requirement ${requirement.id} already passes before work`,
+              };
+            }
           }
 
           const id = `gc-${Date.now().toString(36)}`;

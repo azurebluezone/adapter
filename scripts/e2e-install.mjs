@@ -76,7 +76,15 @@ function assertInstall(root, label, options = {}) {
     return fail(`${label}: config`, String(error.message ?? error));
   }
   const agentCount = Object.keys(config.agents ?? {}).length;
-  if (agentCount !== 9) return fail(`${label}: agents`, `expected 9, found ${agentCount}`);
+  if (agentCount !== 10) return fail(`${label}: agents`, `expected 10, found ${agentCount}`);
+  const mcpServers = config.mcp?.servers ?? {};
+  const expectedMcp = ["cdp", "image-brand", "public-api"];
+  const missingMcp = expectedMcp.filter((name) => mcpServers[name]?.type !== "local");
+  if (missingMcp.length) return fail(`${label}: MCP`, `missing local servers: ${missingMcp.join(", ")}`);
+  const zombie = readJson(path.join(root, "zombiecoder", "config.json"));
+  const allow = Array.isArray(zombie.mcpAllow) ? zombie.mcpAllow : [];
+  const missingAllow = expectedMcp.filter((name) => !allow.includes(name));
+  if (missingAllow.length) return fail(`${label}: MCP allowlist`, `missing: ${missingAllow.join(", ")}`);
   const perms = Array.isArray(config.permissions) ? config.permissions : [];
   const consent = perms.filter(
     (rule) => rule.action === "goal_contract.open" || rule.action === "goal_contract.close",
@@ -151,6 +159,11 @@ function freshAndUpdate() {
     const configFile = path.join(root, "opencode.json");
     const config = readJson(configFile);
     config.zombiecoderSentinel = { keep: true };
+    config.mcp.servers.ownerCustom = { type: "local", command: ["node", "owner-custom.mjs"] };
+    const zombieConfigFile = path.join(root, "zombiecoder", "config.json");
+    const zombieConfig = readJson(zombieConfigFile);
+    zombieConfig.mcpAllow.push("owner-custom");
+    fs.writeFileSync(zombieConfigFile, JSON.stringify(zombieConfig, null, 2) + "\n");
     fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + "\n");
 
     const second = run(installArgs(root, ["--no-install", "--no-lsp"]), { timeout: 120_000 });
@@ -160,6 +173,10 @@ function freshAndUpdate() {
     const after = readJson(configFile);
     if (after.zombiecoderSentinel?.keep !== true) {
       return fail("update install", "existing opencode.json keys were replaced, not merged");
+    }
+    const afterZombie = readJson(zombieConfigFile);
+    if (after.mcp?.servers?.ownerCustom?.command?.[1] !== "owner-custom.mjs" || !afterZombie.mcpAllow?.includes("owner-custom")) {
+      return fail("update install", "owner MCP config or allowlist was not preserved");
     }
     assertInstall(root, "update install");
     pass("update merge", "unknown config keys survive a second install");
@@ -225,7 +242,6 @@ function bootstrap() {
         ...process.env,
         ZOMBIECODER_TARBALL: tar,
         ZOMBIECODER_DIR: root,
-        ZOMBIECODER_SKIP_INTEGRITY: "1",
       },
       timeout: 120_000,
     });
@@ -298,7 +314,10 @@ function duplicateLegacyPlugin() {
       return fail("legacy duplicate cleanup", `expected one backup, found ${backups.length}`);
     }
     const backup = path.join(backupRoot, backups[0]);
-    if (!fs.existsSync(path.join(backup, "plugins.symlink"))) {
+    if (
+      !fs.existsSync(path.join(backup, "plugins.symlink")) &&
+      !fs.existsSync(path.join(backup, "install-plugins.symlink"))
+    ) {
       return fail("legacy duplicate cleanup", "the replaced plugins symlink is missing from the backup");
     }
     if (!fs.existsSync(path.join(backup, "zombiecoder.ts"))) {

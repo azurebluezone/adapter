@@ -147,32 +147,10 @@ const guardStart = journeyGuardText({
   goal: "visible journey",
   check: "node check.mjs",
   expected: "JOURNEY_UI_OK",
-  maxQuestions: 2,
 });
 check("guard start card names the guard", has(guardStart, "গার্ড চেক শুরু"));
 check("guard start card shows the check", has(guardStart, "node check.mjs"));
-check("guard start card shows the question budget", has(guardStart, "সর্বোচ্চ 2"));
-
-const guardQuestion = journeyGuardText({
-  contractID: "gc-check",
-  stage: "question",
-  question: "Which file proves the card is emitted?",
-  questionNumber: 1,
-  maxQuestions: 2,
-});
-check("guard question card shows the question", has(guardQuestion, "Which file proves the card is emitted?"));
-check("guard question card numbers the question", has(guardQuestion, "1/2"));
-
-const guardAnswer = journeyGuardText({
-  contractID: "gc-check",
-  stage: "answer",
-  question: "Which file proves the card is emitted?",
-  answer: "src/plugin.ts emits the intake card through deps.synthetic.",
-});
-check(
-  "guard answer card shows both sides",
-  has(guardAnswer, "Which file proves") && has(guardAnswer, "src/plugin.ts emits"),
-);
+check("guard start card names the frozen intent checklist", has(guardStart, "frozen intent checklist"));
 
 const guardPass = journeyGuardText({
   contractID: "gc-check",
@@ -182,7 +160,7 @@ const guardPass = journeyGuardText({
   transcript: "Q: Which file?\nA: src/plugin.ts.",
 });
 check("guard verdict card says PASS", has(guardPass, "গার্ড পাস"));
-check("guard verdict card keeps the verdict line", has(guardPass, "Intent judge verdict: PASS"));
+check("guard verdict card keeps the deterministic verdict line", has(guardPass, "Plugin deterministic verdict: PASS"));
 check("guard verdict card shows the reason", has(guardPass, "src/plugin.ts"));
 check("guard verdict card has no emoji or icon", noEmoji(guardPass));
 
@@ -246,8 +224,6 @@ const cards = {
   contract,
   scope,
   guardStart,
-  guardQuestion,
-  guardAnswer,
   guardPass,
   closePreview,
   closePass,
@@ -271,9 +247,10 @@ check(
   server.includes("journeyScopeText") && server.includes('kind: "journey-scope"'),
 );
 check("server emits the contract preview", server.includes("journeyContractText"));
+const journey = fs.readFileSync(path.join(root, "src/zombie/journey.ts"), "utf8");
 check(
-  "server emits the guard cards",
-  server.includes("journeyGuardText") && server.includes('"journey-guard-start"'),
+  "the guard renderer states the plugin-owned deterministic verdict",
+  journey.includes("journeyGuardText") && journey.includes("Plugin deterministic verdict"),
 );
 check(
   "server emits the close cards",

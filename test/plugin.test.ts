@@ -348,7 +348,7 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
   assert.doesNotMatch(ssot, /^## .*Model plan/m);
   assert.doesNotMatch(ssot, /^## .*MCP/m);
 
-  assert.equal(fake.tools.length, 29);
+  assert.equal(fake.tools.length, 28);
   assert.ok(fake.tools.every((tool) => tool.output), "every tool must declare an output schema");
   assert.ok(fake.tools.some((tool) => tool.name === "subagent_context"), "subagent_context tool missing");
   assert.ok(fake.tools.some((tool) => tool.name === "tool_result_read"), "tool_result_read tool missing");
@@ -476,6 +476,7 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
         expected: "tests pass",
         check: "npm test",
         pass: "green",
+        intentChecklist: [{ requirement: "checkout src/real-input.txt", check: 'node -e "process.exit(1)"', expected: "REQUIREMENT_OK" }],
       }),
     /observable outcome/,
     "a test status is not an expected outcome",
@@ -490,6 +491,7 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
         check: "node check-order.mjs",
         pass: "json",
         match: "json",
+        intentChecklist: [{ requirement: "checkout src/real-input.txt", check: 'node -e "process.exit(1)"', expected: "REQUIREMENT_OK" }],
       }),
     /valid JSON/,
     "match=json must reject an invalid expectation at open",
@@ -512,6 +514,12 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
       check: "node check-order.mjs",
       pass: "exit 0 and the exact JSON body",
       match: "json",
+      intentChecklist: [{
+        requirement: "checkout returns an order id from check-order.mjs",
+        check: "node check-order.mjs",
+        expected: '{"id":7,"total":42}',
+        match: "json",
+      }],
     },
     { sessionID: "ses_goal" },
   )).output;
@@ -619,6 +627,11 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
       check: "node check-order.mjs",
       pass: "order 999",
       match: "json",
+      intentChecklist: [{
+        requirement: "check-order.mjs keeps the fixed order output",
+        check: 'node -e "process.exit(1)"',
+        expected: "INTENT_PENDING_1",
+      }],
     },
     { sessionID: "ses_goal" },
   )).output;
@@ -640,6 +653,11 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
       expected: "anything",
       check: 'node -e "process.exit(3)"',
       pass: "must not pass",
+      intentChecklist: [{
+        requirement: "check-order.mjs must stop failing",
+        check: 'node -e "process.exit(1)"',
+        expected: "INTENT_PENDING_2",
+      }],
     },
     { sessionID: "ses_goal" },
   )).output;
@@ -662,6 +680,11 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
       expected: "whatever",
       check: 'node -e "console.log(\'rejected-check\')"',
       pass: "should never run",
+      intentChecklist: [{
+        requirement: "check-order.mjs rejected path",
+        check: 'node -e "process.exit(1)"',
+        expected: "INTENT_PENDING_3",
+      }],
     },
     { sessionID: "ses_goal" },
   )).output;
@@ -689,6 +712,11 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
       expected: "a file appears",
       check: 'node -e "require(\'fs\').appendFileSync(\'close-runs.txt\',\'x\')"',
       pass: "file grows",
+      intentChecklist: [{
+        requirement: "check-order.mjs close guard",
+        check: 'node -e "process.exit(1)"',
+        expected: "INTENT_PENDING_4",
+      }],
     },
     { sessionID: "ses_goal" },
   )).output;
@@ -748,7 +776,7 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
   const report = JSON.parse(fs.readFileSync(path.join(root, ".zombiecoder", ".state", "setup-report.json"), "utf8"));
   const toolStep = report.steps.find((step: any) => step.step === "register-tools");
   assert.equal(toolStep.ok, true);
-  assert.equal(toolStep.detail, "29 registered, 29 live");
+  assert.equal(toolStep.detail, "28 registered, 28 live");
   assert.ok(fs.existsSync(path.join(root, ".zombiecoder", ".state", "audit.jsonl")));
 
   await cleanup();
@@ -1266,7 +1294,7 @@ test("a primary agent cannot be launched through the subagent tool", async () =>
       tool: "task",
       input: { subagent_type: "build" },
     }),
-    /not a ZombieCoder roster specialist/,
+    /bounded context envelope|not a ZombieCoder roster specialist/,
   );
   await assert.rejects(
     before({
@@ -1482,10 +1510,10 @@ test("context hook archives overflow without waiting for session.idle", async ()
   };
   await hook(buildEvent);
   const buildText = buildEvent.system.map((part) => part.text).join("\n");
-  assert.match(buildText, /ZombieCoder identity \(builtin runner: build\)/);
-  assert.match(buildText, /`agent=build`; `mode=primary`/);
-  assert.match(buildText, /`instruction_profile=code`/);
-  assert.match(buildText, /Implement and verify requested changes/);
+  assert.match(buildText, /# Build — The Implementer/);
+  assert.match(buildText, /\*\*Role:\*\* Primary Coding Agent/);
+  assert.match(buildText, /Evidence-backed Handoff/);
+  assert.match(buildText, /ZombieCoder Shared Rules/);
 
   // A model with no 0/0 or local evidence must not be sold as free.
   const remoteEvent = {
@@ -1553,7 +1581,7 @@ test("context hook archives overflow without waiting for session.idle", async ()
   // Same measured ceiling as roster.test.ts: the shared governance block grew
   // by the "injected context first" rule; domain content is still excluded.
   assert.ok(builtinAudit.personaBytes < 5500, "shared persona should not carry unrelated domain instructions");
-  assert.equal(buildAudit.persona, "shared", "build builtin uses the merged persona");
+  assert.equal(buildAudit.persona, "roster", "build uses the roster controller persona");
   assert.ok(buildAudit.personaBytes > 0, "build persona metadata must be injected");
   assert.equal(rosterAudit.runnerKind, "free");
   assert.equal(rosterAudit.runnerRef, "opencode/big-pickle");
@@ -2163,8 +2191,11 @@ test("a failed agent switch still keeps the task moving on the current agent", a
   await cleanup();
 });
 
-test("route gate blocks a substantive answer until goal_contract PASS", async () => {
+test("route gate blocks a substantive answer until plugin-owned checklist PASS", async () => {
   const root = tempProject();
+  const routeFile = path.join(root, "src", "agents", "route.ts");
+  fs.mkdirSync(path.dirname(routeFile), { recursive: true });
+  fs.writeFileSync(routeFile, "// route implementation pending\n");
   const fake = makeContext(root);
   const cleanup = await pluginModule.setup(fake.ctx);
   try {
@@ -2186,14 +2217,31 @@ test("route gate blocks a substantive answer until goal_contract PASS", async ()
     });
     assert.match(system.map((part) => part.text).join("\n"), /Agent route: `zc\/manu\/substantive\//);
 
-    // The tool hook is the only door that can open a contract. Simulate the
-    // real result shape the host returns.
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const goalTool = fake.tools.find((tool) => tool.name === "goal_contract");
+    assert.ok(goalTool, "goal_contract tool missing");
+    const opened = (await goalTool.execute({
+      action: "open",
+      goal: "Implement src/agents/route.ts and verify the route controller",
+      input: "Implement src/agents/route.ts and verify the route controller",
+      scope: "src/agents/route.ts",
+      expected: "ROUTE_CONTRACT_OK",
+      check: "node -e \"const fs=require('fs'); const s=fs.readFileSync('src/agents/route.ts','utf8'); if(!s.includes('export function startRun')) process.exit(1); console.log('ROUTE_CONTRACT_OK')\"",
+      pass: "The route controller file exports startRun",
+      intentChecklist: [{
+        requirement: "Implement src/agents/route.ts and verify the route controller",
+        check: "node -e \"const fs=require('fs'); const s=fs.readFileSync('src/agents/route.ts','utf8'); if(!s.includes('export function startRun')) process.exit(1); console.log('ROUTE_INTENT_OK')\"",
+        expected: "ROUTE_INTENT_OK",
+      }],
+    }, { sessionID })).output;
+    assert.equal(opened.status, "open");
+    const id = opened.id;
     await toolAfter({
       agent: "manu",
       sessionID,
       tool: "goal_contract",
       status: "ok",
-      result: { output: { id: "gc_route_gate", status: "open" } },
+      result: { output: opened },
     });
 
     const body = (text: string) =>
@@ -2226,20 +2274,17 @@ test("route gate blocks a substantive answer until goal_contract PASS", async ()
     assert.equal(routeRow?.route?.ok, false);
     assert.match(String(routeRow?.route?.reason), /contract|work/i);
 
+    fs.writeFileSync(routeFile, "export function startRun() {}\n");
+    const closed = (await goalTool.execute({ action: "close", id }, { sessionID })).output;
+    assert.equal(closed.status, "PASS");
+    const storedVerdict = fake.storage.get(`judge/verdict/${id}`) as { source?: string } | undefined;
+    assert.equal(storedVerdict?.source, "deterministic-checklist");
     await toolAfter({
       agent: "manu",
       sessionID,
       tool: "goal_contract",
       status: "ok",
-      result: {
-        output: {
-          id: "gc_route_gate",
-          status: "PASS",
-          check: "node ok.mjs",
-          exitCode: 0,
-          observed: "ZC_OK",
-        },
-      },
+      result: { output: closed },
     });
 
     const allowed = event("এটি একটি ব্যাখ্যা।");
@@ -2274,6 +2319,11 @@ test("goal_contract refuses an already-green check and reuses one open", async (
         expected: "ZC_ALREADY_OK",
         check: 'node -e "console.log(\'ZC_ALREADY_OK\')"',
         pass: "token printed",
+        intentChecklist: [{
+          requirement: "package.json still needs an update",
+          check: 'node -e "process.exit(1)"',
+          expected: "INTENT_PENDING_5",
+        }],
       },
       { sessionID },
     )).output;
@@ -2293,10 +2343,11 @@ test("goal_contract refuses an already-green check and reuses one open", async (
       {
         action: "open",
         goal: "real fix",
-        input: "check-x.mjs",
+        input: "real fix in check-x.mjs",
         expected: "FIXED",
         check: 'node -e "console.log(\'BROKEN\')"',
         pass: "token changes",
+        intentChecklist: [{ requirement: "real fix in check-x.mjs keeps package.json unchanged", check: 'node -e "console.log(\'BROKEN\')"', expected: "NEEDS_FIX" }],
       },
       { sessionID },
     )).output;
@@ -2305,10 +2356,11 @@ test("goal_contract refuses an already-green check and reuses one open", async (
       {
         action: "open",
         goal: "second contract",
-        input: "check-y.mjs",
+        input: "second contract check-y.mjs",
         expected: "OTHER",
         check: 'node -e "console.log(\'BROKEN\')"',
         pass: "token changes",
+        intentChecklist: [{ requirement: "second contract check-y.mjs keeps package.json unchanged", check: 'node -e "console.log(\'BROKEN\')"', expected: "NEEDS_FIX" }],
       },
       { sessionID },
     )).output;
@@ -2351,10 +2403,11 @@ test("goal_contract close survives storage that rejects null", async () => {
       {
         action: "open",
         goal: "marker clear",
-        input: "check-null.mjs",
+        input: "marker clear check-null.mjs",
         expected: "FIXED",
         check: 'node -e "console.log(\'BROKEN\')"',
         pass: "token changes",
+        intentChecklist: [{ requirement: "marker clear check-null.mjs", check: 'node -e "console.log(\'BROKEN\')"', expected: "NEEDS_FIX" }],
       },
       { sessionID },
     )).output;

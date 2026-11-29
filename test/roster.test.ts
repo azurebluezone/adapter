@@ -13,8 +13,13 @@ import {
   mergeAgentPersona,
 } from "../src/roster.ts";
 
-test("mergeAgentPersona gives every builtin runner the full shared persona", () => {
-  for (const id of ["build", "plan", "general", "explore"]) {
+test("OpenCode builtins get shared persona while build uses its roster controller", () => {
+  const build = mergeAgentPersona("build");
+  assert.equal(build.kind, "roster");
+  assert.match(build.text, /# Build — The Implementer/);
+  assert.match(build.text, /Evidence-backed Handoff/);
+  assert.match(build.text, /ZombieCoder Shared Rules/);
+  for (const id of ["plan", "general", "explore"]) {
     const persona = mergeAgentPersona(id);
     assert.equal(persona.kind, "shared", `${id} must get the shared persona`);
     assert.match(persona.text, new RegExp(`builtin runner: ${id}`));
@@ -22,9 +27,6 @@ test("mergeAgentPersona gives every builtin runner the full shared persona", () 
     assert.ok(persona.text.includes(SHARED_EXECUTION), `${id}: execution doctrine missing`);
     assert.equal(persona.bytes, Buffer.byteLength(persona.text, "utf8"));
     assert.ok(persona.bytes > 0, `${id}: persona must not be empty`);
-    // 5000 was the pre-investigation wording. The shared rules now carry the
-    // "injected context first" rule, which added ~170 bytes of governance text
-    // (not domain instructions), so the measured ceiling moved to 5500.
     assert.ok(persona.bytes < 5500, `${id}: shared persona should stay project-scoped`);
   }
   assert.equal(mergeAgentPersona("my-custom-agent").kind, "shared");

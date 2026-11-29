@@ -375,16 +375,14 @@ test("all roster agents receive the same actionable work and consent rules", () 
   }
 });
 
-test("unknown agents have no route controller", () => {
-  assert.equal(getAgentController("build"), undefined);
-  assert.throws(
-    () =>
-      beginTurn({
-        sessionID: "ses_builtin",
-        agentID: "build",
-        message: "fix this",
-      }),
-    /no controller/,
+test("the OpenCode build ID is a first-class roster controller", () => {
+  const controller = getAgentController("build");
+  assert.ok(controller);
+  assert.equal(controller.profile.mode, "all");
+  assert.match(controller.prompt(), /Primary Coding Agent/);
+  assert.match(controller.prompt(), /Evidence-backed Handoff/);
+  assert.doesNotThrow(() =>
+    beginTurn({ sessionID: "ses_build", agentID: "build", message: "fix this" }),
   );
 });
 

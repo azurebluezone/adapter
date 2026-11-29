@@ -610,7 +610,7 @@ try {
     const file = path.join(target, "agents", `${id}.md`);
     return !exists(file) || fs.statSync(file).size === 0;
   });
-  if (ids.length !== 9 || missingConfig.length || missingMarkdown.length) {
+  if (ids.length !== 10 || missingConfig.length || missingMarkdown.length) {
     record("agents", "FAIL", `roster=${ids.length}, missing config=${missingConfig.length}, missing markdown=${missingMarkdown.length}`, {
       ids,
       missingConfig,

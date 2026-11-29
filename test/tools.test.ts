@@ -92,6 +92,11 @@ test("goal_contract opens with malformed optional investigation and exposes its 
       expected: "STARTUP_FIX_OK",
       check: 'node -e "process.exit(1)"',
       pass: "The focused startup check emits STARTUP_FIX_OK and exits 0",
+      intentChecklist: [{
+        requirement: "Fix the reported startup failure The current user request and focus files",
+        check: 'node -e "process.exit(1)"',
+        expected: "STARTUP_INTENT_OK",
+      }],
       investigation: {
         version: 1,
         task: "startup failure",
