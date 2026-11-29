@@ -1578,6 +1578,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               `- Plugin source/install roots are read-only from this session: ${sessionRoots.join(", ") || "none"}. Edit them only from a session whose working directory is inside them.`,
               "- Substantive work: inspect → goal_contract open → work → close (the recorded check runs) → respond. A write before `status: open` is blocked.",
               "- Evidence: path, command, exit code or literal marker. Otherwise say UNVERIFIED / NOT_TESTED; never invent a result.",
+              "- Web research: cite the exact URL. A current or rebrand claim needs the official page; report conflicting pages instead of calling a single secondary article verified.",
               "- MCP is optional and environment-owned: only namespaces in `mcpAllow` are reachable, and only in investigate/work/verify. The plugin's own tools need no MCP server.",
               "",
               "### Agent contract",
@@ -1601,7 +1602,14 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
                             "(current state, server logs, purpose, docs); write it into syllabus.md, never a separate file.",
                         ]
                       : []),
-                    ...(routeRun.turnIndex === 1 && routeRun.taskKind !== "trivial"
+                    ...(routeRun.externalResearch
+                      ? [
+                          "External research: this is a general web question, not a project inspection. " +
+                            "Use `websearch`/`webfetch` and cite the exact URL; do not run " +
+                            "`project_investigation` for it. A web tool result is the release evidence.",
+                        ]
+                      : []),
+                    ...(routeRun.turnIndex === 1 && routeRun.taskKind !== "trivial" && !routeRun.externalResearch
                       ? [
                           "First turn enforcement: run `project_investigation` before answering; " +
                             "`project_fingerprint` and `read` are inputs, not the release. " +

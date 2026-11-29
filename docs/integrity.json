@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-11-29T18:36:31.265Z",
+  "generated_at": "2026-11-29T18:53:21.859Z",
   "scope": [
     "src",
     "bin",
@@ -12,13 +12,13 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "072569623e13805c137e415d1564bb32a05c3449bae9c72a7446374f26e91036",
+  "root_sha256": "7b42f3274bbd4d6dd52f1245c582b96f26a370347599115878bfb9f731217d33",
   "file_count": 214,
-  "total_bytes": 2033874,
+  "total_bytes": 2039943,
   "git": {
-    "commit": "9258ce8",
+    "commit": "0925f10",
     "branch": "main",
-    "dirty": false
+    "dirty": true
   },
   "files": [
     {
@@ -493,13 +493,13 @@
     },
     {
       "path": "src/agents/route.ts",
-      "bytes": 13875,
-      "sha256": "f54e33eb63435df2e0f679b33f4c5322f9a65c430e5292b60083f14115676199"
+      "bytes": 15303,
+      "sha256": "81f08126dba9c30c18eb50eda7c79e07a66a3f9510c77da0d895437558a2b0d6"
     },
     {
       "path": "src/agents/runtime.ts",
-      "bytes": 10925,
-      "sha256": "0f408a98560aeeccf0008423127c81f542b1c9849c80251379d59661e563120f"
+      "bytes": 11197,
+      "sha256": "979d1463025a3a4d5de03a282bc217c7f29a3ce1337d4dba17c403521519a7a4"
     },
     {
       "path": "src/agents/shared.ts",
@@ -518,8 +518,8 @@
     },
     {
       "path": "src/agents/types.ts",
-      "bytes": 3920,
-      "sha256": "b74c45d74025a6b6eb5df1ec3ac342142dae7d6a01dbe5c6814d5cdca3e7e185"
+      "bytes": 4030,
+      "sha256": "49bcd06971f12406a6e0fd4a5a087834ab3009830ef8ab99d17af09fae85c635"
     },
     {
       "path": "src/agents/zombiecoder.ts",
@@ -548,8 +548,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 125526,
-      "sha256": "76614b85d97dec5a5adc8855d3e14d1468859111a083b13558b5560aab764f52"
+      "bytes": 126182,
+      "sha256": "81b85cdec0f56d2d627fcfc7314acd2062dd63f866948a1cda09e9f02a1e3ce0"
     },
     {
       "path": "src/roster.ts",
@@ -628,8 +628,8 @@
     },
     {
       "path": "src/zombie/intentRules.ts",
-      "bytes": 3183,
-      "sha256": "48fc812c23ffea6b7a759cff375606bd0a2dd9b2d5ccaa0bd3b3e5a49efecf58"
+      "bytes": 4036,
+      "sha256": "6144630ac022fb9293e17ba022a5530ea44340f021697fd929042085b9f83d5e"
     },
     {
       "path": "src/zombie/investigation.ts",
@@ -833,8 +833,8 @@
     },
     {
       "path": "test/agents.test.ts",
-      "bytes": 17970,
-      "sha256": "4e8052955f02909ddf1468ed095df8af269e869d7cd0d19c6021edb370f68630"
+      "bytes": 19415,
+      "sha256": "9739efec24bf9a8b2048dc0476729e27920d965336af4eb24a32f3f02a6e330e"
     },
     {
       "path": "test/audit-install.test.ts",
@@ -988,8 +988,8 @@
     },
     {
       "path": "test/plugin.test.ts",
-      "bytes": 104602,
-      "sha256": "d4a6fea5b680d4b12d869b78d66f8be8f313cfa4290a376f832f11b7cc94d5af"
+      "bytes": 105907,
+      "sha256": "49c1e191ab80165112d05145b03961005c478ec60130b47e07f03351eb15552d"
     },
     {
       "path": "test/promptBudget.test.ts",

@@ -33,6 +33,24 @@ export function stripQuotedText(message: string): string {
     .trim();
 }
 
+const URL_OR_DOMAIN =
+  /\bhttps?:\/\/|\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:ai|app|biz|co|com|dev|info|io|me|net|org|so|tv|xyz)\b/i;
+
+const WEB_RESEARCH =
+  /\b(?:web\s*search|search\s+(?:the\s+)?web|internet|online|look\s+up)\b|(?:ওয়েব|ইন্টারনেট|অনলাইন|খোঁজখবর|সার্চ)/i;
+
+/**
+ * A general web-research question is not a project investigation. A URL/domain
+ * or an explicit web phrase is enough to skip the first-turn project walk; the
+ * route still refuses to release the answer until a real web tool ran.
+ */
+export function isExternalResearch(message: string): boolean {
+  const raw = String(message ?? "").trim();
+  if (!raw) return false;
+  const text = stripQuotedText(raw) || raw;
+  return URL_OR_DOMAIN.test(raw) || URL_OR_DOMAIN.test(text) || WEB_RESEARCH.test(text);
+}
+
 export function classifyIntentKind(message: string): IntentKind {
   const text = String(message ?? "").trim();
   if (!text) return "conversation";

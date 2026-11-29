@@ -133,6 +133,8 @@ export type AgentRun = {
   complexity?: TaskComplexity;
   /** Read-only small/medium turn that may answer without the full walk. */
   fastPath?: boolean;
+  /** General web research: no project walk; a real web tool must run first. */
+  externalResearch?: boolean;
   phase: RoutePhase;
   routeKey: string;
   messageHash: string;

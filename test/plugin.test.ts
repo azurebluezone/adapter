@@ -1982,6 +1982,43 @@ test("a read-only answer with no open contract passes the idle judge", async () 
   }
 });
 
+test("a first-turn web question skips project investigation in the prompt", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const contextHook = fake.sessionHooks["context"];
+    const system: Array<{ type: string; text: string }> = [];
+    await contextHook({
+      agent: "manu",
+      sessionID: "ses_web_prompt",
+      messages: [
+        {
+          role: "user",
+          id: "msg_web",
+          content: [
+            {
+              type: "text",
+              text: "বর্তমানে muse.ai খুব জনপ্রিয়। এটা দিয়ে কী কী করা যায় খোঁজখবর নিয়ে আয়।",
+            },
+          ],
+        },
+      ],
+      system,
+    });
+    const prompt = system.map((part) => part.text).join("\n");
+    assert.match(prompt, /External research:/);
+    assert.doesNotMatch(prompt, /First turn enforcement:/);
+    const run = (await fake.storage.get("agent/route/ses_web_prompt")) as any;
+    assert.equal(run?.externalResearch, true);
+    assert.equal(run?.fastPath, true);
+    assert.equal(run?.phase, "intake");
+  } finally {
+    await cleanup();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("a gate-blocked answer retries the same agent and then opens the breaker", async () => {
   const root = tempProject();
   const fake = makeContext(root);

@@ -4,7 +4,7 @@
 // parameter set (agent / kind / phase), not a prompt suggestion.
 
 import { createHash } from "node:crypto";
-import { classifyIntentKind, stripQuotedText } from "../zombie/intentRules.ts";
+import { classifyIntentKind, isExternalResearch, stripQuotedText } from "../zombie/intentRules.ts";
 import { classifyComplexity, isTrivialMessage } from "../zombie/taskClass.ts";
 import { routeDomain } from "./domainRouting.ts";
 import type {
@@ -112,11 +112,13 @@ export function startRun(input: {
     fileCount: input.focus?.length ?? 0,
   });
   const domain = routeDomain(input.message);
-  // The first user turn is the "show me this project" turn. Do not let a short
-  // question take the read-only fast path before the footprint/investigation
-  // walk; the reported failure was a greeting-sized input that produced zero
-  // tool calls and two generic answers.
-  const firstTurn = input.turnIndex === 1;
+  // The first user turn is usually the "show me this project" turn. A general
+  // web-research question is the exception: forcing project_investigation there
+  // cost 30KB of unrelated output and made the answer slower without adding a
+  // single fact. Keep the first-turn walk for project questions, but let an
+  // external question start on the read-only fast path.
+  const externalResearch = kind === "readonly" && isExternalResearch(input.message);
+  const firstTurn = input.turnIndex === 1 && !externalResearch;
   const run: AgentRun = {
     version: 1,
     sessionID: input.sessionID,
@@ -124,9 +126,12 @@ export function startRun(input: {
     taskKind: kind,
     domain: domain.domain,
     domainOwner: domain.owner,
-    minimumProcess: [...domain.minimum],
+    minimumProcess: externalResearch
+      ? ["search the web", "cite the exact URL", "state uncertainty honestly"]
+      : [...domain.minimum],
     complexity: complexity.level,
-    fastPath: complexity.fastPath && !firstTurn,
+    fastPath: externalResearch || (complexity.fastPath && !firstTurn),
+    externalResearch,
     phase: "intake",
     routeKey: routeKey(input.agentID, kind, "intake"),
     messageHash: hashMessage(input.message),
@@ -316,6 +321,12 @@ function hasProjectEvidence(run: AgentRun): boolean {
   );
 }
 
+function hasWebEvidence(run: AgentRun): boolean {
+  return run.steps.some(
+    (entry) => entry.tool === "websearch" || entry.tool === "webfetch" || entry.tool === "http_probe",
+  );
+}
+
 export function releaseCheck(run: AgentRun | null): ReleaseCheck {
   if (!run) {
     return {
@@ -331,6 +342,30 @@ export function releaseCheck(run: AgentRun | null): ReleaseCheck {
     return { ...base, ok: true, reason: "trivial turn: no work contract needed" };
   }
   if (run.taskKind === "readonly") {
+    // General web research has its own evidence rule. It must not be forced
+    // through project_investigation, and it must not answer from memory either.
+    if (run.externalResearch) {
+      if (run.turnIndex === 1 && !hasWebEvidence(run)) {
+        return {
+          ...base,
+          ok: false,
+          reason:
+            "external research first turn has no web evidence; call websearch or webfetch before answering",
+        };
+      }
+      if (run.phase === "intake" || run.phase === "propose" || run.phase === "respond") {
+        return {
+          ...base,
+          ok: true,
+          reason: "external research: web evidence is the release; no project walk required",
+        };
+      }
+      return {
+        ...base,
+        ok: false,
+        reason: `external research turn still at ${run.phase}; collect web evidence and answer`,
+      };
+    }
     // A small/medium read-only turn skips the footprint/investigate walk; it
     // still cannot write, and a substantive request never takes this path.
     if (run.fastPath && run.phase === "intake") {

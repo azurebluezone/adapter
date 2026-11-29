@@ -46,6 +46,7 @@ export function parseAgentRun(value: unknown): AgentRun | null {
   if (!ROUTE_PHASES.includes(raw.phase as AgentRun["phase"])) return null;
   if (raw.complexity !== undefined && !isTaskComplexity(raw.complexity)) return null;
   if (raw.fastPath !== undefined && typeof raw.fastPath !== "boolean") return null;
+  if (raw.externalResearch !== undefined && typeof raw.externalResearch !== "boolean") return null;
   if (typeof raw.routeKey !== "string") return null;
   if (!Array.isArray(raw.steps)) return null;
   return raw as AgentRun;
@@ -161,9 +162,14 @@ export function beginTurn(input: {
 
   if (run.taskKind === "readonly") {
     // Fast path: small read-only turns skip the footprint walk, but a brand-new
-    // project still gets its footprint before any answer.
-    if (!run.fastPath || run.freshSyllabus) run = walk(run, ["footprint"], input.now);
-    if (!run.fastPath && !run.freshSyllabus) run = walk(run, ["investigate"], input.now);
+    // project still gets its footprint before any answer. External research is
+    // the exception: its evidence is on the web, not in this project.
+    if (!run.fastPath || (run.freshSyllabus && !run.externalResearch)) {
+      run = walk(run, ["footprint"], input.now);
+    }
+    if (!run.fastPath && !run.externalResearch && !run.freshSyllabus) {
+      run = walk(run, ["investigate"], input.now);
+    }
   } else if (run.taskKind === "substantive") {
     run = walk(run, ["footprint"], input.now);
     // A brand-new syllabus must get Halim's full footprint before investigation.

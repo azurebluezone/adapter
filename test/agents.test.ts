@@ -17,6 +17,7 @@ import {
   applyToolEvent,
   beginTurn,
   contractFromEvent,
+  routeForResponse,
 } from "../src/agents/runtime.ts";
 
 test("ten controllers own the roster in the same order", () => {
@@ -230,6 +231,42 @@ test("read-only and trivial turns do not require a contract", () => {
     freshSyllabus: true,
   });
   assert.equal(freshRead.run.phase, "footprint", "a fresh syllabus blocks even read-only work");
+});
+
+test("general web research skips the project walk but still requires web evidence", () => {
+  const web = beginTurn({
+    sessionID: "ses_web",
+    agentID: "manu",
+    message: "বর্তমানে muse.ai খুব জনপ্রিয়। এটা দিয়ে কী কী করা যায় খোঁজখবর নিয়ে আয়।",
+    turnIndex: 1,
+  });
+  assert.equal(web.run.taskKind, "readonly");
+  assert.equal(web.run.externalResearch, true);
+  assert.equal(web.run.fastPath, true);
+  assert.equal(web.run.phase, "intake", "a web question must not enter project investigation");
+
+  const noEvidence = manu.release(web.run);
+  assert.equal(noEvidence.ok, false);
+  assert.match(noEvidence.reason, /web evidence/i);
+
+  const searched = applyToolEvent(web.run, {
+    tool: "websearch",
+    event: { status: "completed" },
+  });
+  assert.ok(searched);
+  const routed = routeForResponse(searched, { toolCalls: false });
+  assert.equal(routed.check.ok, true);
+  assert.match(String(routed.check.reason), /external research/i);
+
+  // A project question still takes the first-turn project path.
+  const project = beginTurn({
+    sessionID: "ses_project",
+    agentID: "manu",
+    message: "এই প্রজেক্টের src/plugin.ts কী করে?",
+    turnIndex: 1,
+  });
+  assert.equal(project.run.externalResearch, false);
+  assert.notEqual(project.run.phase, "intake");
 });
 
 test("a focused write opens its contract directly from investigation", () => {
