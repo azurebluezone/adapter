@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-11-29T18:15:14.611Z",
+  "generated_at": "2026-11-29T18:18:50.847Z",
   "scope": [
     "src",
     "bin",
@@ -12,13 +12,13 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "f33716f6069db84a65b698b9f511ee2dd69839751abdf306e9bdd29236c7a176",
+  "root_sha256": "38acf7c54a910961a51326c8f208b9eb972ceaf029e7700ffe4d7260c5f42601",
   "file_count": 213,
-  "total_bytes": 2028243,
+  "total_bytes": 2028515,
   "git": {
-    "commit": "26f0268",
+    "commit": "73f18fa",
     "branch": "main",
-    "dirty": true
+    "dirty": false
   },
   "files": [
     {
@@ -603,8 +603,8 @@
     },
     {
       "path": "src/zombie/goalContract.ts",
-      "bytes": 17054,
-      "sha256": "84961c60878fac4ef7e7e018c579c84acf70f91774727d7875a7c72df15985dc"
+      "bytes": 17188,
+      "sha256": "203c712b37125b4e8cc331bfd644c2cdce9db4990551b53ff6388e0a1b9fb997"
     },
     {
       "path": "src/zombie/intent.ts",
@@ -888,8 +888,8 @@
     },
     {
       "path": "test/goalContract.test.ts",
-      "bytes": 8618,
-      "sha256": "ce3be7dd1950e031652e44f2dd64059c84b080cca43aac0f26ca7407cbf31679"
+      "bytes": 8756,
+      "sha256": "a71c65db2e9d77a01c3a738bf026d7ffd4a03439c6d7ad399c5b61d0c3878b17"
     },
     {
       "path": "test/identity.test.ts",
