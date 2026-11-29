@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-11-29T18:54:06.056Z",
+  "generated_at": "2026-11-29T18:57:51.032Z",
   "scope": [
     "src",
     "bin",
@@ -12,13 +12,13 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "7b42f3274bbd4d6dd52f1245c582b96f26a370347599115878bfb9f731217d33",
+  "root_sha256": "a32dd61215d81673869e770666651472251ba2a25b08eb68f47670336dc17761",
   "file_count": 214,
-  "total_bytes": 2039943,
+  "total_bytes": 2040362,
   "git": {
-    "commit": "0da9058",
+    "commit": "236a307",
     "branch": "main",
-    "dirty": false
+    "dirty": true
   },
   "files": [
     {
@@ -728,8 +728,8 @@
     },
     {
       "path": "src/zombie/responseGate.ts",
-      "bytes": 43244,
-      "sha256": "9fadc29e61f291496697be88b784a2bfae2d1fb582deed315494f7f67c2d52a2"
+      "bytes": 43517,
+      "sha256": "7d33012b1593b1ccb1c3a650dfc2bf16839df52276de8397ce52719a5116d283"
     },
     {
       "path": "src/zombie/roadmap.ts",
@@ -858,8 +858,8 @@
     },
     {
       "path": "test/context.test.ts",
-      "bytes": 39406,
-      "sha256": "0de606619f6502e03e9e99dba0d095b94d4642e992f7b23ef6782734e7b3b77f"
+      "bytes": 39552,
+      "sha256": "47d13c854f71d6d9e001e493b4dc3569dbc467abc85163d519379d0800efa7ce"
     },
     {
       "path": "test/design.test.ts",

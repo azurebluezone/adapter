@@ -7,21 +7,21 @@
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  7b42f3274bbd4d6dd52f1245c582b96f26a370347599115878bfb9f731217d33  ║
-║  files 214 · bytes 2039943 · base 0da9058 · clean                        ║
+║  root  a32dd61215d81673869e770666651472251ba2a25b08eb68f47670336dc17761  ║
+║  files 214 · bytes 2040362 · base 236a307 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2026-11-29T18:54:06.056Z` |
-| Base commit | `0da9058` |
+| Generated (UTC) | `2026-11-29T18:57:51.032Z` |
+| Base commit | `236a307` |
 | Branch | `main` |
-| Code tree | `clean` |
+| Code tree | `dirty` |
 | Files | 214 |
-| Bytes | 2039943 |
-| Root SHA-256 | `7b42f3274bbd4d6dd52f1245c582b96f26a370347599115878bfb9f731217d33` |
+| Bytes | 2040362 |
+| Root SHA-256 | `a32dd61215d81673869e770666651472251ba2a25b08eb68f47670336dc17761` |
 
 ## Scope
 
@@ -188,7 +188,7 @@ npm run integrity:check
 | `src/zombie/projectProfile.ts` | 4478 | `ac96ad9939aa05bb736f03e508ed2bb7c7ac5d068064261ffc17f94abe838a3b` |
 | `src/zombie/promptBudget.ts` | 2130 | `6e0eeb5d7a64190d46c1b351ab665d818e8c85f526512ae7c7739ff855afb1dd` |
 | `src/zombie/protectedRoots.ts` | 4182 | `e3e163e80f06d8df30955c813f9d4241be3ddcd32a30a6efdcfbbf469de84e93` |
-| `src/zombie/responseGate.ts` | 43244 | `9fadc29e61f291496697be88b784a2bfae2d1fb582deed315494f7f67c2d52a2` |
+| `src/zombie/responseGate.ts` | 43517 | `7d33012b1593b1ccb1c3a650dfc2bf16839df52276de8397ce52719a5116d283` |
 | `src/zombie/roadmap.ts` | 8538 | `3da23659fcd4e3aee5e675f4962a3c72172917d380e3a4dd868e8a406866fed9` |
 | `src/zombie/runnerIdentity.ts` | 7631 | `7926e5533c287e0f757acd15623d4f0825a6eefa488379243059fd1f8ad659bc` |
 | `src/zombie/sanitize.ts` | 3325 | `c65236840a4e8b9f460149d3209f995171aa3535840e8882239ca2496d5a9ac5` |
@@ -214,7 +214,7 @@ npm run integrity:check
 | `test/capabilities.test.ts` | 3664 | `ec17caab25ef940f0c786b01250061a8e0ac80ed3cd893c0686ddc3103e8c474` |
 | `test/cdp.test.ts` | 3801 | `6f0ef1238920a09d68174f415951da4f7e8c53b01279e90e147c3d7f315916a4` |
 | `test/circuitBreaker.test.ts` | 5040 | `075d02b09d49f19206b242d8373dfac79413d90ac6211043b99b06814d5b1acb` |
-| `test/context.test.ts` | 39406 | `0de606619f6502e03e9e99dba0d095b94d4642e992f7b23ef6782734e7b3b77f` |
+| `test/context.test.ts` | 39552 | `47d13c854f71d6d9e001e493b4dc3569dbc467abc85163d519379d0800efa7ce` |
 | `test/design.test.ts` | 4799 | `ce13246055690ddf813e9cc07cd6f108731b4cdd9d762f92941ea88d1b306e23` |
 | `test/docs.test.ts` | 3227 | `d3d6f18053c2561701291a4b03e38cc00d96b31fcecfdec5fdc0c0a58cd5f85a` |
 | `test/focus.test.ts` | 5966 | `742f344a1105fd8d85b2c674daa86755e2c9ad651ad8447e5bc70be00810258e` |

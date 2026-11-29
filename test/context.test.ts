@@ -637,6 +637,7 @@ test("a route-gate failure reports its real reason instead of a fake evidence fa
     "a route failure must not claim the answer lacked evidence",
   );
   assert.match(body, /UNVERIFIED/);
+  assert.match(body, /তর্ক বা পুনরাবৃত্তি করবেন না/, "the advisory must not invite a meta-loop");
 });
 
 test("applyResponseGate streams an unproven answer through and annotates it", async () => {

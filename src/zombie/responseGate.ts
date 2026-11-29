@@ -931,7 +931,8 @@ function routeFailureMessage(reason: string, originalLength: number): string {
     "",
     `Model ${originalLength} characters produced করেছে।`,
     "",
-    "পরবর্তী ধাপ: উপরের কারণ অনুযায়ী investigation, intent-checklist বা contract সম্পূর্ণ করে আবার চেষ্টা করুন।",
+    "পরবর্তী ধাপ: উপরের কারণ অনুযায়ী investigation, intent-checklist বা contract সম্পূর্ণ করে আবার চেষ্টা করুন। " +
+      "এই বার্তার বিষয়ে তর্ক বা পুনরাবৃত্তি করবেন না; শুধু প্রয়োজনীয় টুল চালিয়ে সংক্ষিপ্ত উত্তর দিন।",
   ].join("\n");
 }
 
