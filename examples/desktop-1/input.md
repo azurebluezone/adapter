@@ -13,7 +13,7 @@ sequential nine-persona execution and produce one honest HTML report.
    - input: `Run the Desktop/1 nine-persona execution and report who did what, who got what, who did not get, and how reality works.`
    - expected: `REPORT_READY`
    - check: `test -s /home/sahon/Desktop/1/report.html && grep -q REPORT_READY /home/sahon/Desktop/1/report.html && echo REPORT_READY`
-   - pass: `report.html exists and contains REPORT_READY after all nine agents ran.`
+   - pass: `report.html exists and contains REPORT_READY after all ten agents ran.`
    - match: `contains`
 
 ## Sequence — one specialist at a time, at different times

@@ -18,7 +18,7 @@ runtime state তৈরি করে; প্রজেক্টের ভিত�
 
 প্রধান বৈশিষ্ট্য:
 
-- ৯টি এজেন্ট, প্রত্যেকটি `mode: all`; dropdown-এ নির্বাচিত agent-ই primary,
+- ১০টি এজেন্ট, প্রত্যেকটি `mode: all`; dropdown-এ নির্বাচিত agent-ই primary,
   আর সে অনুমোদিত bounded subagent ব্যবহার করতে পারে।
 - UI-তে নির্বাচিত model-ই মূল এজেন্ট চালায় (কোনো pin নয়); বাকি প্রতিটি
   subagent OpenCode catalog থেকে একটি করে আলাদা model পায় — কোনো hardcoded
@@ -72,7 +72,7 @@ compact context pack হলো ট্রে, `response_gate` হলো সেই
 │ Install root                                                         │
 │                                                                      │
 │  opencode.json       provider, models, agents, permissions, MCP      │
-│  agents/*.md          ৯টি agent persona                              │
+│  agents/*.md          ১০টি agent persona                             │
 │  plugins/             ZombieCoder runtime                            │
 │  zombiecoder/         config.json, models.json, mcp.json             │
 │  node_modules/        runtime dependencies                           │
@@ -82,7 +82,7 @@ compact context pack হলো ট্রে, `response_gate` হলো সেই
                                 ▼
 ┌──────────────────────────────────────────────────────────────────────┐
 │ OpenCode                                                             │
-│  ├── ৯টি primary agent                                               │
+│  ├── ১০টি primary agent                                              │
 │  ├── zombiecoder.* tools                                             │
 │  └── প্রতি প্রজেক্টে plugin setup                                    │
 └───────────────────────────────┬──────────────────────────────────────┘
@@ -299,7 +299,7 @@ curl -fsSL https://raw.githubusercontent.com/azurebluezone/adapter/main/install.
    state-এর SHA-256 তুলনা করা হয় (`H1 === H2`)। Probe latency/timestamp বাদ যায়,
    কিন্তু model assignment, config ও agent graph-এর মতো decision field থাকে।
 6. **proof** — entrypoint, downloaded source-এর সাথে installed plugin graph-এর
-   hash fidelity, এক loader, ৯ agent, consent `ask`, dependencies, audit, native
+   hash fidelity, এক loader, ১০ agent, consent `ask`, dependencies, audit, native
    skill `skills/<name>/SKILL.md`, local MCP `initialize` + `tools/list`, LSP
    config, real LSP initialize, live `/api/plugin` (running instance reload করে),
    live MCP connectivity (`/api/mcp`), space delta ও staging cleanup যাচাই হয়।
@@ -386,6 +386,44 @@ Install শেষে কোনো project folder-এ verify করতে:
 ```bash
 node bin/quick-install.mjs --choice=4 --dir "/path/to/your-project"
 ```
+
+### ৪.০.২ Main branch update + full config (এক কমান্ড)
+
+আগের config যাই থাকুক, main-এর current config দিয়ে replace করে MCP-সহ সব
+configure করতে:
+
+```bash
+npm run update
+# অথবা
+node bin/update-install.mjs
+```
+
+কিছু না লিখে শুধু plan দেখতে:
+
+```bash
+npm run update:dry
+```
+
+এটি যা করে:
+
+- `origin/main` fetch করে; checkout পরিষ্কার থাকলে fast-forward/merge করে,
+  dirty বা conflict হলে জোর করে বদলায় না — clean main snapshot থেকে install করে।
+- আগের `opencode.json` ও plugin runtime config backup নেয়, তারপর শুধু
+  plugin-owned agent/MCP/provider entry replace করে। নিজের agent, MCP,
+  permission ও project `.zombiecoder` state রাখে।
+- তিনটি bundled MCP (`cdp`, `image-brand`, `public-api`) এবং `mcpAllow`
+  নিজে থেকে লেখে; শেষে নাম ও command file যাচাই করে।
+- OpenCode CLI না থাকলে download করার চেষ্টা করে; না পারলে config-only install
+  করে এবং CLI missing সৎভাবে রিপোর্ট করে।
+- install fail করলে ধাপে ধাপে `--no-probe-tools`, তারপর `--no-mcp-check
+  --no-lsp` fallback নেয়; আগের provider URL/key থাকলে reuse করে।
+
+দরকার হলে: `--config-dir <path>`, `--keep-config` (merge, replace নয়),
+`--retire-other` (অন্য global root-এর duplicate loader সরানো),
+`--no-mcp`, `--no-lsp`, `--offline`, `--ref <git-ref>`।
+
+বিস্তারিত: [docs/UPDATE-INSTALL.md](docs/UPDATE-INSTALL.md) এবং
+[docs/DESIGN-REVIEW.md](docs/DESIGN-REVIEW.md)।
 
 ### ৪.১ Linux / macOS
 
@@ -519,7 +557,7 @@ Installer নিচের কাজগুলো ধাপে ধাপে সম
 10. `opencode.json`-এ provider, models, agents, permissions ও MCP merge করে।
 11. Resolve হওয়া LSP binary থেকে `opencode.json`-এর `lsp` block স্বয়ংক্রিয়ভাবে
     লেখে (`syncLspConfig`); আগের entry অক্ষত থাকে।
-12. ৯টি agent markdown লেখে এবং পুরনো legacy agent prune করে।
+12. ১০টি agent markdown লেখে এবং পুরনো legacy agent prune করে।
 13. Project-local legacy install-এ `.zombiecoder` seed করে।
 14. `--config-dir ~/.opencode` হলে `~/.config/opencode`-এর পাঁচটি entry-কে
     একটি self-contained root-এ link করে (symlink; Windows-এ junction, না পারলে
@@ -534,7 +572,7 @@ Install শেষ হলে কোথায় কী থাকবে:
 | Path | বিষয়বস্তু |
 |---|---|
 | `~/.opencode/opencode.json` | Provider, model, agent, permission ও LSP config (mode `600`) |
-| `~/.opencode/agents/*.md` | ৯টি agent persona |
+| `~/.opencode/agents/*.md` | ১০টি agent persona |
 | `~/.opencode/plugins/zombiecoder.ts` | Plugin entrypoint |
 | `~/.opencode/lsp/` | ৭টি language-server binary |
 | `~/.opencode/zombiecoder/config.json` | Runtime configuration |
@@ -580,7 +618,7 @@ opencode models
 প্রত্যাশিত ফলাফল:
 
 - `debug config` install root-এর `opencode.json` দেখাবে।
-- `debug agents`-এ ৯টি roster agent থাকবে, প্রত্যেকের `mode: all`।
+- `debug agents`-এ ১০টি roster agent থাকবে, প্রত্যেকের `mode: all`।
 - `plugin list`-এ `zombiecoder` local plugin দেখাবে।
 - `models`-এ OpenCode catalog-এর models থাকবে; কোনো model ID hard-code করে pin করা হয় না।
 
@@ -1050,6 +1088,7 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 | ৭ | `nila` | Nila | UI/UX Designer | The Painter |
 | ৮ | `tuhin` | Tuhin | AIML & Model Auditor | The Auditor |
 | ৯ | `zombiecoder` | ZombieCoder | Chief Arbiter | The Chair |
+| ১০ | `build` | Build | Primary Coding Agent | The Implementer |
 
 সব agent:
 
@@ -1572,7 +1611,7 @@ node /home/sahon/adapter/examples/desktop-1/verify-delivery.mjs
 
 Verifier যাচাই করে: `HEAD == origin/<branch> == origin/main`, docs marker,
 inline-install proof `PASS`, পাঁচটি fallback marker, test suite, config audit
-(9 agents / 3 MCP / 7 LSP), `examples/desktop-1`, `report.html`-এ নয় এজেন্ট ও
+(10 agents / 3 MCP / 7 LSP), `examples/desktop-1`, `report.html`-এ দশ এজেন্ট ও
 চারটি heading, `run.json`, এবং browser-এ report খোলার record (`browser.json`)।
 
 ---
@@ -1622,8 +1661,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  ecf4bb6ba44c41299a8416bd081fa59163f271b16638171b066a8a31b91bc3e9  ║
-║  files 209 · bytes 1964149 · base 2ca53fe · dirty                        ║
+║  root  e1a85f1cb978a32f241cb8b46d014924bd64f2009ac6f0d9d9f17ce1b3a13c6a  ║
+║  files 213 · bytes 2016850 · base d836347 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1631,7 +1670,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-11-29T16:46:17.051Z
+> Base commit is the code tree before this seal commit. Generated: 2026-11-29T17:35:42.375Z
 
 </div>
 <!-- INTEGRITY:END -->

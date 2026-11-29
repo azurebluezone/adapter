@@ -1,4 +1,4 @@
-// Real check for the V2 frontmatter lock and the 9x3 agent-mode matrix.
+// Real check for the V2 frontmatter lock and the 10x3 agent-mode matrix.
 // Run:
 //   node --experimental-strip-types scripts/modes-check.mjs
 //
@@ -97,4 +97,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("\nZC_MODES_OK frontmatter=v2 matrix=9x3 guard=subagent reload=honest");
+console.log("\nZC_MODES_OK frontmatter=v2 matrix=10x3 guard=subagent reload=honest");

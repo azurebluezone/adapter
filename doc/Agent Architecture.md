@@ -18,9 +18,9 @@
 | ৯ | ZombieCoder | Chief Arbiter | The Chair |
 | ১০ | Build | Primary Coding Agent | The Implementer |
 
-সাত, আট ও নয় নম্বর নতুন — আগের খসড়ায় UI/UX, model audit এবং চূড়ান্ত সিদ্ধান্তকারী কেউ ছিল না। নাম সাময়িক, মালিকের নিশ্চিতকরণ সাপেক্ষে।
+সাত, আট, নয় ও দশ নম্বর নতুন — আগের খসড়ায় UI/UX, model audit, চূড়ান্ত সিদ্ধান্তকারী এবং primary coding agent কেউ ছিল না। নাম সাময়িক, মালিকের নিশ্চিতকরণ সাপেক্ষে।
 
-সব ৯টি agent `mode: all` — প্রত্যেকটি main agent, agent dropdown-এ সরাসরি selectable; roster-এ কোনো subagent mode নেই।
+সব ১০টি agent `mode: all` — প্রত্যেকটি main agent, agent dropdown-এ সরাসরি selectable; roster-এ কোনো subagent mode নেই।
 
 ## ২. Role Definitions
 

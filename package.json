@@ -20,6 +20,8 @@
     "skill-library:check": "node --experimental-strip-types scripts/check-skill-library-yaml.mjs",
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "quick-install": "node bin/quick-install.mjs",
+    "update": "node bin/update-install.mjs",
+    "update:dry": "node bin/update-install.mjs --dry-run --offline",
     "e2e:install": "node scripts/e2e-install.mjs --quick",
     "e2e:install:full": "node scripts/e2e-install.mjs --full",
     "e2e:modules": "node --experimental-strip-types scripts/e2e-modules.mjs",

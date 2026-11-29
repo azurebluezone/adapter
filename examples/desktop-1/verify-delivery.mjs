@@ -18,7 +18,7 @@ const RUN_JSON = join(DESKTOP, "run.json");
 const BROWSER = join(DESKTOP, "browser.json");
 const PROOF = join(DESKTOP, "install-proof.json");
 
-const AGENTS = ["zombiecoder", "manu", "nila", "tuhin", "jarin", "brishti", "rashed", "halim", "majnu"];
+const AGENTS = ["zombiecoder", "manu", "nila", "tuhin", "jarin", "brishti", "rashed", "halim", "majnu", "build"];
 const HEADINGS = ["Who did what", "Who got what", "Who did not get", "How reality works"];
 const FALLBACKS = [
   ["install.sh", "FALLBACK_CHECKOUT"],
@@ -101,14 +101,14 @@ try {
   record("tests", false, String(error?.message ?? error));
 }
 
-// 6. Installed configuration: 9 agents, 3 MCP servers, 7 LSP servers.
+// 6. Installed configuration: 10 agents, 3 MCP servers, 7 LSP servers.
 try {
   const result = spawnSync(process.execPath, ["scripts/audit-install.mjs"], { cwd: REPO, encoding: "utf8", timeout: 120000 });
   const out = `${result.stdout ?? ""}${result.stderr ?? ""}`;
   const agents = /agents=(\d+)/.exec(out)?.[1];
   const mcp = /mcp=(\d+)/.exec(out)?.[1];
   const lsp = /lsp=(\d+)/.exec(out)?.[1];
-  const ok = result.status === 0 && agents === "9" && mcp === "3" && lsp === "7";
+  const ok = result.status === 0 && agents === "10" && mcp === "3" && lsp === "7";
   record("config-audit", ok, `exit ${result.status}; agents=${agents}, mcp=${mcp}, lsp=${lsp}`);
 } catch (error) {
   record("config-audit", false, String(error?.message ?? error));
@@ -122,7 +122,7 @@ try {
   record("example-folder", false, String(error?.message ?? error));
 }
 
-// 8. The report names all nine agents and the four attribution sections.
+// 8. The report names all ten agents and the four attribution sections.
 try {
   const html = read(REPORT);
   const missingAgents = AGENTS.filter((id) => !new RegExp(`\\b${id}\\b`, "i").test(html));
@@ -132,7 +132,7 @@ try {
     "report",
     ok,
     ok
-      ? `report.html ${statSync(REPORT).size}B; 9 agents + 4 headings present`
+      ? `report.html ${statSync(REPORT).size}B; 10 agents + 4 headings present`
       : `missing agents: ${missingAgents.join(", ") || "-"}; missing headings: ${missingHeadings.join(", ") || "-"}`,
   );
 } catch (error) {
@@ -144,7 +144,7 @@ try {
   const rows = JSON.parse(read(RUN_JSON) || "[]");
   const named = new Set(rows.map((row) => String(row.agent ?? "").toLowerCase()));
   const ok = Array.isArray(rows) && AGENTS.every((id) => named.has(id)) && rows.every((row) => row.status && row.evidence !== undefined);
-  record("run-json", ok, Array.isArray(rows) ? `${rows.length} rows; ${AGENTS.filter((id) => named.has(id)).length}/9 agents named` : "run.json is not an array");
+  record("run-json", ok, Array.isArray(rows) ? `${rows.length} rows; ${AGENTS.filter((id) => named.has(id)).length}/10 agents named` : "run.json is not an array");
 } catch (error) {
   record("run-json", false, String(error?.message ?? error));
 }
