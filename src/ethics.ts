@@ -48,7 +48,7 @@ export function renderEthics(): string {
   out.push("- **No File Destruction** — ব্যবহারকারীর ডেটা সর্বোচ্চ সুরক্ষিত। delete/overwrite-এর আগে backup, কখনো নীরব নয়।");
   out.push("- **No Silent Overwrite** — atomic write; লিখতে হলে temp → rename।");
   out.push("- **Secret Redaction** — API key, token, password কখনো log বা output-এ যায় না। (এটি ইতিমধ্যে প্লাগইন কোডে আছে — `redact()`।)");
-  out.push("- **Data Locality** — প্রজেক্টের ফাইল প্রজেক্টের ভেতরেই থাকে; কোনো ডেটা বাইরে যায় না, ঘোষণা ছাড়া।");
+  out.push("- **Data Locality** — storage কোথায় আছে তা আলাদা করে যাচাই করো। Local provider হলে request local endpoint-এ যায়; cloud provider হলে request provider-এর service-এ যায়। Network call বা update হলে তথ্য বাইরে যেতে পারে; যাচাই ছাড়া ‘কিছুই বাইরে যায় না’ বা ‘সম্পূর্ণ local’ বলবে না।");
   out.push("- **Consent Before Mutation** — বড় পরিবর্তনের আগে `dry-run` দেখানো, তারপর টানানো।");
   out.push("- **Consent Before Commitment** — `goal_contract` open/close-এ native permission door; rejection মানে কাজ থামা, আবার চেষ্টা নয়।");
   out.push("- **First-Input Onboarding** — প্রথম user input-এ project-এর tree, manifest, docs, test, log, marker আর audit failure পড়ে syllabus-এ lifecycle লিখো; docs vs বাস্তবতার গ্যাপ আলাদা করে লেখো। Skill দরকার হলে official source থেকে `skill_catalog` দিয়ে আনো।");
@@ -76,7 +76,7 @@ export function renderEthics(): string {
   out.push("## ৫. পরিচয় ও Attribution");
   out.push("");
   out.push("- **Identity Integrity** — পরিচয় নষ্ট হলে নীরব সংশোধন নয়, ঘোষিত বিরতি (দেখুন `Identity Specification.md`, Tamper Response Protocol)।");
-  out.push("- **Provenance** — প্রতিটি জেনারেট ফাইলের নিচে ব্র্যান্ডিং সিগনেচার + সময়।");
+  out.push("- **Attribution** — agent response বা runtime prompt-এ forced brand watermark/self-introduction নয়; দরকারি source ও evidence স্পষ্টভাবে দাও।");
   out.push("- **Explain, Don't Perform** — private chain-of-thought প্রকাশ নয়; observable evidence ও সীমাবদ্ধতা দেখানোই ব্যাখ্যা।");
   out.push("");
   out.push("## ৬. সীমা ও প্রত্যাখ্যান");

@@ -531,7 +531,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
       // the approved work can never start.
       direct: true,
       description:
-        "Open requires goal, input (short plain text), expected (literal success marker), check and pass. Injected context is the default; `investigation` is optional and should be omitted when SSOT, syllabus, focus and session memory are enough. If included, it must be a version-1 typed package: task, project, findings as {claim,evidence,label} objects, and expected; malformed optional data is ignored and never blocks contract creation. Open previews the goal, asks permission, then runs a baseline; if the check already passes, no contract is written. Only work after status=open and stay within scope. Close needs the returned id; the plugin runs the recorded check with a per-contract timeout (5–300s, default 120s) and stores real PASS/FAIL evidence. Never claim PASS from prose or rewrite a failed expected.",
+        "Open requires goal, input (short plain text), expected (literal success marker), check and pass. Injected context is the default; `investigation` is optional and should be omitted when SSOT, syllabus, focus and session memory are enough. If included, it must be a version-1 typed package: task, project, findings as {claim,evidence,label} objects, and expected; malformed optional data is ignored and never blocks contract creation. The project syllabus permits one active contract per working directory across sessions; continue it before opening another, then answer the latest user message after close. Open previews the goal, asks permission, then runs a baseline; if the check already passes, no contract is written. Only work after status=open and stay within scope. Close needs the returned id; the plugin runs the recorded check with a per-contract timeout (5–300s, default 120s) and stores real PASS/FAIL evidence. Never claim PASS from prose or rewrite a failed expected.",
       input: {
         type: "object" as const,
         properties: {
@@ -670,42 +670,38 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             }
           }
           const currentSyllabus = readSyllabus(projectRoot) ?? "";
-          // One open contract per session. A second open is how an agent would
-          // otherwise keep a fresh expectation ready for whatever the check prints.
-          if (sessionID) {
-            const active = (await deps.storage.get(`goal/active/${sessionID}`)) as { id?: string } | null | undefined;
-            const alreadyOpen = openContracts(currentSyllabus, sessionID)[0]?.id || active?.id;
-            if (alreadyOpen) {
-              const existing = parseContract(currentSyllabus, alreadyOpen);
-              if (!existing && active?.id) {
-                // A stale active pointer without a syllabus block is not a
-                // contract; clearing it keeps a real open possible.
-                await deps.storage.set(`goal/active/${sessionID}`, { clearedAt: new Date().toISOString() });
-              } else {
-                audit(projectRoot, "goal_contract", {
-                  kind: "goal_contract.duplicate_open",
-                  status: "open",
-                  sessionID,
-                  open: alreadyOpen,
-                  reused: true,
-                  goal,
-                });
-                // Idempotent open: the route needs the contract back, not a
-                // thrown tool error (an error event cannot move the phase, so
-                // write tools used to stay blocked in investigate).
-                return {
-                  id: alreadyOpen,
-                  file: syllabusFile(projectRoot),
-                  status: "open",
-                  approved: true,
-                  reused: true,
-                  check: existing?.check ?? "",
-                  expected: existing?.expected ?? "",
-                  match: existing?.match ?? "contains",
-                  note: `contract ${alreadyOpen} is already open for this session; close it before opening another`,
-                };
-              }
-            }
+          // One open contract per working directory. The syllabus is shared by
+          // every session rooted here, so a new session cannot start a parallel goal.
+          const active = sessionID
+            ? ((await deps.storage.get(`goal/active/${sessionID}`)) as { id?: string } | null | undefined)
+            : null;
+          const alreadyOpen = openContracts(currentSyllabus)[0]?.id;
+          if (!alreadyOpen && active?.id && sessionID) {
+            await deps.storage.set(`goal/active/${sessionID}`, { clearedAt: new Date().toISOString() });
+          }
+          if (alreadyOpen) {
+            const existing = parseContract(currentSyllabus, alreadyOpen);
+            audit(projectRoot, "goal_contract", {
+              kind: "goal_contract.duplicate_open",
+              status: "open",
+              sessionID,
+              open: alreadyOpen,
+              reused: true,
+              goal,
+            });
+            // Idempotent open: the route needs the project contract back,
+            // not a second ledger or an error that strands the write phase.
+            return {
+              id: alreadyOpen,
+              file: syllabusFile(projectRoot),
+              status: "open",
+              approved: true,
+              reused: true,
+              check: existing?.check ?? "",
+              expected: existing?.expected ?? "",
+              match: existing?.match ?? "contains",
+              note: `contract ${alreadyOpen} is already open for this working directory; finish and close it before opening another`,
+            };
           }
           const rewrite = failedExpectedRewrite(currentSyllabus, { check, expected, match: mode });
           if (rewrite) {
@@ -946,6 +942,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           await deps.storage.set(`goal/open/${id}`, {
             id,
             session: sessionID,
+            projectRoot: path.resolve(projectRoot),
             goal,
             input: realInput,
             deliverable,
@@ -1084,6 +1081,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           const stored = (await deps.storage.get(`goal/open/${id}`)) as
             | {
                 session?: string;
+                projectRoot?: string;
                 check?: string;
                 guard?: string;
                 openedAt?: string;
@@ -1105,8 +1103,11 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               `goal_contract ${id} has no open marker; it was not opened through the preview and permission door. Reopen it.`,
             );
           }
-          if (stored?.session && sessionID && stored.session !== sessionID) {
-            throw new Error(`goal_contract ${id} belongs to another session; open your own contract`);
+          if (stored?.projectRoot && path.resolve(stored.projectRoot) !== path.resolve(projectRoot)) {
+            throw new Error(`goal_contract ${id} belongs to another working directory; close it from its project`);
+          }
+          if (stored && !stored.projectRoot && stored.session && sessionID && stored.session !== sessionID) {
+            throw new Error(`goal_contract ${id} has no working-directory marker and cannot be adopted by another session`);
           }
           if (contract.guard === "v3") {
             const request = String(stored?.intentRequest ?? "");
@@ -1338,6 +1339,10 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             if (!active || active.id === id) {
               await deps.storage.set(`goal/active/${sessionID}`, { clearedAt: new Date().toISOString() });
             }
+          }
+          if (stored?.session && stored.session !== sessionID) {
+            await deps.storage.set(`goal/active/${stored.session}`, { clearedAt: new Date().toISOString() });
+            await deps.storage.set(`judge/pending/${stored.session}`, { clearedAt: new Date().toISOString() });
           }
 
           // The UI must show the verdict too, not only the file.

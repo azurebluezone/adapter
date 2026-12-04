@@ -103,7 +103,7 @@ export type ContextPack = {
   intent: Intent;
   /** YAML skill-lite cards routed from this turn's request (null when no install root). */
   skillLite: SkillLiteSection | null;
-  /** Goal contracts opened in this session whose result is not recorded yet. */
+  /** Open goal contracts for this working directory, shared across sessions. */
   openContractIDs: string[];
   memory: MemoryStatus;
   owners: ContextOwners;
@@ -374,8 +374,10 @@ function exists(file: string): boolean {
 }
 
 export type ContextRuntime = {
-  /** Plugin-owned judge clock, verdict and pending question for this session. */
+  /** Plugin-owned judge clock, verdict and pending contract attached to this session. */
   judge?: JudgeRuntimeState;
+  /** Visible turns from the session that opened a project-wide active contract. */
+  continuation?: string[];
 };
 
 export function buildContextPack(
@@ -417,16 +419,17 @@ export function buildContextPack(
   // The gate is derived from the syllabus ledger, not from the model's memory.
   // An open contract without a result block means work was pre-registered; no
   // open contract means the agent is about to start unregistered.
-  const openContractsForSession = openContracts(syllabusText ?? "", sessionID);
-  const gate = openContractsForSession.length
+  const openProjectContracts = openContracts(syllabusText ?? "");
+  const gate = openProjectContracts.length
     ? [
-        `- open: ${openContractsForSession
+        `- open for this working directory: ${openProjectContracts
           .map((contract) => `${contract.id} — ${contract.goal || "(no goal recorded)"}`)
           .join("; ")}`,
+        "- Finish this contract before starting another project goal. Once its recorded check passes, answer the current user message too.",
         "- close it with the recorded check before claiming success; without that result the claim is UNVERIFIED.",
       ]
     : [
-        "- none for this session.",
+        "- none for this working directory.",
         "- Before the first write/edit/shell that changes the project, call `goal_contract` open: real input, observable expected output, check command, pass criteria.",
       ];
   // Focus: turn the user's sentence into the smallest truthful file set. This is
@@ -471,7 +474,7 @@ export function buildContextPack(
         `- Verification: ${judge.verdict ?? "pending; goal_contract close runs plugin-owned checks"}`,
         "- Release: final response requires PASS from the deterministic intent checklist and recorded close check.",
       ]
-    : ["- No active deterministic-verification contract for this session."];
+    : ["- No active deterministic-verification contract for this working directory."];
   const roadmapLines = roadmap
     ? [
         `- File: \`${roadmap.file}\``,
@@ -516,8 +519,8 @@ export function buildContextPack(
       focusPlan ? `${focusPlan.primary.length} primary + ${focusPlan.related.length} related files (below)` : "none matched — one bounded grep, then at most five files"
     }.`,
     `- Contract: ${
-      openContractsForSession.length
-        ? openContractsForSession.map((contract) => `${contract.id} (open)`).join(", ")
+      openProjectContracts.length
+        ? openProjectContracts.map((contract) => `${contract.id} (open)`).join(", ")
         : "none — inspect, propose the goal, then open one with the user's consent"
     }.`,
     "- Everything below this section is reference for this slice, not extra work. Act on the slice only.",
@@ -557,6 +560,13 @@ export function buildContextPack(
     "",
     `### Session memory (${memory.recent} in RAM, newest ${KEEP_RECENT} kept; ${memory.archives} archives) — steward: ${CONTEXT_OWNERS.memory.agent}`,
     memorySummary(recent),
+    ...(runtime.continuation?.length
+      ? [
+          "### Active contract continuation from its opening session",
+          "Use these visible user/assistant turns as project progress; continue the recorded contract before answering the latest input.",
+          ...runtime.continuation.map((line) => `- ${line}`),
+        ]
+      : []),
     `- Older turns: the full session is append-only at \`${
       sessionID ? memoryArchiveFile(projectRoot, sessionID) : memoryDir(projectRoot)
     }\` — read it when the kept turns are not enough.`,
@@ -576,7 +586,7 @@ export function buildContextPack(
   }) | Focus ${focusPlan ? `${focusPlan.primary.length}+${focusPlan.related.length} files` : "off"} | Skill-lite ${
     skillLite?.matches.length ?? 0
   } | Contract ${
-    openContractsForSession.length ? openContractsForSession[0].id : "none"
+    openProjectContracts.length ? openProjectContracts[0].id : "none"
   } | Judge ${
     judge?.verdict ?? (judge?.due ? "due" : "idle")
   } | Pack ${Buffer.byteLength(text, "utf8")}B`;
@@ -592,7 +602,7 @@ export function buildContextPack(
     focus: focusPlan,
     intent,
     skillLite,
-    openContractIDs: openContractsForSession.map((contract) => contract.id),
+    openContractIDs: openProjectContracts.map((contract) => contract.id),
     memory,
     owners: CONTEXT_OWNERS,
   };

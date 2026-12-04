@@ -10,6 +10,7 @@ import {
 } from "./agents/index.ts";
 import {
   GLOBAL_PERMISSIONS,
+  SHARED_ETHICS,
   SHARED_EXECUTION,
   SHARED_EXPERTISE,
   SHARED_PERSONA,
@@ -19,6 +20,7 @@ import {
 
 export {
   GLOBAL_PERMISSIONS,
+  SHARED_ETHICS,
   SHARED_EXECUTION,
   SHARED_EXPERTISE,
   SHARED_PERSONA,
@@ -136,8 +138,8 @@ export interface AgentPersona {
 /**
  * Merge the ZombieCoder persona with whichever OpenCode agent is running.
  *
- * - roster agent: its generated markdown embeds SHARED_RULES +
- *   SHARED_EXECUTION + SHARED_EXPERTISE. The text is returned so a stale or
+ * - roster agent: its generated markdown embeds the shared rules, ethics,
+ *   execution and expertise. The text is returned so a stale or
  *   missing agent file can still be fixed at runtime — the caller checks the
  *   marker before pushing and never doubles the prompt.
  * - builtin/subagent (build, plan, general, explore, custom): no roster entry,
@@ -215,6 +217,8 @@ function legacyAgentSystemPrompt(a: AgentDef): string {
     "**Focus:** keep the selected agent as task owner/reporter. Delegate only a bounded review allowed by the permission matrix; integrate findings and remain responsible.",
     "",
     SHARED_RULES,
+    "",
+    SHARED_ETHICS,
     "",
     SHARED_EXECUTION,
     "",

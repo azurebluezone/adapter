@@ -1,12 +1,11 @@
 // ZombieCoder — live runner identity.
 //
-// Two identities meet in every request and must not be confused:
-//   - the runner (OpenCode + the provider/model it points at) belongs to OpenCode;
-//   - the agent speaking belongs to ZombieCoder.
-// This module states which side of that line the current request is on. It only
+// The runner (OpenCode + the provider/model it points at) belongs to OpenCode.
+// This module classifies that environment fact. It only
 // upgrades "free" or "local" when the live catalog supports it (cost 0/0 or a
 // loopback/LAN baseURL); everything else stays "remote" or "unknown" so the
-// prompt cannot turn a guess into a claim.
+// runtime cannot turn a guess into a claim. It does not generate a forced
+// self-introduction or watermark.
 
 export type LocalProvider = {
   providerID: string;
@@ -37,7 +36,7 @@ export type RunnerIdentity = {
   kind: RunnerKind;
   /** Why this kind won — audit material, never shown as a claim. */
   evidence: string;
-  /** One-line self-introduction for the model prompt. */
+  /** Evidence summary; it is not injected as a self-introduction. */
   line: string;
 };
 
@@ -151,26 +150,6 @@ export function classifyRunner(
 // Display-only Bengali names. The roster keeps the canonical Latin id/name; this
 // map exists so a Bengali self-introduction does not switch script mid-sentence.
 // An unmapped agent (OpenCode builtins such as build/plan) keeps its own id.
-const BENGALI_NAMES: Record<string, string> = {
-  manu: "মনু",
-  jarin: "জারিন",
-  brishti: "বৃষ্টি",
-  rashed: "রাশেদ",
-  halim: "হালিম",
-  majnu: "মজনু",
-  nila: "নীলা",
-  tuhin: "তুহিন",
-  zombiecoder: "জম্বি কোডার",
-};
-
-function agentIntro(agent: AgentIdentity): string {
-  const key = String(agent?.id ?? "").trim().toLowerCase();
-  const canonicalName = String(agent?.name ?? "").trim() || String(agent?.id ?? "").trim() || "unknown";
-  const name = BENGALI_NAMES[key] ?? canonicalName;
-  const role = String(agent?.role ?? "").trim() || "OpenCode builtin runner";
-  return `আমি ZombieCoder, এজেন্ট ${name} — ${role}।`;
-}
-
 function runnerSentence(identity: Omit<RunnerIdentity, "line">, facts: RunnerFacts): string {
   const local = facts.localProviders?.find((p) => p.providerID === identity.providerID);
   switch (identity.kind) {
@@ -190,14 +169,12 @@ function runnerSentence(identity: Omit<RunnerIdentity, "line">, facts: RunnerFac
 }
 
 export function renderRunnerIdentity(
-  agent: AgentIdentity,
+  _agent: AgentIdentity,
   ref: string | null | undefined,
   facts: RunnerFacts = {},
 ): string {
   const identity = classifyRunner(ref, facts);
-  const suffix =
-    "Plugin identity: ZombieCoder (X-ZombieCoder-Powered-By); OpenCode-এর providerID/modelID ও metadata অপরিবর্তিত।";
-  return [agentIntro(agent), runnerSentence(identity, facts), suffix].join(" ");
+  return runnerSentence(identity, facts);
 }
 
 export function buildRunnerIdentity(

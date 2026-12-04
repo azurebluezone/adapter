@@ -2109,14 +2109,14 @@ test("a gate-blocked answer retries the same agent and then opens the breaker", 
   );
   assert.ok(breakerCard, "the breaker card is visible after the intake card");
   assert.match(breakerCard.text, /Circuit breaker/);
-  assert.match(breakerCard.text, /1\/3/);
+  assert.match(breakerCard.text, /1\/2/);
 
   const second = event("manu", unproven);
   await hook(second);
   await second.response.text();
   await (second as any).zombiecoderSettled;
   assert.deepEqual(fake.agentSwitches, [], "retry two stays with the same agent");
-  assert.match(fake.synthetics.at(-1)!.text, /2\/3/);
+  assert.match(fake.synthetics.at(-1)!.text, /2\/2/);
 
   const third = event("manu", unproven);
   await hook(third);
@@ -2126,7 +2126,7 @@ test("a gate-blocked answer retries the same agent and then opens the breaker", 
   assert.equal(fake.prompts.length, 2, "the third failure must not queue another attempt");
   const last = fake.synthetics.at(-1)!;
   assert.match(last.text, /কাজটি সমাধান হয়নি/);
-  assert.match(last.text, /`manu` 3 বার/);
+  assert.match(last.text, /`manu` মোট 3টি ব্যর্থ attempt/);
   assert.match(last.text, /মূল অনুরোধ: Explain the login timeout in src\/auth\.ts/);
   assert.match(last.text, /প্রমাণ দিন/);
 
@@ -2134,6 +2134,29 @@ test("a gate-blocked answer retries the same agent and then opens the breaker", 
   assert.equal(breaker.failures.length, 3);
   assert.deepEqual(breaker.agents, ["manu"], "one agent owns all three failures");
   assert.match(breaker.failures[0].context.blockedPreview, /I fixed the login bug/);
+  await assert.rejects(
+    fake.toolHooks["execute.before"]({
+      sessionID: "ses_gate",
+      agent: "manu",
+      tool: "read",
+      input: { filePath: "src/auth.ts" },
+    }),
+    /tool execution is blocked/,
+    "the opened breaker blocks further tools for the same user request",
+  );
+  await contextHook({
+    agent: "manu",
+    sessionID: "ses_gate",
+    messages: [
+      { role: "user", id: "msg_new_task", content: [{ type: "text", text: "Review the logout banner in src/ui.ts." }] },
+    ],
+    system: [],
+  });
+  assert.equal(
+    (fake.storage.get("agent/breaker/ses_gate") as any).failures.length,
+    0,
+    "a distinct user request gets a fresh attempt budget in the same session",
+  );
 
   await cleanup();
 });
@@ -2357,9 +2380,9 @@ test("route gate blocks a substantive answer until plugin-owned checklist PASS",
         id: "chat",
         choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }],
       });
-    const event = (text: string) => ({
+    const event = (text: string, targetSession = sessionID) => ({
       kind: "primary",
-      sessionID,
+      sessionID: targetSession,
       agent: "manu",
       model: { providerID: "opencode", modelID: "big-pickle" },
       response: new Response(body(text), {
@@ -2382,24 +2405,41 @@ test("route gate blocks a substantive answer until plugin-owned checklist PASS",
     assert.equal(routeRow?.route?.ok, false);
     assert.match(String(routeRow?.route?.reason), /contract|work/i);
 
+    const resumedSession = "ses_route_resume";
+    const resumedSystem: Array<{ type: string; text: string }> = [];
+    await contextHook({
+      agent: "manu",
+      sessionID: resumedSession,
+      model: { providerID: "opencode", modelID: "big-pickle" },
+      messages: [{ role: "user", content: [{ type: "text", text: "হ্যালো ভাইয়া" }] }],
+      system: resumedSystem,
+    });
+    const resumedRun = fake.storage.get(`agent/route/${resumedSession}`) as any;
+    assert.equal(resumedRun?.taskKind, "substantive", "a greeting cannot replace the active project contract");
+    assert.equal(resumedRun?.phase, "work");
+    assert.equal(resumedRun?.contract?.id, id, "a new session must reattach the project contract");
+    assert.match(resumedSystem.map((part) => part.text).join("\n"), /Finish this contract before starting another project goal/);
+    assert.match(resumedSystem.map((part) => part.text).join("\n"), /answer the current user message too/);
+    assert.equal((fake.storage.get(`judge/pending/${resumedSession}`) as any)?.contractID, id);
+
     fs.writeFileSync(routeFile, "export function startRun() {}\n");
-    const closed = (await goalTool.execute({ action: "close", id }, { sessionID })).output;
+    const closed = (await goalTool.execute({ action: "close", id }, { sessionID: resumedSession })).output;
     assert.equal(closed.status, "PASS");
     const storedVerdict = fake.storage.get(`judge/verdict/${id}`) as { source?: string } | undefined;
     assert.equal(storedVerdict?.source, "deterministic-checklist");
     await toolAfter({
       agent: "manu",
-      sessionID,
+      sessionID: resumedSession,
       tool: "goal_contract",
       status: "ok",
       result: { output: closed },
     });
 
-    const allowed = event("এটি একটি ব্যাখ্যা।");
+    const allowed = event("ভাইয়া, কাজটি শেষ। হ্যালোর উত্তর: ভালো আছি।", resumedSession);
     await responseHook(allowed);
     const allowedText = await allowed.response.text();
     assert.doesNotMatch(allowedText, /UNVERIFIED/, "contract PASS must release the answer");
-    assert.match(allowedText, /এটি একটি ব্যাখ্যা/);
+    assert.match(allowedText, /হ্যালোর উত্তর/, "after closing the project contract, answer the latest greeting");
   } finally {
     await cleanup();
     fs.rmSync(root, { recursive: true, force: true });
@@ -2444,7 +2484,7 @@ test("goal_contract refuses an already-green check and reuses one open", async (
     );
     assert.ok(baselineCard, "the refusal must be visible in the UI");
 
-    // One open contract per session: the second open returns the live contract
+    // One open contract per working directory: the second open returns the live contract
     // instead of minting a spare expectation. A tool error cannot move the
     // route, so refusing by throw left write tools blocked in investigate.
     const opened = (await goalTool.execute(
@@ -2460,6 +2500,21 @@ test("goal_contract refuses an already-green check and reuses one open", async (
       { sessionID },
     )).output;
     assert.equal(opened.status, "open");
+    const reopenedFromAnotherSession = (await goalTool.execute({
+      action: "open",
+      goal: "parallel goal from a new session",
+      input: "parallel goal from a new session",
+      expected: "OTHER",
+      check: 'node -e "console.log(\'OTHER\')"',
+      pass: "other goal",
+      intentChecklist: [{
+        requirement: "start a parallel goal from a new session in the same project",
+        check: 'node -e "console.log(\'OTHER\')"',
+        expected: "OTHER",
+      }],
+    }, { sessionID: "ses_second_contract_session" })).output;
+    assert.equal(reopenedFromAnotherSession.id, opened.id);
+    assert.equal(reopenedFromAnotherSession.reused, true);
     const second = (await goalTool.execute(
       {
         action: "open",

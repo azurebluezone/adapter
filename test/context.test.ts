@@ -184,7 +184,7 @@ test("syllabus excerpt shows the newest lesson, not the seed placeholder", () =>
   assert.match(pack.text, /### Newest lesson — contract gate/);
   assert.doesNotMatch(pack.text, /### Old lesson/, "only the newest lesson is paid for");
   assert.match(pack.text, /### Pre-work gate/);
-  assert.match(pack.text, /- open: gc-abc123 — fix the excerpt/);
+  assert.match(pack.text, /- open for this working directory: gc-abc123 — fix the excerpt/);
   assert.match(pack.uiLine, /\| Contract gc-abc123/);
 });
 
@@ -214,13 +214,36 @@ test("syllabus excerpt includes prior lessons relevant to the current request", 
   assert.match(pack.text, /Newest lesson — editor setup/);
 });
 
-test("pre-work gate says none when the session has no open contract", () => {
+test("pre-work gate says none when the working directory has no open contract", () => {
   const root = seedProject();
   const pack = buildContextPack(root, "manu", [], "", "ses_none");
   assert.match(pack.text, /### Pre-work gate/);
-  assert.match(pack.text, /- none for this session\./);
+  assert.match(pack.text, /- none for this working directory\./);
   assert.doesNotMatch(pack.text, /onboarding evidence|No project onboarding evidence/);
   assert.match(pack.uiLine, /\| Contract none/);
+});
+
+test("an open contract from another session stays active in the same working directory", () => {
+  const root = seedProject();
+  const syllabus = path.join(root, ".zombiecoder", "syllabus.md");
+  fs.appendFileSync(
+    syllabus,
+    "\n### Goal Contract gc-ProjectOpen\n\n- status: open\n- session: ses_original\n- goal: finish the checkout flow\n",
+  );
+  const pack = buildContextPack(root, "manu", [], "হ্যালো ভাইয়া", "ses_new");
+  assert.match(pack.text, /open for this working directory: gc-ProjectOpen/);
+  assert.match(pack.text, /Finish this contract before starting another project goal/);
+  assert.match(pack.text, /answer the current user message too/);
+  assert.deepEqual(pack.openContractIDs, ["gc-ProjectOpen"]);
+});
+
+test("context carries visible progress from an active contract's opening session", () => {
+  const root = seedProject();
+  const pack = buildContextPack(root, "manu", [], "হ্যালো ভাইয়া", "ses_new", "", {
+    continuation: ["user: Fix the failing review flow.", "assistant: I found the null customer_id migration failure."],
+  });
+  assert.match(pack.text, /Active contract continuation from its opening session/);
+  assert.match(pack.text, /null customer_id migration failure/);
 });
 
 test("pre-work gate never adds an onboarding status line", () => {

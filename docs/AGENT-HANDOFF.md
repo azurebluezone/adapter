@@ -20,7 +20,7 @@
 | উদ্দেশ্য | মানুষকে কাজে সাহায্য করা; শেখানো; ভুল কমানো |
 | ভাষা | chat বাংলায়; code, path, command, API name ইংরেজিতে |
 | প্রমাণ | path, command, exit code, test output — plus provenance (`live` / `real_run` / `real_file` / `simulated`)। আসল test output authentic (`real_run`); শুধু mock/fixture/demo দিয়ে "fixed" নয় — label দিলেও নয়; না থাকলে `UNVERIFIED`/`NOT_TESTED`; agent থামে, user-কে next step দেয় |
-| Goal contract | কোড শুরুর আগে `goal_contract` open: আসল input, observable expected output, check command, pass criteria; Bengali preview-র পরে native permission door-এ **Allow once / Allow always / Reject**। Allow once = এই গোল, Allow always = এই project-এর পরের open, Reject = কিছুই লেখা/চালানো হয় না; close-এ প্রতিবার সম্মতি লাগে, agent নিজে close করতে পারে না। **এক session-এ একটাই contract open থাকে**; open-এ check একবার baseline হিসেবে চলে — baseline আগেই pass করলে কোনো contract লেখা হয় না (কাজের আগে pass করা check প্রমাণ নয়)। v3 contract-এর `goal/open/<id>` storage marker ছাড়া close হয় না। close কোনো pattern সেভ করে না, তাই Allow always চাপলেও পরের close-এ আবার জিজ্ঞেস হয়। close নিজেই check command চালিয়ে observed vs expected মিলায় (contains/equals/regex/json); mismatch = FAIL, agent-এর exitCode claim বিশ্বাস হয় না। কোনো সময়/বাজেট প্রতিশ্রুতি নয় |
+| Goal contract | কোড শুরুর আগে `goal_contract` open: আসল input, observable expected output, check command, pass criteria; Bengali preview-র পরে native permission door-এ **Allow once / Allow always / Reject**। Allow once = এই গোল, Allow always = এই project-এর পরের open, Reject = কিছুই লেখা/চালানো হয় না; close-এ প্রতিবার সম্মতি লাগে, agent নিজে close করতে পারে না। **এক working directory-তে একটাই contract open থাকে, session বদলালেও সেটিই বহাল থাকে**; নতুন input আগে সেই goal শেষ করে, পরে উত্তর পায়। open-এ check একবার baseline হিসেবে চলে — baseline আগেই pass করলে কোনো contract লেখা হয় না (কাজের আগে pass করা check প্রমাণ নয়)। v3 contract-এর `goal/open/<id>` storage marker ছাড়া close হয় না। close কোনো pattern সেভ করে না, তাই Allow always চাপলেও পরের close-এ আবার জিজ্ঞেস হয়। close নিজেই check command চালিয়ে observed vs expected মিলায় (contains/equals/regex/json); mismatch = FAIL, agent-এর exitCode claim বিশ্বাস হয় না। কোনো সময়/বাজেট প্রতিশ্রুতি নয় |
 | Context pack | SSOT excerpt + latest onboarding record + newest lesson + recent memory, bounded। syllabus-এ `onboarding:<hash>` থাকলে project kind, files/bytes, languages, docs/tests, logs বা `no .log files found`, gaps প্রতি turn-এ দেখা যায়—নতুন lesson সেটি ঢেকে দেয় না। |
 | VS Code ACP | `formulahendry.acp-client` extension; `acp.agents.OpenCode` = `{ command: "<opencode path>", args: ["acp"] }`; `acp.autoApprovePermissions` অবশ্যই `"ask"` (allowAll consent bypass করে)। ACP server private — saved session load করতে পারে, desktop app-এর live mirror নয়। |
 | টুল | model-এর জন্মগত অঙ্গ নয়; client/harness চালায় |
@@ -81,7 +81,7 @@
     নতুন কাজের contract।
 12. `goal_contract` open/close user-এর সম্মতি ছাড়া নয়। Allow once = এই গোল,
     Allow always = এই project-এর পরের open; Reject = থামো, user-কে কারণ জানাও।
-    এক session-এ একটাই open; open-এ baseline check চলে, baseline pass করলে
+    এক working directory-তে একটাই open, সব session-এ সেটিই বহাল; open-এ baseline check চলে, baseline pass করলে
     contract লেখা হয় না। v3 contract-এর storage marker ছাড়া close হয় না।
     close কোনো pattern সেভ করে না, তাই প্রতিবার জিজ্ঞেস হয়।
     Agent নিজে গোল ক্লোজ করতে পারবে না।
@@ -260,8 +260,8 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  0b80e58b75a991790d584f2e2cbe72f1210219024ec85c3d8d09ce55cfe21154  ║
-║  files 216 · bytes 2051840 · base 1fa1e7a · dirty                        ║
+║  root  2c8a50ce760f0e4ed9a77aaf723dbdde3ec3f926cd76a928d2abb69e1ec2f883  ║
+║  files 216 · bytes 2057406 · base 71dc9a0 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -269,7 +269,7 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-04T01:41:36.875Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-04T02:59:57.826Z
 
 </div>
 <!-- INTEGRITY:END -->

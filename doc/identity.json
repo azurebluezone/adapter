@@ -20,12 +20,12 @@
       },
       "license": "Local Freedom, Non-Commercial"
     },
-    "generated_at": "2026-11-29T16:21:07.659Z",
+    "generated_at": "2026-12-04T02:59:43.202Z",
     "manifest": {
       "read_only": true,
       "checksum_algorithm": "sha256",
       "checksum_scope": "canonical JSON of this object, checksum field removed",
-      "checksum": "afe05416e9ed660cc69d3ec3ea6ca60b2d0c49a0027da53a9ddd32b41b17afc2"
+      "checksum": "6349941c0dcc45969e9a8bd1a621f69bb46ecacd4822f24d343a4e15ae562001"
     }
   }
 }

@@ -83,4 +83,6 @@ test("doc/identity.js is rebuilt from identity.json, not hand-written", async ()
   assert.equal(mod.IDENTITY.version, shipped.version);
   assert.equal(mod.IDENTITY.runtime?.version, shipped.runtime.version);
   assert.equal(mod.IDENTITY_MANIFEST.checksum, shipped.manifest.checksum);
+  assert.equal("HEADER" in mod, false, "identity module must not generate a product watermark header");
+  assert.equal("ANSWER" in mod, false, "identity module must not force a branded self-introduction");
 });

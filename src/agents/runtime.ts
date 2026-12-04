@@ -93,7 +93,7 @@ export function beginTurn(input: {
   freshSyllabus?: boolean;
   turnIndex?: number;
   now?: Date;
-  /** Open contract already recorded for this session, re-read from the syllabus. */
+  /** Open project contract already recorded in the working directory syllabus. */
   openContract?: ContractSnapshot | null;
 }): TurnResult {
   const previous = input.previous ?? null;

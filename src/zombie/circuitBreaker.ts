@@ -6,6 +6,7 @@
 // handing the task to someone else is how accountability disappears.
 
 export const BREAKER_LIMIT = 3;
+export const BREAKER_RETRY_LIMIT = BREAKER_LIMIT - 1;
 
 export type BreakerFailureKind =
   | "response_gate"
@@ -23,6 +24,7 @@ export type BreakerContext = {
   blockedPreview?: string;
   detail?: string;
   userIntent?: string;
+  userIntentHash?: string;
 };
 
 export type BreakerFailure = {
@@ -131,7 +133,7 @@ export function statusMessage(
     `**Circuit breaker:** \`${failure.agent}\` এই attempt-এ আটকে গেছে — ${failure.reason}`,
     failure.context?.userIntent ? `মূল অনুরোধ: ${preview(failure.context.userIntent)}` : "",
     "",
-    `একই এজেন্ট আবার চেষ্টা করবে (প্রয়াস ${decision.attempt}/${decision.limit})। অন্য এজেন্টে handoff হবে না; কাজ ও দায়িত্ব একই এজেন্টের।`,
+    `একই এজেন্ট আবার চেষ্টা করবে (পুনঃচেষ্টা ${decision.attempt}/${BREAKER_RETRY_LIMIT})। অন্য এজেন্টে handoff হবে না; কাজ ও দায়িত্ব একই এজেন্টের।`,
     kindGuidance(failure.kind),
   ].join("\n");
 }
@@ -155,7 +157,7 @@ export function retryPrompt(
     "আগের উত্তরটি (কাটা):",
     preview(blockedText) || "(খালি)",
     "",
-    `তুমি এখনো \`${failure.agent}\`, প্রয়াস ${decision.attempt}/${decision.limit}।`,
+    `তুমি এখনো \`${failure.agent}\`; পুনঃচেষ্টা ${decision.attempt}/${BREAKER_RETRY_LIMIT}।`,
     "একই কাজটি নিজে শেষ করো, অন্য কোনো এজেন্টে সরাও না। প্রতিটি দাবির সাথে যাচাইযোগ্য প্রমাণ দাও: `path:line` (ফাইল ও লাইন সত্যিই আছে), test output-এর count, অথবা exit code।",
     "প্রমাণ না থাকলে স্পষ্ট লিখো UNVERIFIED — ভুয়া success দাবি কোরো না।",
   ]
@@ -170,7 +172,7 @@ export function unresolvedMessage(state: BreakerState, limit: number = BREAKER_L
   return [
     "**কাজটি সমাধান হয়নি — circuit breaker খুলে গেছে।**",
     "",
-    `${agent} ${attempts} বার চেষ্টা করেছে। কোনো অন্য এজেন্টে দায়িত্ব সরানো হয়নি।`,
+    `${agent} মোট ${attempts}টি ব্যর্থ attempt পেয়েছে; এতে প্রাথমিক attempt ও ${BREAKER_RETRY_LIMIT}টি পুনঃচেষ্টা ছিল। এখন এই অনুরোধে আর কোনো tool execution হবে না। কোনো অন্য এজেন্টে দায়িত্ব সরানো হয়নি।`,
     last?.context?.userIntent ? `মূল অনুরোধ: ${preview(last.context.userIntent)}` : "",
     last ? `শেষ failure: ${last.reason}` : "",
     last?.context?.detail ? `শেষ detail: ${last.context.detail}` : "",
@@ -179,7 +181,6 @@ export function unresolvedMessage(state: BreakerState, limit: number = BREAKER_L
     "1. **প্রমাণ দিন** — `path:line`, test output বা exit code; আমি সেটা দিয়ে আবার চালাব।",
     "2. **কাজটা ছোট করুন** — এক ফাইল/এক behavior-এ ভাগ করুন, যাতে প্রতিটি ধাপ যাচাই করা যায়।",
     "3. **নতুন নির্দেশ দিন** — নতুন session-এ শুরু করুন; আগের অনুমান সত্য ধরে নেওয়া হবে না।",
-    "4. **Gate বন্ধ করে diagnosis** — config-এ `\"responseGate\": false` দিন, শুধু ত্রুটি খুঁজতে; success দাবি তখনো প্রমাণ ছাড়া নয়।",
   ]
     .filter((line) => line !== "")
     .join("\n");

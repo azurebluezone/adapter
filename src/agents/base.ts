@@ -6,6 +6,7 @@
 import { createHash } from "node:crypto";
 import {
   AGENT_CAPABILITIES,
+  SHARED_ETHICS,
   SHARED_EXECUTION,
   SHARED_EXPERTISE,
   SHARED_RULES,
@@ -72,6 +73,7 @@ export function agentProfileMarker(profile: AgentProfile): string {
         profile,
         domainSkillsFor(profile.id),
         SHARED_RULES,
+        SHARED_ETHICS,
         SHARED_EXECUTION,
         SHARED_EXPERTISE,
       ]),
@@ -129,6 +131,8 @@ export function renderAgentPrompt(profile: AgentProfile): string {
     "**Focus:** keep the selected agent as task owner/reporter. Use only reviewers allowed by the permission matrix and only for a bounded, relevant slice; the selected agent integrates findings and remains responsible.",
     "",
     SHARED_RULES,
+    "",
+    SHARED_ETHICS,
     "",
     SHARED_EXECUTION,
     "",

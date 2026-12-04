@@ -41,7 +41,7 @@ pass/fail line. A missing command is `NOT_TESTED`, not `PASS`.
   launch up to 4 roster work specialists; role agents may launch any bounded
   work specialist except a chair or themselves; `majnu` cannot delegate. Plugin hooks
   enforce target ids, batch size, and the task owner's final responsibility.
-- `goal_contract` is one-open-per-session. open runs the check once as a
+- `goal_contract` is one-open-per-working-directory across sessions. open runs the check once as a
   baseline; a baseline that already passes writes no contract. A v3 contract
   without its `goal/open/<id>` storage marker cannot be closed, and shell writes
   to `.zombiecoder/syllabus.md` or `.zombiecoder/SSOT.md` are blocked.
@@ -107,8 +107,8 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  0b80e58b75a991790d584f2e2cbe72f1210219024ec85c3d8d09ce55cfe21154  ║
-║  files 216 · bytes 2051840 · base 1fa1e7a · dirty                        ║
+║  root  2c8a50ce760f0e4ed9a77aaf723dbdde3ec3f926cd76a928d2abb69e1ec2f883  ║
+║  files 216 · bytes 2057406 · base 71dc9a0 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -116,7 +116,7 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-04T01:41:36.875Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-04T02:59:57.826Z
 
 </div>
 <!-- INTEGRITY:END -->

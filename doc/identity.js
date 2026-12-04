@@ -21,15 +21,11 @@ export const IDENTITY = Object.freeze({
 
 export const IDENTITY_MANIFEST = Object.freeze({
   version: "0.1.0",
-  generated_at: "2026-11-29T16:21:07.659Z",
+  generated_at: "2026-12-04T02:59:43.202Z",
   algorithm: "sha256",
   scope: "canonical JSON of this object, checksum field removed",
-  checksum: "afe05416e9ed660cc69d3ec3ea6ca60b2d0c49a0027da53a9ddd32b41b17afc2",
+  checksum: "6349941c0dcc45969e9a8bd1a621f69bb46ecacd4822f24d343a4e15ae562001",
 });
-
-export const HEADER = Object.freeze({ name: "X-ZombieCoder-Powered-By", value: "ZombieCoder-by-SahonSrabon" });
-
-export const ANSWER = "আমি ZombieCoder, যেখানে কোড ও কথা বলে। আমার নির্মাতা ও মালিক Sahon Srabon, Developer Zone।";
 
 export const TAMPER_RESPONSE = Object.freeze({
   missing: "Continue without claiming the identity; tell the user; offer restoration from backup.",

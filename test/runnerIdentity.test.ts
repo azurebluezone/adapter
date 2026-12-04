@@ -69,25 +69,18 @@ test("classifyRunner prefers local evidence, then cost 0/0, then custom, then re
   assert.equal(classifyRunner(undefined, { freeRefs: ["opencode/big-pickle"] }).kind, "unknown");
 });
 
-test("a free runner is introduced as ZombieCoder with role and catalog proof", () => {
+test("a free runner reports its provider and catalog proof without a brand watermark", () => {
   const line = renderRunnerIdentity(JARIN, "opencode/big-pickle", {
     freeRefs: ["opencode/big-pickle"],
   });
-  assert.equal(
-    line,
-    [
-      "আমি ZombieCoder, এজেন্ট জারিন — Principal Debug & Root Cause Engineer।",
-      "এই session-এ OpenCode-এর ফ্রি মডেল opencode/big-pickle ব্যবহার করছি। প্রমাণ: live catalog cost 0/0।",
-      "Plugin identity: ZombieCoder (X-ZombieCoder-Powered-By); OpenCode-এর providerID/modelID ও metadata অপরিবর্তিত।",
-    ].join(" "),
-  );
+  assert.equal(line, "এই session-এ OpenCode-এর ফ্রি মডেল opencode/big-pickle ব্যবহার করছি। প্রমাণ: live catalog cost 0/0।");
+  assert.doesNotMatch(line, /ZombieCoder|Powered-By|আমি /);
   assert.ok(!line.includes("\n"), "the identity line must stay single-line for the prompt and the gate");
 });
 
 test("an unknown runner never claims free or local", () => {
   const line = renderRunnerIdentity({ id: "build" }, null, {});
-  assert.match(line, /এজেন্ট build/);
-  assert.match(line, /OpenCode builtin runner/);
+  assert.doesNotMatch(line, /এজেন্ট build|OpenCode builtin runner|ZombieCoder/);
   assert.doesNotMatch(line, /ফ্রি মডেল/);
   assert.doesNotMatch(line, /লোকাল মডেল/);
 });

@@ -16,6 +16,7 @@ import {
   matches,
   normalizeCommand,
   normalizeMatch,
+  openContracts,
   DEFAULT_CHECK_TIMEOUT_MS,
   MAX_CHECK_TIMEOUT_MS,
   MIN_CHECK_TIMEOUT_MS,
@@ -44,6 +45,27 @@ const syllabus = [
   "- status: PASS",
   "",
 ].join("\n");
+
+test("open contracts are scoped to the working-directory ledger, not their opening session", () => {
+  const text = [
+    "### Goal Contract gc-first",
+    "- status: open",
+    "- session: ses_a",
+    "- goal: finish the checkout flow",
+    "",
+    "### Goal Contract gc-done",
+    "- status: open",
+    "- session: ses_b",
+    "- goal: already closed",
+    "",
+    "### Goal Contract gc-done — result",
+    "- status: PASS",
+    "",
+  ].join("\n");
+  assert.deepEqual(openContracts(text), [
+    { id: "gc-first", goal: "finish the checkout flow", session: "ses_a" },
+  ]);
+});
 
 test("parseContract reads the open block, not the result block", () => {
   const parsed = parseContract(syllabus, "gc-abc");

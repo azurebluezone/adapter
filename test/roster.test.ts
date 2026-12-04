@@ -29,6 +29,7 @@ test("OpenCode builtins get shared persona while plan and build use roster contr
     assert.match(persona.text, new RegExp(`builtin runner: ${id}`));
     assert.ok(persona.text.includes(SHARED_RULES), `${id}: shared rules missing`);
     assert.ok(persona.text.includes(SHARED_EXECUTION), `${id}: execution doctrine missing`);
+    assert.match(persona.text, /## Shared Ethics/, `${id}: ethics missing`);
     assert.equal(persona.bytes, Buffer.byteLength(persona.text, "utf8"));
     assert.ok(persona.bytes > 0, `${id}: persona must not be empty`);
     assert.ok(persona.bytes < 5500, `${id}: shared persona should stay project-scoped`);
@@ -120,9 +121,9 @@ test("the roster markdown embeds the shared rules exactly once", () => {
 test("shared rules carry project focus, evidence, and concise execution duties", () => {
   assert.match(SHARED_PERSONA, /current user request is the task source/);
   assert.match(SHARED_PERSONA, /business purpose/);
-  assert.match(SHARED_PERSONA, /Use the injected request, focus files, and project map/);
+  assert.match(SHARED_PERSONA, /Reuse the injected request, focus, SSOT, syllabus, memory and project map/);
   assert.match(SHARED_PERSONA, /Never ship mock\/demo\/placeholder logic/);
-  assert.match(SHARED_PERSONA, /session notes/);
+  assert.match(SHARED_PERSONA, /syllabus, memory/);
   assert.match(SHARED_PERSONA, /private chain-of-thought/);
   assert.match(SHARED_PERSONA, /circuit breaker/);
   assert.match(SHARED_PERSONA, /goal_contract/);

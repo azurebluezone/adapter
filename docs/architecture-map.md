@@ -53,7 +53,7 @@ flowchart TD
 | 2 | `read_ssot` | generated SSOT markdown পড়ে | `src/zombie/server.ts:403` | `test/plugin.test.ts`, `test/wiring.test.ts` | `README.md:1065` |
 | 3 | `read_syllabus` | append-only syllabus পড়ে | `src/zombie/server.ts:417` | `test/wiring.test.ts` | `README.md:1066` |
 | 4 | `append_syllabus` | নতুন lesson append করে | `src/zombie/server.ts:430` | `test/plugin.test.ts`, `test/agents.test.ts` | `README.md:1072` |
-| 5 | `goal_contract` | expected outcome + check; এক session-এ একটাই open, close-এ নিজেই check চালায় | `src/zombie/server.ts:462` | `test/plugin.test.ts`, `test/goalContract.test.ts`, `test/route.test.ts` | `README.md:1075`, `docs/AGENT-HANDOFF.md:23` |
+| 5 | `goal_contract` | expected outcome + check; working directory-তে একটাই open across sessions, close-এ নিজেই check চালায় | `src/zombie/server.ts:462` | `test/plugin.test.ts`, `test/goalContract.test.ts`, `test/route.test.ts` | `README.md:1075`, `docs/AGENT-HANDOFF.md:23` |
 | 6 | `project_fingerprint` | live project scan, কোনো file লেখে না | `src/zombie/server.ts:1068` | `test/plugin.test.ts`, `test/wiring.test.ts` | `README.md:1068` |
 | 7 | `design_sketch` | নতুন screen/flow-এর ঐচ্ছিক `sketch.md` + `design.json` | `src/zombie/server.ts:1076` | `test/design.test.ts`, `test/plugin.test.ts` | `README.md:1079` |
 | 8 | `design_review` | markup/CSS-এ `file:line` a11y finding | `src/zombie/server.ts:1094` | `test/design.test.ts`, `test/plugin.test.ts` | `README.md:1080` |

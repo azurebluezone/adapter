@@ -40,7 +40,7 @@ test("the same agent retries, then the breaker stops after three failures", () =
   assert.match(final, /দায়িত্ব সরানো হয়নি/);
   assert.match(final, /প্রমাণ দিন/);
   assert.match(final, /নতুন নির্দেশ/);
-  assert.match(final, /responseGate/);
+  assert.match(final, /আর কোনো tool execution হবে না/);
 });
 
 test("the breaker never hands the task to a different agent", () => {
@@ -66,7 +66,7 @@ test("breaker status and retry prompt carry the failure evidence", () => {
 
   const status = statusMessage(record, decision);
   assert.match(status, /\bmanu\b/);
-  assert.match(status, /1\/3/);
+  assert.match(status, /1\/2/);
   assert.match(status, /does not exist/);
   assert.match(status, /মূল অনুরোধ: Fix the billing rounding behavior/);
   assert.match(status, /handoff হবে না/);

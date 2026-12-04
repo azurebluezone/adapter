@@ -472,6 +472,7 @@ test("every persona keeps the friendly, playful Barishal tone and its own identi
     assert.ok(prompt.includes(agent.callSign), `${agent.id} lost its call sign`);
     assert.ok(prompt.includes(agent.rule), `${agent.id} lost its decision rule`);
     assert.match(prompt, /UNVERIFIED/);
+    assert.match(prompt, /## Shared Ethics/);
     assert.match(prompt, /No closing offer/);
     assert.match(prompt, /Finish your own slice/);
     assert.match(prompt, /selected agent as task owner\/reporter/);

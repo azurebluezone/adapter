@@ -53,6 +53,7 @@ import {
   archiveSessionSnapshot,
   keepRecent,
   readIndex,
+  readArchive,
   readRecent,
   touchIndex,
   writeIndex,
@@ -1390,6 +1391,55 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           messages,
           (text) => isSyntheticText(text, syntheticHashes),
         );
+        const openProjectContract = openContracts(readSyllabus(projectRoot) ?? "")[0] ?? null;
+        let continuation: string[] = [];
+        if (sessionID && openProjectContract) {
+          const contractMarker = (await ctx.storage.get(`goal/open/${openProjectContract.id}`)) as
+            | { openedAt?: string; session?: string }
+            | null
+            | undefined;
+          const openingSession = contractMarker?.session;
+          if (openingSession && openingSession !== sessionID) {
+            const visible = readArchive(projectRoot, openingSession)
+              .flatMap((record: any) => Array.isArray(record?.archived) ? record.archived : [])
+              .filter((message: any) =>
+                ["user", "assistant", "message"].includes(String(message?.role ?? "").toLowerCase()) &&
+                typeof message?.text === "string" && message.text.trim(),
+              )
+              .slice(-8);
+            let used = 0;
+            continuation = visible.map((message: any) => {
+              const line = `${String(message.role ?? "message")}: ${String(message.text).replace(/\s+/g, " ").slice(0, 420)}`;
+              if (used + line.length > 2400) return "";
+              used += line.length;
+              return line;
+            }).filter(Boolean);
+          }
+          await ctx.storage.set(`judge/pending/${sessionID}`, {
+            contractID: openProjectContract.id,
+            openedAt: contractMarker?.openedAt,
+          });
+          await ctx.storage.set(`goal/active/${sessionID}`, {
+            id: openProjectContract.id,
+            adoptedAt: new Date().toISOString(),
+          });
+        }
+        if (sessionID && sessionID !== "unknown" && userMessage.trim()) {
+          const breakerKey = `agent/breaker/${sessionID}`;
+          const breakerState = readBreakerState(await ctx.storage.get(breakerKey), sessionID);
+          const lastFailure = breakerState.failures.at(-1);
+          const sameFailedRequest = lastFailure?.context?.userIntentHash
+            ? lastFailure.context.userIntentHash === hashMessage(userMessage)
+            : lastFailure?.context?.userIntent === userMessage;
+          if (breakerState.failures.length > 0 && !sameFailedRequest) {
+            await ctx.storage.set(breakerKey, readBreakerState(undefined, sessionID));
+            audit(projectRoot, agentID, {
+              kind: "agent.breaker.reset",
+              sessionID,
+              reason: "new user request starts a fresh attempt budget",
+            });
+          }
+        }
         // A card is UI, not a user utterance. Strip the ones the plugin itself
         // sent from the model request so the provider cannot turn the journey
         // intake into a second model turn (the duplicate-answer defect).
@@ -1417,6 +1467,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
         const judgeRuntime = await readJudgeRuntimeState(ctx.storage, sessionID);
         const pack = buildContextPack(projectRoot, agentID, recent, userMessage, sessionID, PLUGIN_PARENT, {
           judge: judgeRuntime,
+          continuation,
         });
         recordCompactTask(projectRoot, sessionID, userMessage, pack.intent, recent.length);
 
@@ -1458,7 +1509,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               // The syllabus is the durable contract record. Carry an open
               // contract into this new turn instead of starting with null and
               // leaving write tools blocked in investigate forever.
-              const openNow = openContracts(syllabus, sessionID)[0] ?? null;
+              const openNow = openContracts(syllabus)[0] ?? null;
               const openFields = openNow ? parseContract(syllabus, openNow.id) : null;
               const turn = beginTurn({
                 sessionID,
@@ -1823,7 +1874,14 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
         const recent = await readRecent(ctx.storage, sessionID);
         const userIntent = [...recent].reverse().find((message) => message.role?.toLowerCase() === "user")?.text;
         const trackedFailure: BreakerFailure = userIntent
-          ? { ...failure, context: { ...failure.context, userIntent: userIntent.slice(0, 2400) } }
+          ? {
+              ...failure,
+              context: {
+                ...failure.context,
+                userIntent: userIntent.slice(0, 2400),
+                userIntentHash: hashMessage(userIntent),
+              },
+            }
           : failure;
         const state = readBreakerState(await ctx.storage.get(key), sessionID);
         const { state: nextState, decision } = decideBreaker(state, trackedFailure, BREAKER_LIMIT);
@@ -2452,6 +2510,27 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             });
             throw new Error(`agent route missing for ${agentID}; refresh the request before using tools`);
           }
+          const breakerState = readBreakerState(
+            await ctx.storage.get(`agent/breaker/${sessionID}`),
+            sessionID,
+          );
+          const latestFailure = breakerState.failures.at(-1);
+          if (
+            breakerState.failures.length >= BREAKER_LIMIT &&
+            latestFailure?.agent === agentID &&
+            latestFailure.context?.userIntentHash === activeAgentRun.messageHash
+          ) {
+            audit(projectRoot, agentID, {
+              kind: "agent.breaker.tool_block",
+              sessionID,
+              tool,
+              failures: breakerState.failures.length,
+              reason: "breaker opened for this user request",
+            });
+            throw new Error(
+              "circuit breaker is open for this request after the initial attempt and two retries; tool execution is blocked. Report the current state, the failure evidence, and what prevented completion.",
+            );
+          }
           // The read-only fast path keeps the run at intake so it can answer
           // without the forced footprint walk. The tool surface stays the one
           // the same turn would have had at investigate; writes are still
@@ -2629,7 +2708,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           }
         }
         const syllabus = readSyllabus(projectRoot) ?? "";
-        if (openContracts(syllabus, sessionID).length > 0) return;
+        if (openContracts(syllabus).length > 0) return;
         const active = (await ctx.storage.get(`goal/active/${sessionID}`)) as { id?: string } | null | undefined;
         if (active?.id) return;
         if (!shellMutates && !targets.length) return;

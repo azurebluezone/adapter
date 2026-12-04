@@ -279,18 +279,17 @@ function contractBlocks(text: string): ContractBlock[] {
 }
 
 /**
- * Contracts opened in a session whose result block is still missing. The
- * syllabus is the ledger: open appends a block, close appends `<id> — result`.
+ * Contracts opened in a working directory whose result block is still
+ * missing. The project syllabus is the shared ledger across sessions: open
+ * appends a block, close appends `<id> — result`.
  * Anything else (a chat claim, an agent's memory) is not evidence.
  */
-export function openContracts(syllabus: string, sessionID?: string): OpenContract[] {
-  const wanted = String(sessionID ?? "").trim();
+export function openContracts(syllabus: string): OpenContract[] {
   const blocks = contractBlocks(String(syllabus ?? ""));
   const closed = new Set(blocks.filter((block) => block.result).map((block) => block.id));
   return blocks
     .filter((block) => !block.result && !closed.has(block.id))
     .filter((block) => block.fields.status === "open")
-    .filter((block) => !wanted || block.fields.session === wanted)
     .map((block) => ({
       id: block.id,
       goal: block.fields.goal ?? "",

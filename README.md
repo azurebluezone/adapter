@@ -204,8 +204,8 @@ evidence presence যাচাই করে, বাস্তব সত্য ন
   inject করে, আর যে agent-এর কোনো persona নেই তার mutate/subagent call fail-closed
   block হয় (`src/roster.ts`, `src/plugin.ts`)। প্রতিটি prompt-এ **Tone contract**
   থাকে — বন্ধুসুলভ, হালকা দুষ্টামি, বরিশালি টান; user বিরক্ত হলে দুষ্টমি বন্ধ,
-  evidence/safety-তে ছাড় নেই (`src/agents/base.ts`). `goal_contract` এখন session-এ একটাই
-  open রাখে এবং open-এ check একবার baseline হিসেবে চালায় — baseline pass করলে
+  evidence/safety-তে ছাড় নেই (`src/agents/base.ts`). `goal_contract` এখন একটি
+  working directory-তে একটাই open রাখে, session বদলালেও সেটি reattach হয়, এবং open-এ check একবার baseline হিসেবে চালায় — baseline pass করলে
   contract লেখাই হয় না, কারণ কাজের আগেই pass করা check কোনো প্রমাণ নয়। v3
   contract-এর `goal/open/<id>` storage marker ছাড়া close হয় না, আর
   `.zombiecoder/syllabus.md`/`SSOT.md`-এ shell write block।
@@ -684,7 +684,7 @@ Checklist:
   `Context: SSOT … | Syllabus … | Memory … | Contract …`।
 - নতুন project-এ প্রথম input-এ `project_onboarding` চলে; docs আর code-এর gap
   syllabus-এ লেখা হয়।
-- কোনো write-এর আগে `goal_contract` open; এক session-এ একটাই contract খোলা
+- কোনো write-এর আগে `goal_contract` open; working directory-তে একটাই active contract, নতুন session-এও সেটি বহাল
   থাকে, আর open-এ check একবার baseline হিসেবে চলে (আগেই pass করলে contract
   লেখাই হয় না)। close নিজেই check command চালায় — agent নিজে PASS বলে না;
   check timeout default 120s, দরকারে `timeout_ms` (5–300s) দিয়ে বাড়ানো যায়;
@@ -1117,7 +1117,7 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 | `zombiecoder.append_syllabus` | নতুন lesson append করা |
 | `zombiecoder.syntax_check` | Syntax fallback (LSP নয়): JSON, JS, TS, Python, Bash, PHP |
 | `zombiecoder.skill_catalog` | Native/legacy skill list, install, auto; named skill gate/git থেকে নামিয়ে install root-এ রাখে |
-| `zombiecoder.goal_contract` | কাজের আগে observable expected + check command সহ contract খোলা/বন্ধ; session-এ একটাই open, open-এ baseline check, v3 marker ছাড়া close নেই; close নিজেই check চালায় |
+| `zombiecoder.goal_contract` | কাজের আগে observable expected + check command সহ contract খোলা/বন্ধ; working directory-তে একটাই open across sessions, open-এ baseline check, v3 marker ছাড়া close নেই; close নিজেই check চালায় |
 | `zombiecoder.project_onboarding` | প্রথম input-এ docs/tests/audit/skill evidence পড়ে gap syllabus-এ লেখে |
 | `zombiecoder.verify_real` | আসল input ও artifact-এর sha256 রেকর্ড; stand-in হলে `NOT_TESTED` |
 | `zombiecoder.project_investigation` | request, project state, compiler, docs, tests ও errors-এর map; syllabus-এ dedupe |
@@ -1664,8 +1664,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  0b80e58b75a991790d584f2e2cbe72f1210219024ec85c3d8d09ce55cfe21154  ║
-║  files 216 · bytes 2051840 · base 1fa1e7a · dirty                        ║
+║  root  2c8a50ce760f0e4ed9a77aaf723dbdde3ec3f926cd76a928d2abb69e1ec2f883  ║
+║  files 216 · bytes 2057406 · base 71dc9a0 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1673,7 +1673,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-04T01:41:36.875Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-04T02:59:57.826Z
 
 </div>
 <!-- INTEGRITY:END -->
