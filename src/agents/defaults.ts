@@ -136,6 +136,8 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "read",
     "grep",
     "glob",
+    "read_ssot",
+    "read_syllabus",
     "edit",
     "shell",
     "patch_preview",
@@ -159,6 +161,8 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
   ],
   verify: [
     "goal_contract",
+    "read_ssot",
+    "read_syllabus",
     "evidence_gate",
     "verify_real",
     "syntax_check",

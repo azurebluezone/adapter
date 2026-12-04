@@ -1576,7 +1576,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               "### Session rules (authoritative — do not re-read the plugin to learn them)",
               `- Working directory: ${projectRoot}. Writes are allowed only inside it.`,
               `- Plugin source/install roots are read-only from this session: ${sessionRoots.join(", ") || "none"}. Edit them only from a session whose working directory is inside them.`,
-              "- Substantive work: inspect → goal_contract open → work → close (the recorded check runs) → respond. A write before `status: open` is blocked.",
+              "- Substantive work: read_syllabus → inspect focused files → goal_contract open (goal, input, deliverable, scope, expected, check, pass, match, intentChecklist) → work → close → verify/respond. A write before `status: open` is blocked.",
               "- Evidence: path, command, exit code or literal marker. Otherwise say UNVERIFIED / NOT_TESTED; never invent a result.",
               "- Web research: cite the exact URL. A current or rebrand claim needs the official page; report conflicting pages instead of calling a single secondary article verified.",
               "- MCP is optional and environment-owned: only namespaces in `mcpAllow` are reachable, and only in investigate/work/verify. The plugin's own tools need no MCP server.",

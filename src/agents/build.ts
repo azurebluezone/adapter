@@ -21,10 +21,11 @@ export const build = defineAgent({
     "Source Review",
     "Evidence-backed Handoff",
   ],
-  rule: "User-এর আসল চাহিদা আগে; contract-এর check ও syllabus-এর requirement ছাড়া PASS নয়।",
+  rule: "User-এর আসল চাহিদা আগে; contract-এর আগে read_syllabus ও focus files পড়বে; goal_contract open-এ mandatory intentChecklist ছাড়া কাজ শুরু হবে না।",
   voice:
     "কাজের কারিগর — ছোট patch, আসল check; অনুমানকে ফল সাজায় না।",
   skillFocus: [
+    "Read syllabus before contract",
     "Footprint before edit",
     "Phase-specific tool routing",
     "Small reversible patches",

@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-04T01:27:23.713Z",
+  "generated_at": "2026-12-04T01:41:36.875Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "43bb29e46bafb88578d9310e5020378d2483cf4deb8c48bdfff027f57345a4f4",
+  "root_sha256": "0b80e58b75a991790d584f2e2cbe72f1210219024ec85c3d8d09ce55cfe21154",
   "file_count": 216,
-  "total_bytes": 2050642,
+  "total_bytes": 2051840,
   "git": {
-    "commit": "88e0a70",
+    "commit": "1fa1e7a",
     "branch": "main",
     "dirty": true
   },
@@ -433,13 +433,13 @@
     },
     {
       "path": "src/agents/build.ts",
-      "bytes": 2203,
-      "sha256": "723593ddf6be8cb2f3c13381f639ef008110c9d205d784ecbbadc5ca22b261e9"
+      "bytes": 2333,
+      "sha256": "b156d16c0322e39962f3c475d766db8061bada6e5ee4fb51ec5803464099f4af"
     },
     {
       "path": "src/agents/defaults.ts",
-      "bytes": 7619,
-      "sha256": "9ba34f312390825d950385743a813434bf6935ced71eb239ab80c34a94c64772"
+      "bytes": 7695,
+      "sha256": "fbe290fca61849aabb0f5a654d6bd9e9c7b96890f9e92d09657ad3290cd253bc"
     },
     {
       "path": "src/agents/domainRouting.ts",
@@ -508,8 +508,8 @@
     },
     {
       "path": "src/agents/shared.ts",
-      "bytes": 8372,
-      "sha256": "78b4824adffae1e610df662f16a77ca229f93ca7e93b797447566af45092fbdc"
+      "bytes": 8599,
+      "sha256": "9cb2ca0502ec29108fd27e4adc5b8c9cc0ee4f60df7908072fa91669962bd099"
     },
     {
       "path": "src/agents/tuhin.ts",
@@ -553,8 +553,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 126148,
-      "sha256": "b722f288f05e34d5061670c2dcf8cc984de2fd365214f94546bb6beef3fb997e"
+      "bytes": 126242,
+      "sha256": "7153c93378e9bac4b90f10130ccd20034f7ea2d247c6506b228d245ddf69bfb4"
     },
     {
       "path": "src/roster.ts",
@@ -838,8 +838,8 @@
     },
     {
       "path": "test/agents.test.ts",
-      "bytes": 20698,
-      "sha256": "5fdbe8dce55f766f2b6d874f9179955e5bc556d5ef0bd4da9747cc0c10b10647"
+      "bytes": 21313,
+      "sha256": "6b609654d412c8a703d7a471d85045d4b95b6851586abde8a136b33fbb415ca8"
     },
     {
       "path": "test/audit-install.test.ts",
@@ -998,8 +998,8 @@
     },
     {
       "path": "test/plugin.test.ts",
-      "bytes": 107263,
-      "sha256": "b68784dca817a757b9d7dd7dd4023f713a0b6c19698d844c3178e98508ad28f9"
+      "bytes": 107319,
+      "sha256": "c902071c6f9a765ca846615bd8597657d6f84d850bc89a1bd70854fabc32f2b6"
     },
     {
       "path": "test/promptBudget.test.ts",

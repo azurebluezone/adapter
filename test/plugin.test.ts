@@ -1543,6 +1543,7 @@ test("context hook archives overflow without waiting for session.idle", async ()
   const buildText = buildEvent.system.map((part) => part.text).join("\n");
   assert.match(buildText, /# Build — The Implementer/);
   assert.match(buildText, /\*\*Role:\*\* Primary Coding Agent/);
+  assert.match(buildText, /mandatory intentChecklist/);
   assert.match(buildText, /Evidence-backed Handoff/);
   assert.match(buildText, /ZombieCoder Shared Rules/);
 

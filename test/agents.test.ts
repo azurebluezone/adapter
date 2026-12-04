@@ -107,6 +107,12 @@ test("each agent owns its tools and footprint policy", () => {
   assert.equal(manu.allows("edit", "investigate"), false);
   assert.equal(manu.allows("edit", "work"), true);
   assert.equal(getAgentController("plan")?.allows("edit", "work"), false);
+  for (const controllerID of ["manu", "build", "zombiecoder"]) {
+    const controller = getAgentController(controllerID)!;
+    assert.equal(controller.allows("read_syllabus", "work"), true, `${controllerID}: work must read syllabus`);
+    assert.equal(controller.allows("read_ssot", "work"), true, `${controllerID}: work must read SSOT`);
+    assert.equal(controller.allows("read_syllabus", "verify"), true, `${controllerID}: verify must read syllabus`);
+  }
 });
 
 test("each prompt exposes its phase tools and namespaced plugin tools", () => {
@@ -418,7 +424,8 @@ test("all roster agents receive the same actionable work and consent rules", () 
   for (const controller of AGENT_CONTROLLERS) {
     const prompt = controller.prompt();
     assert.match(prompt, /Substantive work order:/, `${controller.id}: shared work order missing`);
-    assert.match(prompt, /write only after `status: open`\/route `work`/, `${controller.id}: write gate missing`);
+    assert.match(prompt, /read `read_syllabus`/, `${controller.id}: syllabus-before-contract rule missing`);
+    assert.match(prompt, /intentChecklist/, `${controller.id}: frozen checklist rule missing`);
     assert.match(prompt, /stop all project tools and hand over/, `${controller.id}: consent handoff missing`);
     assert.equal(controller.allows("read", "investigate"), true, `${controller.id}: investigate must permit reads`);
     assert.equal(controller.allows("edit", "investigate"), false, `${controller.id}: investigate must deny edits`);
@@ -446,6 +453,7 @@ test("the OpenCode plan and build IDs are first-class roster controllers", () =>
   assert.ok(controller);
   assert.equal(controller.profile.mode, "all");
   assert.match(controller.prompt(), /Primary Coding Agent/);
+  assert.match(controller.prompt(), /mandatory intentChecklist/);
   assert.match(controller.prompt(), /smallest reversible patch/);
   assert.match(controller.prompt(), /Evidence-backed Handoff/);
   assert.doesNotThrow(() =>
