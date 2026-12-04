@@ -82,6 +82,7 @@ const ALL_SPECIALIST_IDS = [
   "zombiecoder",
   "plan",
   "build",
+  "regex-mad",
 ] as const;
 // A role agent may call any other work specialist so a UI-selected main agent
 // can reach the needed domain expert. Two boundaries remain: a chair
@@ -105,6 +106,7 @@ const SPECIALIST_TARGETS: Readonly<Record<string, readonly string[]>> = {
   nila: roleTargets("nila"),
   tuhin: roleTargets("tuhin"),
   build: roleTargets("build"),
+  "regex-mad": roleTargets("regex-mad"),
 };
 
 /** Hard cap for one parallel reviewer or specialist batch. */

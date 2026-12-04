@@ -26,8 +26,8 @@ function check(name, fn) {
   }
 }
 
-check("eleven controllers and three documented modes", () => {
-  assert.equal(AGENT_CONTROLLERS.length, 11);
+check("twelve controllers and three documented modes", () => {
+  assert.equal(AGENT_CONTROLLERS.length, 12);
   assert.deepEqual([...AGENT_MODES], ["primary", "subagent", "all"]);
 });
 
@@ -44,9 +44,9 @@ check("V2 frontmatter uses permissions/subagent and never permission/task", () =
   }
 });
 
-check("mode matrix has 11 agents x 3 modes and effective current mode", () => {
+check("mode matrix has 12 agents x 3 modes and effective current mode", () => {
   const matrix = modeMatrix({ manu: "subagent", nila: "primary" });
-  assert.equal(matrix.length, 11);
+  assert.equal(matrix.length, 12);
   for (const row of matrix) {
     assert.deepEqual(Object.keys(row.cells).sort(), ["all", "primary", "subagent"]);
     assert.equal(row.cells.primary.asPrimary, true);
@@ -97,4 +97,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("\nZC_MODES_OK frontmatter=v2 matrix=11x3 guard=subagent reload=honest");
+console.log("\nZC_MODES_OK frontmatter=v2 matrix=12x3 guard=subagent reload=honest");

@@ -20,8 +20,8 @@ type Role = {
 // The runtime roster is the single source of truth. This generator only adds
 // the Bengali numbering and the "new in this revision" marker, so the document
 // can never drift away from the agents that actually run.
-const BENGALI_NUMBERS = ["১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯", "১০"];
-const FRESH_AGENT_IDS = new Set(["nila", "tuhin", "zombiecoder"]);
+const BENGALI_NUMBERS = ["১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯", "১০", "১১", "১২"];
+const FRESH_AGENT_IDS = new Set(["nila", "tuhin", "zombiecoder", "regex-mad"]);
 
 const roles: Role[] = ROSTER.map((agent, index) => ({
   n: BENGALI_NUMBERS[index] ?? String(index + 1),
@@ -61,9 +61,9 @@ export function renderAgents(): string {
   out.push("|---|---|---|---|");
   for (const r of roles) out.push("| " + r.n + " | " + r.name + " | " + r.role + " | " + r.sign + " |");
   out.push("");
-  out.push("সাত, আট, নয় ও দশ নম্বর নতুন — আগের খসড়ায় UI/UX, model audit, চূড়ান্ত সিদ্ধান্তকারী এবং primary coding agent কেউ ছিল না। নাম সাময়িক, মালিকের নিশ্চিতকরণ সাপেক্ষে।");
+  out.push("নতুন এজেন্টগুলো এই revision-এ যোগ হয়েছে — UI/UX, model audit, চূড়ান্ত সিদ্ধান্তকারী, primary coding agent এবং regex specialist। নাম সাময়িক, মালিকের নিশ্চিতকরণ সাপেক্ষে।");
   out.push("");
-  out.push("সব ১০টি agent `mode: all` — প্রত্যেকটি main agent, agent dropdown-এ সরাসরি selectable; roster-এ কোনো subagent mode নেই।");
+  out.push("সব " + roles.length + "টি agent `mode: all` — প্রত্যেকটি main agent, agent dropdown-এ সরাসরি selectable; roster-এ কোনো subagent mode নেই।");
   out.push("");
   out.push("## ২. Role Definitions");
   out.push("");

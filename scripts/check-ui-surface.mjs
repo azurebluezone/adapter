@@ -131,7 +131,7 @@ const requiredRules = [
   "at most one precise question",
   "Reasoning budget",
 ];
-check("the roster still has eleven agents", prompts.length === 11, `${prompts.length}`);
+check("the roster still has twelve agents", prompts.length === 12, `${prompts.length}`);
 for (const rule of requiredRules) {
   const missing = prompts.filter(([, prompt]) => !prompt.includes(rule)).map(([id]) => id);
   check(`every prompt carries the rule: ${rule}`, missing.length === 0, missing.join(", "));

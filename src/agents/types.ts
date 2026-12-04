@@ -20,6 +20,7 @@ export const AGENT_IDS = [
   "zombiecoder",
   "plan",
   "build",
+  "regex-mad",
 ] as const;
 
 export type AgentID = (typeof AGENT_IDS)[number];

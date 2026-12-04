@@ -201,6 +201,14 @@ export const SKILL_CATALOG: SkillSpec[] = [
     tags: ["python", "regex", "redos", "performance", "codegen"],
   },
   {
+    id: "regex-mastery",
+    name: "Regex Mastery",
+    description:
+      "Engine-agnostic regex craft: fixtures-first contracts, strict classes, atomic groups, ReDoS audits, engine and parser decisions, and measured benchmarks; use for extraction, validation and one-shot patterns.",
+    file: "regex-mastery.md",
+    tags: ["regex", "redos", "performance", "validation", "extraction"],
+  },
+  {
     id: "web-delivery",
     name: "Website Delivery Pipeline",
     description:
@@ -242,7 +250,13 @@ export const SKILL_CATALOG: SkillSpec[] = [
   },
 ];
 
-const CORE_IDS = ["first-principles", "evidence-before-confidence", "resource-optimization", "server"];
+export const CORE_IDS = [
+  "first-principles",
+  "evidence-before-confidence",
+  "resource-optimization",
+  "server",
+  "regex-mastery",
+];
 
 export function catalogIds(): string[] {
   return SKILL_CATALOG.map((skill) => skill.id);

@@ -20,6 +20,7 @@ export const MANAGED_AGENT_IDS = [
   "tuhin",
   "zombiecoder",
   "build",
+  "regex-mad",
   "kobir",
 ];
 

@@ -16,6 +16,7 @@ import { tuhin } from "./tuhin.ts";
 import { zombiecoder } from "./zombiecoder.ts";
 import { plan } from "./plan.ts";
 import { build } from "./build.ts";
+import { regexMad } from "./regexmad.ts";
 
 export const AGENT_CONTROLLERS: readonly AgentController[] = Object.freeze([
   manu,
@@ -29,6 +30,7 @@ export const AGENT_CONTROLLERS: readonly AgentController[] = Object.freeze([
   zombiecoder,
   plan,
   build,
+  regexMad,
 ]);
 
 export const AGENT_PROFILES: readonly AgentProfile[] = Object.freeze(

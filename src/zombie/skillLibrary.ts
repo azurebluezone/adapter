@@ -28,6 +28,7 @@ import { createHash } from "node:crypto";
 import { ensureDir, writeAtomic } from "./io.ts";
 import { cardMatches, skillCard } from "./skillCard.ts";
 import { nativeSkillLiteSection } from "./nativeSkills.ts";
+import { parseFrontmatter } from "./frontmatter.ts";
 
 export const DEFAULT_SKILL_DB_REPO =
   "https://github.com/azurebluezone/zombiecoder-agent-skills";
@@ -38,6 +39,13 @@ export const SKILL_DB_META = "skills.meta.json";
 const MAX_EXPORT_BYTES = 32 * 1024 * 1024;
 const MAX_META_BYTES = 1024 * 1024;
 const MAX_INTENTS_BYTES = 1024 * 1024;
+
+// The 24 curated stack skills ship beside the database as markdown files.
+// The 256-skill export does not contain laravel/next/cpanel, so the router
+// merges these rows into the same index before scoring.
+const CURATED_CATALOG_DIR = "skills-catalog";
+const CURATED_SOURCE = "local/zombiecoder-catalog";
+const CURATED_LICENSE = "Local Freedom, Non-Commercial";
 
 export type SkillDbFileSpec = { sha256?: string; bytes?: number };
 
@@ -256,6 +264,65 @@ export type SkillMatch = SkillRecord & {
   matchedTerms: string[];
 };
 
+/** Routing terms for a curated skill: name, slug and tags outweigh the prose. */
+function curatedSkillTerms(record: SkillRecord): Array<[string, number]> {
+  const weights = new Map<string, number>();
+  const add = (text: string, weight: number): void => {
+    for (const token of tokenize(text)) {
+      const variants = new Set<string>([token]);
+      if (token.includes(".")) {
+        variants.add(token.replace(/\./g, ""));
+        for (const part of token.split(".")) {
+          if (part.length >= 2) variants.add(part);
+        }
+      }
+      for (const variant of variants) {
+        weights.set(variant, Math.max(weights.get(variant) ?? 0, weight));
+      }
+    }
+  };
+  add(record.name, 6);
+  add(record.slug.replace(/-/g, " "), 6);
+  add(record.tags.join(" "), 4);
+  add(record.description, 1);
+  return [...weights.entries()];
+}
+
+/** Read the curated catalog beside the database, skipping a duplicate slug. */
+function loadCuratedSkills(dir: string): SkillRecord[] {
+  if (!fs.existsSync(dir)) return [];
+  const records: SkillRecord[] = [];
+  for (const entry of fs.readdirSync(dir)) {
+    if (!entry.endsWith(".md")) continue;
+    const file = path.join(dir, entry);
+    let raw = "";
+    try {
+      raw = fs.readFileSync(file, "utf8");
+    } catch {
+      continue;
+    }
+    const parsed = parseFrontmatter(raw);
+    const slug = String(parsed.data.id || entry.replace(/\.md$/, "")).trim().toLowerCase();
+    const body = parsed.body.trim();
+    if (!slug || !body) continue;
+    records.push({
+      id: `curated:${slug}`,
+      slug,
+      name: String(parsed.data.name || slug).trim(),
+      description: String(parsed.data.description || "").trim(),
+      body,
+      source: CURATED_SOURCE,
+      license: CURATED_LICENSE,
+      content_hash: sha256(raw).slice(0, 16),
+      bytes: Buffer.byteLength(raw, "utf8"),
+      active: true,
+      tags: [],
+      triggers: [],
+    });
+  }
+  return records;
+}
+
 const LIBRARY_CACHE = new Map<string, { key: string; library: SkillLibrary }>();
 
 function normalizeText(text: string): string {
@@ -373,6 +440,16 @@ export function loadSkillLibrary(dir: string): SkillLibrary | null {
     if (!previous || record.bytes > previous.bytes) bySlug.set(record.slug, record);
   }
 
+  // The database export is the first surface; the curated catalog beside it
+  // is the domain surface. Merge before scoring so a named domain wins.
+  const curated = loadCuratedSkills(path.join(path.dirname(root), CURATED_CATALOG_DIR));
+  for (const record of curated) {
+    if (bySlug.has(record.slug)) continue;
+    skills.push(record);
+    byId.set(record.id, record);
+    bySlug.set(record.slug, record);
+  }
+
   const termMap = new Map<string, Array<[string, number]>>();
   const df = new Map<string, number>();
   let termRows = 0;
@@ -386,6 +463,17 @@ export function loadSkillLibrary(dir: string): SkillLibrary | null {
     else termMap.set(term, [[skillId, weight]]);
     df.set(term, (df.get(term) ?? 0) + 1);
     termRows += 1;
+  }
+
+  for (const record of curated) {
+    if (!byId.has(record.id)) continue;
+    for (const [term, weight] of curatedSkillTerms(record)) {
+      const postings = termMap.get(term);
+      if (postings) postings.push([record.id, weight]);
+      else termMap.set(term, [[record.id, weight]]);
+      df.set(term, (df.get(term) ?? 0) + 1);
+      termRows += 1;
+    }
   }
 
   const library: SkillLibrary = {
@@ -421,6 +509,13 @@ const STOPWORDS = new Set([
   "such", "each", "other", "which", "while", "about", "after", "before", "over",
   "under", "between", "via", "per", "etc", "skill", "skills", "agent", "agents",
   "task", "tasks", "work", "working", "step", "steps",
+]);
+
+// A generic first word (fix, test, error) must not act as a topic prior.
+const GENERIC_PRIMARY = new Set([
+  "fix", "test", "tests", "add", "make", "check", "run", "debug", "update",
+  "create", "build", "write", "read", "show", "find", "get", "use", "help",
+  "issue", "issues", "error", "errors", "problem", "code", "file", "files",
 ]);
 
 export function tokenize(text: string): string[] {
@@ -505,6 +600,21 @@ export function routeSkills(
     if (haystack.includes(skill.name.toLowerCase())) score += 10;
     const slugWords = skill.slug.replace(/-/g, " ");
     if (slugWords && haystack.includes(slugWords)) score += 6;
+    // The first meaningful word is the topic. A skill whose slug or name
+    // starts with it wins the tie; a later mention (Node.js inside a SQLite
+    // question) does not.
+    const primary = tokens[0];
+    if (primary && primary.length >= 3 && !GENERIC_PRIMARY.has(primary)) {
+      const slug = skill.slug;
+      const name = skill.name.toLowerCase();
+      const named =
+        slug === primary ||
+        slug.startsWith(`${primary}-`) ||
+        name === primary ||
+        name.startsWith(`${primary}.`) ||
+        name.startsWith(`${primary} `);
+      if (named) score += 18;
+    }
     if (score < minScore) continue;
     matches.push({
       ...skill,

@@ -72,6 +72,7 @@ test("delegation permissions are limited to bounded work and reviewer targets", 
     "tuhin",
     "plan",
     "build",
+    "regex-mad",
   ]);
   assert.deepEqual(allowedSpecialistTargets("jarin"), [
     "brishti",
@@ -82,6 +83,7 @@ test("delegation permissions are limited to bounded work and reviewer targets", 
     "tuhin",
     "plan",
     "build",
+    "regex-mad",
   ]);
   assert.deepEqual(allowedSpecialistTargets("majnu"), []);
   for (const agent of ROSTER) {

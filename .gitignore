@@ -10,3 +10,6 @@ Thumbs.db
 # published adapter tree; both are machine-local artifacts.
 /.environment
 /adapter/
+
+# Local session snapshots (read-only backups of OpenCode sessions).
+/sessions/

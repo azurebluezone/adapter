@@ -50,6 +50,7 @@ const SSOT_FOCUS: Record<string, string[]> = {
   nila: ["## 1. Project", "## 3. Structure"],
   tuhin: ["## 1. Project", "## 2. Detected technologies"],
   zombiecoder: ["## 1. Project", "## 2. Detected technologies"],
+  "regex-mad": ["## 1. Project", "## 2. Detected technologies", "## 3. Structure"],
 };
 const DEFAULT_SSOT_FOCUS = ["## 1. Project", "## 2. Detected technologies", "## 3. Structure"];
 const SSOT_SECTION_BUDGET: Record<string, number> = {

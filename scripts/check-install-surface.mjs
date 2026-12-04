@@ -224,8 +224,8 @@ try {
     const statusOut = status.json?.output ?? {};
     check("fresh server answers the plugin RPC", Boolean(status.json), status.error ?? "");
     check(
-      "fresh server reports eleven agents",
-      statusOut.agents === 11,
+      "fresh server reports twelve agents",
+      statusOut.agents === 12,
       String(statusOut.agents ?? "missing"),
     );
     check(
@@ -237,8 +237,8 @@ try {
     const agents = rpc(base, "agents");
     const ids = (agents.json?.output?.agents ?? []).map((agent) => agent.id);
     check(
-      "fresh server lists ten agent ids",
-      ids.length === 11 && ids.includes("plan") && ids.includes("build"),
+      "fresh server lists twelve agent ids",
+      ids.length === 12 && ids.includes("plan") && ids.includes("build") && ids.includes("regex-mad"),
       ids.join(", ") || agents.error || "missing",
     );
 

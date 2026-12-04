@@ -20,9 +20,9 @@ import {
   routeForResponse,
 } from "../src/agents/runtime.ts";
 
-test("eleven controllers own the roster in the same order", () => {
-  assert.equal(AGENT_CONTROLLERS.length, 11);
-  assert.equal(AGENT_PROFILES.length, 11);
+test("twelve controllers own the roster in the same order", () => {
+  assert.equal(AGENT_CONTROLLERS.length, 12);
+  assert.equal(AGENT_PROFILES.length, 12);
   const ids = AGENT_CONTROLLERS.map((controller) => controller.id);
   assert.deepEqual(ids, ROSTER.map((agent) => agent.id));
   assert.deepEqual(ids, [
@@ -37,6 +37,7 @@ test("eleven controllers own the roster in the same order", () => {
     "zombiecoder",
     "plan",
     "build",
+    "regex-mad",
   ]);
 });
 

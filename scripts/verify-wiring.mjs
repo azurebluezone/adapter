@@ -189,7 +189,7 @@ function checkSource() {
   );
   must(data.route === "substantive", `real change request classified as ${data.route}`);
   must(data.context === "change", `context classifier says ${data.context}, route says ${data.route}`);
-  must(data.modes.length === 11, `roster must be 11 agents, got ${data.modes.length}`);
+  must(data.modes.length === 12, `roster must be 12 agents, got ${data.modes.length}`);
   for (const [id, mode] of data.modes) must(mode === "all", `${id} mode is ${mode}, expected all`);
   for (const [index, prompt] of data.prompts.entries()) {
     const id = data.modes[index][0];
@@ -287,7 +287,7 @@ function checkConfig() {
   const config = readJson(CONFIG_REAL);
   const agents = config.agents ?? config.agent ?? {};
   const ids = Object.keys(agents);
-  must(ids.length === 11, `config has ${ids.length} agents, expected 11`);
+  must(ids.length === 12, `config has ${ids.length} agents, expected 12`);
   must(config.default_agent === "zombiecoder", `default_agent is ${config.default_agent}`);
   for (const [id, agent] of Object.entries(agents)) {
     const expected = "all";

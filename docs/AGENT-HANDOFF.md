@@ -33,7 +33,7 @@
 | MCP | প্লাগইন MCP-নিরপেক্ষ: নিজের tools, memory, contract ও verification MCP ছাড়াই চলে। Environment চাইলে `--with-local-mcp` (bundled `image-brand` 6 tools, `public-api` 8 tools, `cdp` 12 tools) বা `--mcp-url` দিয়ে server যোগ করে; installer শুধু তখনই `opencode.json`-এ register করে এবং `zombiecoder/config.json`-এর `mcpAllow`-এ namespace লিখে। প্লাগইন কোনো server name hardcode করে না; `mcpAllow`-এ না থাকলে MCP tool phase-gate-এ deny হয়। Structural যাচাই `node scripts/audit-install.mjs --require-mcp`, live যাচাই `opencode mcp list`. **কোনো MCP server-এ `patch` tool নেই।** |
 | Patch / edit | Multi-file edit = OpenCode-এর native `patch` (`opencode.tool.patch`, UI-তে `apply_patch`; ইনপুট `{ patchText }`)। OpenCode 2.2.5-এ এটি model-dependent: `model.id`-তে `gpt-` থাকলে (`oss`/`gpt-4` নয়) `patch` থাকে, `edit`/`write` বাদ; অন্য model-এ `patch` বাদ, `edit`/`write` থাকে। MCP দিয়ে `patch` যোগ হয় না। এক `patchText`-এ Add/Update/Delete/Move multiple files; সব hunk আগে verify, তারপর file-by-file apply — fully atomic নয়, automatic backup/rollback নেই; fail করলে `Completed before failure: <file>` আসে। `*** Move to:`-এর সঙ্গে non-empty hunk লাগে। `zombiecoder.patch_preview` শুধু single-file exact-string dry-run + apply-এ backup। `.zombiecoder/syllabus.md` target করলে multi-file patch block হয়; `append_syllabus`/`goal_contract` ব্যবহার করুন। |
 | Safe edit | read → exact diff/`patchText` → apply → `git diff` → targeted test → full test। Apply-এর আগে `git status`, irreversible হলে backup। |
-| Install proof | `install.sh` একমাত্র bootstrap/update/proof entrypoint; tmpfs staging, দুই installer pass (`H1 === H2`), source hash fidelity, এক loader, ১০ agent, consent `ask`, dependencies, audit, LSP probe, live `/api/plugin`, live MCP connectivity, space delta; artifact `$ZOMBIECODER_DIR/zombiecoder/install-proof.json`, stdout-এ `PROOF PASS`/`PROOF FAIL` |
+| Install proof | `install.sh` একমাত্র bootstrap/update/proof entrypoint; tmpfs staging, দুই installer pass (`H1 === H2`), source hash fidelity, এক loader, roster agent, consent `ask`, dependencies, audit, LSP probe, live `/api/plugin`, live MCP connectivity, space delta; artifact `$ZOMBIECODER_DIR/zombiecoder/install-proof.json`, stdout-এ `PROOF PASS`/`PROOF FAIL` |
 | License | Local Freedom, Non-Commercial (`LICENSE`) |
 
 ---
@@ -260,8 +260,8 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  2c8a50ce760f0e4ed9a77aaf723dbdde3ec3f926cd76a928d2abb69e1ec2f883  ║
-║  files 216 · bytes 2057406 · base 71dc9a0 · dirty                        ║
+║  root  40a64744be31d703416a77d3b7ff84c904a42aadef659c6bc4a7798008f6ed70  ║
+║  files 219 · bytes 2071597 · base d6e2d01 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -269,7 +269,7 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-04T02:59:57.826Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-04T17:38:38.311Z
 
 </div>
 <!-- INTEGRITY:END -->

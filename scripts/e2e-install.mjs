@@ -98,7 +98,7 @@ function assertInstall(root, label, options = {}) {
   }
   pass(
     `${label}: structure`,
-    `11 agents, plugin graph, consent ask rules${options.proof ? ", proof PASS" : ""}`,
+    `12 agents, plugin graph, consent ask rules${options.proof ? ", proof PASS" : ""}`,
   );
 }
 

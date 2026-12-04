@@ -2,7 +2,7 @@
 
 Status: v2, 2026-11-23. Goal contract `gc-mws6bzxg`.
 
-The pack keeps its small hand-written catalog (`src/zombie/skillCatalog.ts`, 23
+The pack keeps its small hand-written catalog (`src/zombie/skillCatalog.ts`, 24
 skills installed as native `skills/<name>/SKILL.md`). This document covers the
 second, larger surface: the **256-skill database** from
 `github.com/azurebluezone/zombiecoder-agent-skills`, routed on every user

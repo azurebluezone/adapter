@@ -95,6 +95,16 @@ export const DOMAIN_SKILLS: Readonly<Record<AgentID, readonly string[]>> = Objec
     "Scope discipline",
     "Evidence-backed completion",
   ],
+  "regex-mad": [
+    "Examples-first regex contract",
+    "Catastrophic-backtracking cost model",
+    "ReDoS audit and containment",
+    "Ambiguous-repetition elimination",
+    "Strict classes and disjoint alternation",
+    "Atomic groups and possessive quantifiers",
+    "Regex vs parser decision",
+    "Precompile and full-match scope",
+  ],
 });
 
 export function domainSkillsFor(id: string): readonly string[] {

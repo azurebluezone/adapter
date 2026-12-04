@@ -23,11 +23,11 @@ function check(name, fn) {
   }
 }
 
-check("eleven controllers in roster order", () => {
-  assert.equal(AGENT_CONTROLLERS.length, 11);
+check("twelve controllers in roster order", () => {
+  assert.equal(AGENT_CONTROLLERS.length, 12);
   assert.deepEqual(
     AGENT_CONTROLLERS.map((controller) => controller.id),
-    ["manu", "jarin", "brishti", "rashed", "halim", "majnu", "nila", "tuhin", "zombiecoder", "plan", "build"],
+    ["manu", "jarin", "brishti", "rashed", "halim", "majnu", "nila", "tuhin", "zombiecoder", "plan", "build", "regex-mad"],
   );
   assert.deepEqual(AGENT_CONTROLLERS.map((controller) => controller.id), ROSTER.map((a) => a.id));
 });
@@ -167,4 +167,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nZC_AGENTS_OK agents=11 model=agnostic route=manu`);
+console.log(`\nZC_AGENTS_OK agents=12 model=agnostic route=manu`);

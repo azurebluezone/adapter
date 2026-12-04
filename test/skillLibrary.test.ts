@@ -338,3 +338,94 @@ test("sync with download disabled reports missing files instead of throwing", as
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("routes curated domain skills from the catalog beside the database", () => {
+  const root = tempDir("zombiecoder-skill-lib-curated-");
+  const dir = path.join(root, "skill-db");
+  const catalog = path.join(root, "skills-catalog");
+  try {
+    write(
+      path.join(dir, "skills.jsonl"),
+      jsonl([
+        {
+          id: "sk_db",
+          slug: "generic-helper",
+          name: "Generic Helper",
+          description: "A generic helper.",
+          body: "# Generic\n",
+          source: "test/source",
+          license: "MIT",
+          content_hash: "eee0000000000000",
+          bytes: 10,
+          active: 1,
+        },
+        {
+          id: "sk_sqlite",
+          slug: "sqlite-operations",
+          name: "SQLite Operations",
+          description: "SQLite query plans, indexes and WAL mode.",
+          body: "# SQLite\n",
+          source: "test/source",
+          license: "MIT",
+          content_hash: "fff0000000000000",
+          bytes: 10,
+          active: 1,
+        },
+      ]),
+    );
+    write(
+      path.join(dir, "terms.jsonl"),
+      jsonl([
+        { term: "generic", skill_id: "sk_db", weight: 8 },
+        { term: "sqlite", skill_id: "sk_sqlite", weight: 8 },
+      ]),
+    );
+    write(
+      path.join(catalog, "laravel.md"),
+      "---\nid: laravel\nname: Laravel\ndescription: Laravel routes, Eloquent, migrations and 500 errors.\n---\n# Laravel\n\nCheck routes and logs.\n",
+    );
+    write(
+      path.join(catalog, "next.md"),
+      "---\nid: next\nname: Next.js\ndescription: Next.js App Router, hydration and build errors.\n---\n# Next.js\n\nCheck server/client boundaries.\n",
+    );
+    write(
+      path.join(catalog, "regex-mastery.md"),
+      "---\nid: regex-mastery\nname: Regex Mastery\ndescription: Regex fixtures, named groups and ReDoS limits.\n---\n# Regex Mastery\n\nWrite fixtures first.\n",
+    );
+    write(
+      path.join(catalog, "node.md"),
+      "---\nid: node\nname: Node.js\ndescription: Node.js services, ESM and async failures.\n---\n# Node.js\n\nUse the standard library first.\n",
+    );
+    write(
+      path.join(catalog, "cpanel.md"),
+      "---\nid: cpanel\nname: cPanel\ndescription: cPanel document root, SSL and 403 errors.\n---\n# cPanel\n\nCheck the document root.\n",
+    );
+
+    const library = loadSkillLibrary(dir);
+    assert.ok(library);
+    assert.equal(
+      routeSkills(library, "Laravel 500 error after cPanel deployment", { limit: 2 })[0]?.slug,
+      "laravel",
+    );
+    assert.equal(
+      routeSkills(library, "Next.js hydration mismatch error", { limit: 2 })[0]?.slug,
+      "next",
+    );
+    assert.equal(
+      routeSkills(library, "regex extract ISO dates", { limit: 2 })[0]?.slug,
+      "regex-mastery",
+    );
+    assert.equal(
+      routeSkills(library, "cPanel 403 after deploy", { limit: 2 })[0]?.slug,
+      "cpanel",
+    );
+    assert.equal(
+      routeSkills(library, "SQLite query optimization for a Node.js service", { limit: 2 })[0]?.slug,
+      "sqlite-operations",
+      "the first topic wins over a later runtime mention",
+    );
+  } finally {
+    clearSkillLibraryCache(dir);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

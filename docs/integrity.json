@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-04T02:59:57.826Z",
+  "generated_at": "2026-12-04T17:38:38.311Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "2c8a50ce760f0e4ed9a77aaf723dbdde3ec3f926cd76a928d2abb69e1ec2f883",
-  "file_count": 216,
-  "total_bytes": 2057406,
+  "root_sha256": "40a64744be31d703416a77d3b7ff84c904a42aadef659c6bc4a7798008f6ed70",
+  "file_count": 219,
+  "total_bytes": 2071597,
   "git": {
-    "commit": "71dc9a0",
+    "commit": "d6e2d01",
     "branch": "main",
     "dirty": true
   },
@@ -38,8 +38,8 @@
     },
     {
       "path": "bin/update-install-lib.mjs",
-      "bytes": 11578,
-      "sha256": "9d83e8d27c7ad84d20bf2c367a182096081a4533ebb15f6db152e8d2be4181e4"
+      "bytes": 11593,
+      "sha256": "8464007665d5aa922740a04a157494f7ee07a82c2a847ec8d89472ebb38ea50d"
     },
     {
       "path": "bin/update-install.mjs",
@@ -110,6 +110,11 @@
       "path": "docs/skills/python.md",
       "bytes": 1435,
       "sha256": "1fbd7bf69b3ee47b25c0ce08222989be4f2c74ce008f3702b7f913e584cf3b86"
+    },
+    {
+      "path": "docs/skills/regex-mastery.md",
+      "bytes": 6609,
+      "sha256": "3d989b46b9985e840c162fb2e45fb90242941d3c4105d1cc96304465c7884c5d"
     },
     {
       "path": "docs/skills/resource-optimization.md",
@@ -278,8 +283,8 @@
     },
     {
       "path": "scripts/agents-check.mjs",
-      "bytes": 7072,
-      "sha256": "5b69f4f62f2b467db3312f8fa74f64341e00de753d899abf7229282922f1bbbf"
+      "bytes": 7085,
+      "sha256": "de171847ffd8c88391fdb42cde71ae8bf17b8cb39e800471dcd2d65521179a39"
     },
     {
       "path": "scripts/allow-always-check.mjs",
@@ -308,13 +313,18 @@
     },
     {
       "path": "scripts/check-install-surface.mjs",
-      "bytes": 10975,
-      "sha256": "f30d503655ef2af77f6c099cb1f8e5a3975f4905a38531a70f9c487ff5b7a3fb"
+      "bytes": 11007,
+      "sha256": "ce6ee7a9ce7c93e81b530b2af1e5aab2a12ea2ad2d288d064d6ab9cd2ae76486"
     },
     {
       "path": "scripts/check-journey-ui.mjs",
       "bytes": 9897,
       "sha256": "f26d170125dec159aef5253700ab31cc183f541e3faeb233e031c2217574ba31"
+    },
+    {
+      "path": "scripts/check-regex-mad.mjs",
+      "bytes": 3664,
+      "sha256": "eaf4766628a6e1dcddcb5345954cd83bd83235392491ed045995666084bb7534"
     },
     {
       "path": "scripts/check-release.mjs",
@@ -329,7 +339,7 @@
     {
       "path": "scripts/check-ui-surface.mjs",
       "bytes": 8653,
-      "sha256": "a36064a580d3db676c0658e2a8a71341a2ef38d1d36375886f9061296c5499b6"
+      "sha256": "41d98fecd292c242f47e0a104699f5e3ad176c112d13dcc27e51b6c65aa74699"
     },
     {
       "path": "scripts/check-word-control.mjs",
@@ -349,7 +359,7 @@
     {
       "path": "scripts/e2e-install.mjs",
       "bytes": 15665,
-      "sha256": "cc05fde52960d02665f7b6db50be11a55e672d567e3f8aeaf8e900d246748629"
+      "sha256": "b715b076fe2c093dac80127813976d0b889560875fe6d4cc4734357181bee619"
     },
     {
       "path": "scripts/e2e-modules.mjs",
@@ -394,7 +404,7 @@
     {
       "path": "scripts/modes-check.mjs",
       "bytes": 4348,
-      "sha256": "a43227189fbdeea4c38794504fb5a2433319160fd1c1e01ab9fe0e6a4dd7400b"
+      "sha256": "b8bec62337a97d6365cbfc9a0b022ebb470eff8d2c3736c70faa049e5c07626c"
     },
     {
       "path": "scripts/setup.mjs",
@@ -414,12 +424,12 @@
     {
       "path": "scripts/verify-wiring.mjs",
       "bytes": 32415,
-      "sha256": "f991c7dcdfa302a8e2fb01779d51599c948c0a5404f1f47d196d883a1abbdadf"
+      "sha256": "05d01d0c72fcbbe0357f3b2a3815b456910a6b0007d62da15068339001d44695"
     },
     {
       "path": "src/agents.ts",
-      "bytes": 13512,
-      "sha256": "c7be2a54baa11ec651d63c24ad7295914c42281fb001ea6ba30d13092500e436"
+      "bytes": 13539,
+      "sha256": "edafa92cde480c35faa34784d14d7c67aaee15a40d152e85d4d2d6374c33dfc6"
     },
     {
       "path": "src/agents/base.ts",
@@ -448,8 +458,8 @@
     },
     {
       "path": "src/agents/domainSkills.ts",
-      "bytes": 3091,
-      "sha256": "6e93584dc5f80b568e719a2648b7b520d132f875541625c3fe360d98cdecfefb"
+      "bytes": 3435,
+      "sha256": "87ab4a81198c8f3e9e6ccf953a98022599a7d7082812ceb40714ea1e255121f4"
     },
     {
       "path": "src/agents/halim.ts",
@@ -458,8 +468,8 @@
     },
     {
       "path": "src/agents/index.ts",
-      "bytes": 4600,
-      "sha256": "0c328adf78fb0ac445a1fe7d0ca3804dbe07479001f51548aff177a6d2bed246"
+      "bytes": 4654,
+      "sha256": "b27e50d2f080569a819d5cf0b902ea2924072a19ee87a92de0db1978e8001613"
     },
     {
       "path": "src/agents/intentJudge.ts",
@@ -497,6 +507,11 @@
       "sha256": "75fe74123f35f4f3e447ffab619d19b20aa6be3dce4e6931db9645ec3f6e83b3"
     },
     {
+      "path": "src/agents/regexmad.ts",
+      "bytes": 2790,
+      "sha256": "0dd06d2be18f837e925bd6fd4386e8b47f3fe9be54aebd479ba88493391fe70f"
+    },
+    {
       "path": "src/agents/route.ts",
       "bytes": 15303,
       "sha256": "81f08126dba9c30c18eb50eda7c79e07a66a3f9510c77da0d895437558a2b0d6"
@@ -523,8 +538,8 @@
     },
     {
       "path": "src/agents/types.ts",
-      "bytes": 4040,
-      "sha256": "7220e8a304ec1e85b2702709cd872b249804fa264ea22155a748859990bbec0d"
+      "bytes": 4055,
+      "sha256": "d0dc721b38718a9720b3a947d64db46a159c6024e3a97dbd09c60ec988ee7f6b"
     },
     {
       "path": "src/agents/zombiecoder.ts",
@@ -558,8 +573,8 @@
     },
     {
       "path": "src/roster.ts",
-      "bytes": 11199,
-      "sha256": "6d12325074e7c981ebcb1089f0b3c8c4002105cfe57c9a4e9c714e86bec98c92"
+      "bytes": 11255,
+      "sha256": "3874941b85c678620b3b59576ce45fa75d794c294348d9e9027a61b199ddfd85"
     },
     {
       "path": "src/runtime.ts",
@@ -578,8 +593,8 @@
     },
     {
       "path": "src/zombie/context.ts",
-      "bytes": 26240,
-      "sha256": "bd1ec1c5a4174f4953b28b020b5abddfeebe43708c06fdbc9ab2ebb1e75bff66"
+      "bytes": 26324,
+      "sha256": "19c8920d09f9870fa6115c48bc52ba6e360018fb2dc69916e878c7dbdb06681a"
     },
     {
       "path": "src/zombie/defaults.ts",
@@ -778,8 +793,8 @@
     },
     {
       "path": "src/zombie/skillCatalog.ts",
-      "bytes": 24872,
-      "sha256": "224cd05412f6e729da834b3573e965406faef549b5f77bc07a6827b68339c8c6"
+      "bytes": 25307,
+      "sha256": "dcb6ef4347f2432f1927fcfd1bb0dc9b17f45ae558e9a8dceb9475d62a62759a"
     },
     {
       "path": "src/zombie/skillLibrary.ts",
@@ -838,8 +853,8 @@
     },
     {
       "path": "test/agents.test.ts",
-      "bytes": 21359,
-      "sha256": "23fa68f566b07471f4ee62bace22985afb71a930cc058955d86c9ddf5b5d49b5"
+      "bytes": 21376,
+      "sha256": "15eff49d18ebba160b274919cd7d1ede455d7566c540807c8c119b99d2505220"
     },
     {
       "path": "test/audit-install.test.ts",
@@ -974,12 +989,12 @@
     {
       "path": "test/models.test.ts",
       "bytes": 16324,
-      "sha256": "62b72fb71915b5140e6eaa6e989fecefdf0c1e4832bf3642ebd9a2e2aae1502c"
+      "sha256": "20b6b35970c1e64ec6f38bf70f1d465265082c41d35d937334b4789159b060f5"
     },
     {
       "path": "test/modes.test.ts",
       "bytes": 7940,
-      "sha256": "d948f04895b8337ebc7a3fb9f59e8dea799571035c1a4c153f3eb4f484a290f9"
+      "sha256": "ce86f7498c947786b3cf5571989ae03157dd7f49bdc8e5de70b1d897bf430591"
     },
     {
       "path": "test/onboarding.test.ts",
@@ -998,13 +1013,13 @@
     },
     {
       "path": "test/plugin.test.ts",
-      "bytes": 110023,
-      "sha256": "c7b4dcc146243f651661151d720ca8b63e279c2a4ca7989b7847b5b7f7f3fda8"
+      "bytes": 110025,
+      "sha256": "879e7d29f8483a049c67bee201adda1b0015e9d018c3648f16e343abae27b9a9"
     },
     {
       "path": "test/promptBudget.test.ts",
       "bytes": 870,
-      "sha256": "0abd9683ebb78bcd0ba62bb9fd4311dff5a05356a8ffeb914484922ef858ac68"
+      "sha256": "59c044bf168d755923c33c50b4dc8f2b7291fc141fe8fe18f995951359be8ca5"
     },
     {
       "path": "test/protected.test.ts",
@@ -1023,8 +1038,8 @@
     },
     {
       "path": "test/roster.test.ts",
-      "bytes": 5590,
-      "sha256": "039e1424cbe10c3a68b1cd32423d6189fa09b2c17ee7bd929aacdafc70822376"
+      "bytes": 5624,
+      "sha256": "c5746968480ae56ea9e4dab72dbcb5a1038c5f9b3a0a1a5dd571f64ff6f8fe9d"
     },
     {
       "path": "test/route.test.ts",
@@ -1099,7 +1114,7 @@
     {
       "path": "test/wiring.test.ts",
       "bytes": 9759,
-      "sha256": "95273942eac4d751763cec09868c2ec195d6e1e71ed8ceae54222871f9e44455"
+      "sha256": "27d1460936f4ec0961edbd0b30fabd507fa1b8c27f4fbd6ee24e6cef45274dca"
     }
   ]
 }

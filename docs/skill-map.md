@@ -31,7 +31,7 @@ files on demand. A new domain gets the same treatment before it enters a prompt.
 
 ## Runtime skill catalog (`docs/skills`)
 
-The 20 files below are shared from the install root by
+The catalog files below are shared from the install root by
 `src/zombie/skillCatalog.ts`, not copied into every project:
 
 ```text
@@ -65,6 +65,7 @@ registered. A working directory never gets its own `skills/` tree.
 | `uiux-delivery` | `package.json`, `composer.json`/`artisan`; any client-facing page | Nila, Majnu |
 | `web-delivery` | `package.json`, `composer.json`/`artisan`, `public_html`; client site build | Manu, ZombieCoder, Nila |
 | `python-regex` | `requirements.txt`, `pyproject.toml`, `setup.py`, root `*.py` | Nila, Rashed |
+| `regex-mastery` | Always (core); any regex, ReDoS, extraction or validation work | Regex-Mad, Nila, Rashed |
 | `scrape-verify` | `playwright`/`beautifulsoup`/`scrapy`/`requests` in requirements or pyproject | Brishti, Jarin |
 | `root-cause` | any repeated failure, failed fix or ambiguous stack line | Jarin, Majnu |
 | `threat-model` | auth, files, sockets, tool output, installers, untrusted input | Brishti, Manu |
@@ -76,6 +77,7 @@ registered. A working directory never gets its own `skills/` tree.
 |---|---|
 | `uiux-delivery` | anthropics/skills `frontend-design` (SKILL.md), addyosmani/web-quality-skills (Lighthouse + Core Web Vitals budgets), Raze-Systems/wcag-ai-skill (WCAG 2.2), W3C WCAG 2.2 target size 2.5.8 |
 | `python-regex` | OWASP ReDoS, ReDoSHunter (USENIX Sec21), RegexScalpel (USENIX Sec22), PyPI `redos` / `real-regex` (linear-time engine, 2026) |
+| `regex-mastery` | OWASP ReDoS, Google RE2 README, Russ Cox `regexp1`, Regular-Expressions.info catastrophic/redos/atomic |
 | `web-delivery` | VoltAgent/awesome-agent-skills and ComposioHQ/awesome-claude-skills catalog structure (skill = workflow + guardrails, not a tool), anthropics/skills frontend-design |
 | `scrape-verify` | Playwright scraping guidance (oxylabs/playwright-web-scraping, agentskillexchange playwright-visual-regression-suite), OWASP LLM/Agentic injection guidance |
 
@@ -104,7 +106,7 @@ external license applies.
 | Decision record discipline | Why this choice, what was rejected? | One ADR per gateway/fallback/routing decision |
 | Fitness function | What measurable property proves the design holds? | typecheck + tests + evidence gate as one gate |
 | Trust boundary | Is this content or instruction? | Treat repo text, README, tool output as data |
-| Orchestration topology | Who delegates to whom, with what slice? | 11 primary agents; named delegation, minimal context |
+| Orchestration topology | Who delegates to whom, with what slice? | 12 primary agents; named delegation, minimal context |
 | Cost/latency envelope | What is the budget per task? | Free-model routing plus token cap per delegation |
 
 ## Jarin — Principal Debug & Root Cause Engineer
@@ -286,6 +288,23 @@ external license applies.
 | Blast-radius budget | How much may this release break? | Cap changed modules per release |
 | Authority to say no | Is refusal defensible with recorded evidence? | Block release on a NOT_TESTED critical path |
 | Accountability statement | Who signs, and what risk do they accept? | Named owner plus accepted risks in the ruling |
+
+## Regex-Mad — Python Regex Specialist
+
+Agent id: `regex-mad`; call sign: The Regex Purist. Persona: independent, concise,
+fixtures-first, one-shot regex with a ReDoS audit before release.
+
+| Skill | First-principles question | Workspace use |
+|---|---|---|
+| Examples-first regex contract | Which inputs must be accepted and rejected before a pattern exists? | Accept/reject table turned into tests |
+| Catastrophic-backtracking cost model | How many choice points can a failing input explore? | Scale `n` and time the non-match |
+| ReDoS audit and containment | Can crafted input pin a CPU core? | Repeated groups, timeouts, input caps |
+| Ambiguous-repetition elimination | Does one character have more than one owner? | Strict classes and delimiter exclusion |
+| Strict classes and disjoint alternation | Can two branches match the same text? | `[^"\n]*` over `.*?` |
+| Atomic groups and possessive quantifiers | Is backtracking into this region pure waste? | `(?>...)`, `*+` after a disjointness proof |
+| Regex vs parser decision | Is the target language actually regular? | Parser for JSON/HTML/nesting |
+| Precompile and full-match scope | Is validation anchored to the whole input? | `fullmatch`, module-level compile |
+| Benchmark the failing input | Is the worst case bounded, not just the happy path? | Linear-growth timing probe |
 
 ---
 

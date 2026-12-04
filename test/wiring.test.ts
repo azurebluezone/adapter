@@ -156,8 +156,8 @@ test("one shared intent classifier keeps route and context in sync", () => {
   assert.equal(classifyTask("ফাইলগুলো দেখে বলো কী আছে"), "readonly");
 });
 
-test("all eleven agents are main-selectable and know the shared context and MCP surfaces", () => {
-  assert.equal(ROSTER.length, 11);
+test("all twelve agents are main-selectable and know the shared context and MCP surfaces", () => {
+  assert.equal(ROSTER.length, 12);
   for (const agent of ROSTER) {
     assert.equal(
       agent.mode,
