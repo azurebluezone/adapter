@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Installed-surface check: the global install must match the repo plugin graph,
-// expose the judge/roadmap/UI code, and load all ten agents in a fresh live
+// expose the judge/roadmap/UI code, and load all eleven agents in a fresh live
 // server whose setup writes the footprint lesson with real problems. The
 // shipped prune check must still keep user files and the skill-db.
 //
@@ -118,7 +118,7 @@ check(
   missingAgents.join(", "),
 );
 
-// 4. A fresh live server loads the installed plugin and ten agents, then its
+// 4. A fresh live server loads the installed plugin and eleven agents, then its
 //    setup writes the footprint lesson with the real scan problems.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "zc-install-surface-"));
 const work = path.join(tmp, "work");
@@ -224,8 +224,8 @@ try {
     const statusOut = status.json?.output ?? {};
     check("fresh server answers the plugin RPC", Boolean(status.json), status.error ?? "");
     check(
-      "fresh server reports ten agents",
-      statusOut.agents === 10,
+      "fresh server reports eleven agents",
+      statusOut.agents === 11,
       String(statusOut.agents ?? "missing"),
     );
     check(
@@ -238,7 +238,7 @@ try {
     const ids = (agents.json?.output?.agents ?? []).map((agent) => agent.id);
     check(
       "fresh server lists ten agent ids",
-      ids.length === 10 && ids.includes("build"),
+      ids.length === 11 && ids.includes("plan") && ids.includes("build"),
       ids.join(", ") || agents.error || "missing",
     );
 

@@ -13,13 +13,17 @@ import {
   mergeAgentPersona,
 } from "../src/roster.ts";
 
-test("OpenCode builtins get shared persona while build uses its roster controller", () => {
+test("OpenCode builtins get shared persona while plan and build use roster controllers", () => {
   const build = mergeAgentPersona("build");
   assert.equal(build.kind, "roster");
   assert.match(build.text, /# Build — The Implementer/);
   assert.match(build.text, /Evidence-backed Handoff/);
   assert.match(build.text, /ZombieCoder Shared Rules/);
-  for (const id of ["plan", "general", "explore"]) {
+  const plan = mergeAgentPersona("plan");
+  assert.equal(plan.kind, "roster");
+  assert.match(plan.text, /# Plan — The Planning Agent/);
+  assert.match(plan.text, /Footprint and syllabus mapping/);
+  for (const id of ["general", "explore"]) {
     const persona = mergeAgentPersona(id);
     assert.equal(persona.kind, "shared", `${id} must get the shared persona`);
     assert.match(persona.text, new RegExp(`builtin runner: ${id}`));
@@ -56,6 +60,7 @@ test("delegation permissions are limited to bounded work and reviewer targets", 
   assert.equal(canDelegate("manu"), true);
   assert.equal(canDelegate("nila"), true);
   assert.equal(canDelegate("jarin"), true);
+  assert.equal(canDelegate("plan"), true);
   assert.equal(canDelegate("majnu"), false);
   assert.deepEqual(allowedSpecialistTargets("nila"), [
     "jarin",
@@ -64,6 +69,7 @@ test("delegation permissions are limited to bounded work and reviewer targets", 
     "halim",
     "majnu",
     "tuhin",
+    "plan",
     "build",
   ]);
   assert.deepEqual(allowedSpecialistTargets("jarin"), [
@@ -73,6 +79,7 @@ test("delegation permissions are limited to bounded work and reviewer targets", 
     "majnu",
     "nila",
     "tuhin",
+    "plan",
     "build",
   ]);
   assert.deepEqual(allowedSpecialistTargets("majnu"), []);

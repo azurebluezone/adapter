@@ -8,7 +8,7 @@ path was exercised live.
 
 The proposal's direction is sound. The hard parts that now exist in code are:
 bounded context, live SSOT, a three-failure breaker, deterministic contract
-checks, bundled MCP registration, a 10-agent roster, bounded cross-domain
+checks, bundled MCP registration, an 11-agent roster, bounded cross-domain
 delegation, a configurable check timeout, content fallback in focus, and
 read-only health hints plus automatic onboarding evidence in the syllabus.
 
@@ -143,7 +143,7 @@ Implemented in the installer and updater:
   plugin-owned state after a backup.
 - `bin/update-install.mjs` fetches/merges `origin/main` or uses a clean
   archive, backs up config, resets plugin-owned agents/MCP/provider state,
-  runs the installer with fallbacks, verifies at least 10 agents, all three
+  runs the installer with fallbacks, verifies at least 11 agents, all three
   MCP commands/files, `mcpAllow`, goal permissions and the entrypoint, then
   writes `report.json`.
 - `--opencode auto` resolves to `install` when no CLI exists; a failed

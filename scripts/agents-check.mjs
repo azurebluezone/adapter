@@ -23,11 +23,11 @@ function check(name, fn) {
   }
 }
 
-check("ten controllers in roster order", () => {
-  assert.equal(AGENT_CONTROLLERS.length, 10);
+check("eleven controllers in roster order", () => {
+  assert.equal(AGENT_CONTROLLERS.length, 11);
   assert.deepEqual(
     AGENT_CONTROLLERS.map((controller) => controller.id),
-    ["manu", "jarin", "brishti", "rashed", "halim", "majnu", "nila", "tuhin", "zombiecoder", "build"],
+    ["manu", "jarin", "brishti", "rashed", "halim", "majnu", "nila", "tuhin", "zombiecoder", "plan", "build"],
   );
   assert.deepEqual(AGENT_CONTROLLERS.map((controller) => controller.id), ROSTER.map((a) => a.id));
 });
@@ -50,7 +50,11 @@ check("tool policy blocks writes before work", () => {
       assert.equal(controller.allows("edit", phase), false, `${controller.id}: edit in ${phase}`);
       assert.equal(controller.allows("write", phase), false, `${controller.id}: write in ${phase}`);
     }
-    assert.equal(controller.allows("edit", "work"), true, `${controller.id}: edit in work`);
+    assert.equal(
+      controller.allows("edit", "work"),
+      controller.id !== "plan",
+      `${controller.id}: edit in work`,
+    );
     assert.equal(controller.allows("task", "work"), false, `${controller.id}: delegation denied`);
     assert.equal(controller.profile.footprint.owner, "halim");
   }
@@ -153,7 +157,8 @@ check("goal_contract hook shapes parse", () => {
   assert.equal(contractFromEvent({ result: { status: "unavailable" } })?.status, "REJECTED");
 });
 
-check("OpenCode build agent identity is registered", () => {
+check("OpenCode plan and build agent identities are registered", () => {
+  assert.equal(getAgentController("plan")?.profile.name, "Plan");
   assert.equal(getAgentController("build")?.profile.name, "Build");
 });
 
@@ -162,4 +167,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`\nZC_AGENTS_OK agents=10 model=agnostic route=manu`);
+console.log(`\nZC_AGENTS_OK agents=11 model=agnostic route=manu`);

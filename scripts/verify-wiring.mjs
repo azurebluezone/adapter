@@ -189,7 +189,7 @@ function checkSource() {
   );
   must(data.route === "substantive", `real change request classified as ${data.route}`);
   must(data.context === "change", `context classifier says ${data.context}, route says ${data.route}`);
-  must(data.modes.length === 10, `roster must be 10 agents, got ${data.modes.length}`);
+  must(data.modes.length === 11, `roster must be 11 agents, got ${data.modes.length}`);
   for (const [id, mode] of data.modes) must(mode === "all", `${id} mode is ${mode}, expected all`);
   for (const [index, prompt] of data.prompts.entries()) {
     const id = data.modes[index][0];
@@ -287,7 +287,7 @@ function checkConfig() {
   const config = readJson(CONFIG_REAL);
   const agents = config.agents ?? config.agent ?? {};
   const ids = Object.keys(agents);
-  must(ids.length === 10, `config has ${ids.length} agents, expected 10`);
+  must(ids.length === 11, `config has ${ids.length} agents, expected 11`);
   must(config.default_agent === "zombiecoder", `default_agent is ${config.default_agent}`);
   for (const [id, agent] of Object.entries(agents)) {
     const expected = "all";
@@ -330,7 +330,7 @@ function checkConfig() {
       "zombiecoder config has no sourceRoot; the plugin cannot protect its source tree",
     );
   }
-  pass(`config: 10 agents, ${lsp.length}/7 LSP binaries, ${servers.size} MCP servers, mcpAllow array + sourceRoot set`);
+  pass(`config: 11 agents, ${lsp.length}/7 LSP binaries, ${servers.size} MCP servers, mcpAllow array + sourceRoot set`);
 }
 
 function checkLsp() {
@@ -465,7 +465,7 @@ function checkAgents() {
   for (const name of zombie.mcpAllow ?? []) {
     must(servers.includes(name), `mcpAllow names unknown MCP server ${name}`);
   }
-  pass(`agents: 10 markdown files with role modes, rules + mcpAllow present, no hardcoded MCP server name`);
+  pass(`agents: 11 markdown files with role modes, rules + mcpAllow present, no hardcoded MCP server name`);
 }
 
 function checkSurface() {

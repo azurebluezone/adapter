@@ -20,9 +20,9 @@ import {
   routeForResponse,
 } from "../src/agents/runtime.ts";
 
-test("ten controllers own the roster in the same order", () => {
-  assert.equal(AGENT_CONTROLLERS.length, 10);
-  assert.equal(AGENT_PROFILES.length, 10);
+test("eleven controllers own the roster in the same order", () => {
+  assert.equal(AGENT_CONTROLLERS.length, 11);
+  assert.equal(AGENT_PROFILES.length, 11);
   const ids = AGENT_CONTROLLERS.map((controller) => controller.id);
   assert.deepEqual(ids, ROSTER.map((agent) => agent.id));
   assert.deepEqual(ids, [
@@ -35,6 +35,7 @@ test("ten controllers own the roster in the same order", () => {
     "nila",
     "tuhin",
     "zombiecoder",
+    "plan",
     "build",
   ]);
 });
@@ -76,15 +77,27 @@ test("each agent owns its tools and footprint policy", () => {
     assert.equal(controller.allows("read", "footprint"), true);
     assert.equal(controller.allows("grep", "footprint"), true);
     assert.equal(controller.allows("glob", "footprint"), true);
-    assert.equal(controller.allows("shell", "investigate"), true, "read-only shell probes are part of investigation");
-    assert.equal(controller.allows("execute", "investigate"), true, "execute is the host alias for shell");
+    if (controller.id === "plan") {
+      assert.equal(controller.allows("shell", "investigate"), false, "plan is read-only and does not execute shell probes");
+    } else {
+      assert.equal(controller.allows("shell", "investigate"), true, "read-only shell probes are part of investigation");
+    }
+    if (controller.id === "plan") {
+      assert.equal(controller.allows("execute", "investigate"), false, "execute is the shell alias and plan denies shell work");
+    } else {
+      assert.equal(controller.allows("execute", "investigate"), true, "execute is the host alias for shell");
+    }
     assert.equal(controller.allows("question", "investigate"), true, "the agent must be able to ask one precise question");
     assert.equal(controller.allows("webfetch", "investigate"), true, "web research is read-only investigation");
     assert.equal(controller.allows("websearch", "investigate"), true, "web search is read-only investigation");
     assert.equal(controller.allows("append_syllabus", "investigate"), true, "findings belong in the syllabus while fresh");
     assert.equal(controller.allows("edit", "investigate"), false, "write before work must be denied");
     assert.equal(controller.allows("edit", "propose"), false);
-    assert.equal(controller.allows("edit", "work"), true);
+    if (controller.id === "plan") {
+      assert.equal(controller.allows("edit", "work"), false);
+    } else {
+      assert.equal(controller.allows("edit", "work"), true);
+    }
     assert.equal(controller.allows("task", "work"), false, "delegation is denied in every phase");
     assert.equal(controller.allows("image-brand_image_brand", "investigate"), false, "the plugin ships no MCP server name");
     assert.equal(controller.allows("image-brand_image_brand", "work"), false, "MCP access comes from mcpAllow at runtime, not the profile");
@@ -93,6 +106,7 @@ test("each agent owns its tools and footprint policy", () => {
   }
   assert.equal(manu.allows("edit", "investigate"), false);
   assert.equal(manu.allows("edit", "work"), true);
+  assert.equal(getAgentController("plan")?.allows("edit", "work"), false);
 });
 
 test("each prompt exposes its phase tools and namespaced plugin tools", () => {
@@ -408,15 +422,31 @@ test("all roster agents receive the same actionable work and consent rules", () 
     assert.match(prompt, /stop all project tools and hand over/, `${controller.id}: consent handoff missing`);
     assert.equal(controller.allows("read", "investigate"), true, `${controller.id}: investigate must permit reads`);
     assert.equal(controller.allows("edit", "investigate"), false, `${controller.id}: investigate must deny edits`);
-    assert.equal(controller.allows("edit", "work"), true, `${controller.id}: work must permit edits`);
+    if (controller.id === "plan") {
+      assert.equal(controller.allows("edit", "work"), false, "plan must not implement changes");
+    } else {
+      assert.equal(controller.allows("edit", "work"), true, `${controller.id}: work must permit edits`);
+    }
   }
 });
 
-test("the OpenCode build ID is a first-class roster controller", () => {
+test("the OpenCode plan and build IDs are first-class roster controllers", () => {
+  const plan = getAgentController("plan");
+  assert.ok(plan);
+  assert.equal(plan.profile.mode, "all");
+  assert.match(plan.prompt(), /Planning & Footprint Agent/);
+  assert.match(plan.prompt(), /Footprint and syllabus mapping/);
+  assert.equal(plan.allows("project_fingerprint", "footprint"), true);
+  assert.equal(plan.allows("edit", "work"), false);
+  assert.doesNotThrow(() =>
+    beginTurn({ sessionID: "ses_plan", agentID: "plan", message: "plan this project" }),
+  );
+
   const controller = getAgentController("build");
   assert.ok(controller);
   assert.equal(controller.profile.mode, "all");
   assert.match(controller.prompt(), /Primary Coding Agent/);
+  assert.match(controller.prompt(), /smallest reversible patch/);
   assert.match(controller.prompt(), /Evidence-backed Handoff/);
   assert.doesNotThrow(() =>
     beginTurn({ sessionID: "ses_build", agentID: "build", message: "fix this" }),

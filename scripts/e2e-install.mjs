@@ -76,7 +76,7 @@ function assertInstall(root, label, options = {}) {
     return fail(`${label}: config`, String(error.message ?? error));
   }
   const agentCount = Object.keys(config.agents ?? {}).length;
-  if (agentCount !== 10) return fail(`${label}: agents`, `expected 10, found ${agentCount}`);
+  if (agentCount !== 11) return fail(`${label}: agents`, `expected 11, found ${agentCount}`);
   const mcpServers = config.mcp?.servers ?? {};
   const expectedMcp = ["cdp", "image-brand", "public-api"];
   const missingMcp = expectedMcp.filter((name) => mcpServers[name]?.type !== "local");
@@ -98,7 +98,7 @@ function assertInstall(root, label, options = {}) {
   }
   pass(
     `${label}: structure`,
-    `10 agents, plugin graph, consent ask rules${options.proof ? ", proof PASS" : ""}`,
+    `11 agents, plugin graph, consent ask rules${options.proof ? ", proof PASS" : ""}`,
   );
 }
 

@@ -69,7 +69,7 @@ The reset removes only plugin-owned state:
 - runtime `config.json`, `models.json`, `install-proof.json` and `mcp.json`.
 
 User agents, user MCP servers, permissions and skills are preserved. The
-installer then writes the current main configuration, including its 10 roster
+installer then writes the current main configuration, including its 11 roster
 agents and permission rules. Use `--keep-config` to merge instead of replacing;
 that keeps old agent/MCP entries by design and is not the recommended update.
 
@@ -98,7 +98,7 @@ report.
 
 The final check requires:
 
-- at least 10 agent entries;
+- at least 11 agent entries;
 - all three bundled MCP servers present as local commands, with their command
   files present on disk;
 - `mcpAllow` in `zombiecoder/config.json` contains all three;

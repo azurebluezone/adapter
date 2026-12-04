@@ -80,6 +80,14 @@ export const DOMAIN_SKILLS: Readonly<Record<AgentID, readonly string[]>> = Objec
     "Conflict resolution record",
     "Accountability statement",
   ],
+  plan: [
+    "Project-first intake",
+    "Footprint and syllabus mapping",
+    "Request-to-file resolution",
+    "Phase-specific tool routing",
+    "Small reversible implementation plan",
+    "Observable expected-result definition",
+  ],
   build: [
     "Read before edit",
     "Small reversible patches",

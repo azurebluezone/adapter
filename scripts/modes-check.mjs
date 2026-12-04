@@ -1,4 +1,4 @@
-// Real check for the V2 frontmatter lock and the 10x3 agent-mode matrix.
+// Real check for the V2 frontmatter lock and the 11x3 agent-mode matrix.
 // Run:
 //   node --experimental-strip-types scripts/modes-check.mjs
 //
@@ -26,8 +26,8 @@ function check(name, fn) {
   }
 }
 
-check("ten controllers and three documented modes", () => {
-  assert.equal(AGENT_CONTROLLERS.length, 10);
+check("eleven controllers and three documented modes", () => {
+  assert.equal(AGENT_CONTROLLERS.length, 11);
   assert.deepEqual([...AGENT_MODES], ["primary", "subagent", "all"]);
 });
 
@@ -44,9 +44,9 @@ check("V2 frontmatter uses permissions/subagent and never permission/task", () =
   }
 });
 
-check("mode matrix has 10 agents x 3 modes and effective current mode", () => {
+check("mode matrix has 11 agents x 3 modes and effective current mode", () => {
   const matrix = modeMatrix({ manu: "subagent", nila: "primary" });
-  assert.equal(matrix.length, 10);
+  assert.equal(matrix.length, 11);
   for (const row of matrix) {
     assert.deepEqual(Object.keys(row.cells).sort(), ["all", "primary", "subagent"]);
     assert.equal(row.cells.primary.asPrimary, true);
@@ -97,4 +97,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log("\nZC_MODES_OK frontmatter=v2 matrix=10x3 guard=subagent reload=honest");
+console.log("\nZC_MODES_OK frontmatter=v2 matrix=11x3 guard=subagent reload=honest");

@@ -18,6 +18,7 @@ export const AGENT_IDS = [
   "nila",
   "tuhin",
   "zombiecoder",
+  "plan",
   "build",
 ] as const;
 

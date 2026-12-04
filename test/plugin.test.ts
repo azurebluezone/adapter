@@ -243,7 +243,7 @@ test("setup scaffolds .zombiecoder, writes agent markdown, and registers doors",
   assert.ok(fs.existsSync(path.join(root, ".zombiecoder", "memory", "index.json")), "memory index missing");
 
   const agents = fs.readdirSync(path.join(root, ".opencode", "agents"));
-  assert.equal(agents.length, 10);
+  assert.equal(agents.length, 11);
   assert.ok(agents.includes("zombiecoder.md"), "renamed agent markdown missing");
   assert.ok(!agents.includes("kobir.md"), "old agent markdown must not survive the rename");
   const manu = fs.readFileSync(path.join(root, ".opencode", "agents", "manu.md"), "utf8");
@@ -1720,7 +1720,7 @@ test("global install keeps the UI model on the main agent and syncs one model pe
   // One UI default plus nine free models: the main agent keeps the UI model and
   // every subagent is synced to a different free model, even though the old
   // global config pinned all agents to a dead gateway.
-  const freeModels = ["big-pickle", ...Array.from({ length: 9 }, (_, index) => `free-${index + 1}`)].map(
+  const freeModels = ["big-pickle", ...Array.from({ length: 10 }, (_, index) => `free-${index + 1}`)].map(
     (modelID) => ({
       providerID: "opencode",
       modelID,
@@ -2538,7 +2538,7 @@ test("goal_contract close survives storage that rejects null", async () => {
   }
 });
 
-test("all ten roster agents get their persona at runtime and it is audited", async () => {
+test("all eleven roster agents get their persona at runtime and it is audited", async () => {
   const root = tempProject();
   fs.writeFileSync(path.join(root, "package.json"), '{"name":"persona-probe"}', "utf8");
   const fake = makeContext(root);

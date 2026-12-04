@@ -78,6 +78,7 @@ const ALL_SPECIALIST_IDS = [
   "nila",
   "tuhin",
   "zombiecoder",
+  "plan",
   "build",
 ] as const;
 // A role agent may call any other work specialist so a UI-selected main agent
@@ -93,6 +94,7 @@ function roleTargets(agentID: string): readonly string[] {
 const SPECIALIST_TARGETS: Readonly<Record<string, readonly string[]>> = {
   zombiecoder: WORK_SPECIALIST_IDS,
   manu: WORK_SPECIALIST_IDS,
+  plan: roleTargets("plan"),
   jarin: roleTargets("jarin"),
   brishti: roleTargets("brishti"),
   rashed: roleTargets("rashed"),
