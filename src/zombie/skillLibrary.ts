@@ -761,11 +761,15 @@ export function skillLiteSection(text: string, options: SkillLiteOptions = {}): 
   }
   // Greedy: the best skill gets a full card; a second card is added only when it
   // still fits the budget. A thin second card is worse than one useful card.
+  // Reserve room for the load line: the host tool signature is `skill(id=...)`,
+  // and a card nobody loads is decoration.
+  const reserve = 120;
+  const cardBudget = Math.max(240, budget - reserve);
   const cards: string[] = [];
   const included: SkillLiteMatch[] = [];
   let used = 0;
   for (const match of matches) {
-    const remaining = budget - used;
+    const remaining = cardBudget - used;
     if (remaining < 240) break;
     const card = skillCardFor(library, match, Math.min(remaining, 650)).trim();
     if (!card) continue;
@@ -781,7 +785,11 @@ export function skillLiteSection(text: string, options: SkillLiteOptions = {}): 
     });
     used += cost;
   }
+  const header = included.length
+    ? `- Routed skill: load the card with skill(id="${included[0].slug}") before the baseline; the card is a trigger, not proof of use.`
+    : "";
   let output = cards.join("\n\n");
+  if (header) output = `${header}\n\n${output}`;
   if (output.length > budget) {
     const cut = output.lastIndexOf("\n", budget);
     output = output.slice(0, cut > 0 ? cut : budget).trimEnd();
@@ -808,19 +816,48 @@ export type SkillRouteResult = {
 /** Tool-facing route: the same scorer, with the expanded query for evidence. */
 export function routeSkillText(text: string, options: SkillLiteOptions = {}): SkillRouteResult {
   const dir = path.resolve(options.dir ?? skillDbDir(options.installRoot ?? process.cwd()));
+  const query = String(text ?? "");
   const library = loadSkillLibrary(dir);
+  // A missing or empty database must not turn the tool blind: the installed
+  // native SKILL.md files are still routable, exactly like the context pack.
+  const nativeRoute = (reason: string): SkillRouteResult | null => {
+    const section = nativeSkillLiteSection({
+      text: query,
+      installRoot: options.installRoot ?? "",
+      projectRoot: options.projectRoot ?? "",
+      budget: options.budget,
+      limit: options.limit,
+    });
+    if (!section || section.matches.length === 0) return null;
+    return {
+      available: true,
+      dir: section.dir || dir,
+      query,
+      expanded: "",
+      matches: section.matches,
+      cards: section.text,
+      reason,
+    };
+  };
   if (!library) {
-    return { available: false, dir, query: String(text ?? ""), expanded: "", matches: [], cards: "", reason: "skill database not downloaded" };
+    return nativeRoute("skill database not downloaded; routed from installed native skills") ?? {
+      available: false, dir, query, expanded: "", matches: [], cards: "", reason: "skill database not downloaded",
+    };
   }
-  const expanded = expandQuery(String(text ?? ""), library.intents);
-  const matches = routeSkills(library, text, {
+  const expanded = expandQuery(query, library.intents);
+  const matches = routeSkills(library, query, {
     limit: options.limit ?? 5,
     minScore: options.minScore ?? 3.0,
   });
+  if (matches.length === 0) {
+    return nativeRoute("skill database has no match; routed from installed native skills") ?? {
+      available: true, dir, query, expanded, matches: [], cards: "", reason: "no skill match",
+    };
+  }
   return {
     available: true,
     dir,
-    query: String(text ?? ""),
+    query,
     expanded,
     matches: matches.map((match) => ({
       slug: match.slug,

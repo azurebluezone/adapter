@@ -154,9 +154,9 @@ export function nativeSkillLiteSection(input: {
   const limit = Math.min(Math.max(Number(input.limit) || 2, 1), 2);
   const budget = Math.max(Number(input.budget) || 700, 200);
   const header = scored[0]
-    ? "- Native skill fallback: load with skill(name=\"" +
+    ? '- Native skill fallback: load with skill(id="' +
       scored[0].slug +
-      "\") before the baseline; a card is a trigger, not proof of use."
+      '") before the baseline; a card is a trigger, not proof of use.'
     : "";
   // The header is part of the section budget; do not let it push the card past
   // the caller's limit (the context pack measures the whole section).

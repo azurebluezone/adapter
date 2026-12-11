@@ -5,7 +5,7 @@
 // the user what is missing. There is deliberately no cross-agent fallback:
 // handing the task to someone else is how accountability disappears.
 
-export const BREAKER_LIMIT = 3;
+export const BREAKER_LIMIT = 2;
 export const BREAKER_RETRY_LIMIT = BREAKER_LIMIT - 1;
 
 export type BreakerFailureKind =

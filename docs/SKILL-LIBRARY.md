@@ -130,7 +130,9 @@ native `skills/<name>/SKILL.md` files, not the 256-skill database); it is never
 fetched from the context hook. When the database is absent, or routes zero
 matches for a short Bengali input, the context pack falls back to the installed
 native skill selected by the detected stack (for example `laravel`) and tells
-the agent to load it with `skill(name="...")` before running its baseline.
+the agent to load it with `skill(id="...")` before running its baseline. The
+`skill_catalog` `route` action uses the same native fallback, so a missing
+database never turns skill routing into a dead end.
 
 ## 6. Trust boundary
 

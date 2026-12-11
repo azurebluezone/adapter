@@ -52,6 +52,10 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "read_syllabus",
     "context_status",
     "agent_modes",
+    // Skills are reference material, not a write. Loading one in intake keeps
+    // the first answer from guessing when the pack already routed a skill.
+    "skill",
+    "skill_catalog",
     // A request can be misclassified as read-only; the contract is the
     // user-approved escape hatch from intake/footprint to real work.
     "goal_contract",
@@ -72,6 +76,10 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     // Native skills are reference material, not a write; the first turn must be
     // able to load the stack skill the context pack routed to it.
     "skill",
+    // Delegation is a real phase capability, not only a config permission: the
+    // launch guard still requires the envelope rendered by subagent_context.
+    "subagent",
+    "subagent_context",
     "goal_contract",
   ],
   investigate: [
@@ -110,6 +118,10 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "find_symbols",
     "find_references",
     "diagnostics_for_file",
+    // Delegation during investigation: bounded reviewers are read-only by
+    // default and still need the SUBAGENT ENVELOPE before the host call.
+    "subagent",
+    "subagent_context",
     // MCP namespaces are not listed here: the environment-owned `mcpAllow`
     // list is merged at runtime, so the plugin ships no server name.
     "project_onboarding",
@@ -131,7 +143,16 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "webfetch",
     "websearch",
   ],
-  contract: ["goal_contract", "read_ssot", "read_syllabus", "context_status", "question"],
+  contract: [
+    "goal_contract",
+    "read_ssot",
+    "read_syllabus",
+    "context_status",
+    "skill",
+    "skill_catalog",
+    "append_syllabus",
+    "question",
+  ],
   work: [
     "read",
     "grep",
@@ -153,6 +174,10 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     // the catalog, but installation and reload belong to the work phase.
     "skill_catalog",
     "skill",
+    // Bounded specialist work runs from the approved contract; the envelope
+    // remains mandatory for every launch.
+    "subagent",
+    "subagent_context",
     // The same non-mutating aids stay available while the contract is being
     // implemented: a doc lookup or one precise question is not a write.
     "question",
@@ -170,6 +195,10 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "read",
     "skill",
     "skill_catalog",
+    // QA reviewers need the same bounded delegation door as the owner.
+    "subagent",
+    "subagent_context",
+    "append_syllabus",
     // Verification may need to ask about an ambiguous expected result or read
     // the official doc it is checking against.
     "question",
@@ -189,6 +218,8 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "read_syllabus",
     "context_status",
     "append_syllabus",
+    "skill",
+    "skill_catalog",
   ],
 };
 
@@ -231,7 +262,10 @@ export function phaseTools(
   return {
     phases,
     mutating: MUTATING_TOOLS,
-    denied: [...new Set(["task", ...DENIED_TOOLS, ...denied])].filter(Boolean),
+    // `task` is the legacy alias of the host's `subagent` tool. Delegation is
+    // bounded by the roster matrix and the envelope guard, not by a tool deny:
+    // a hard deny here made the advertised capability impossible to use.
+    denied: [...new Set(DENIED_TOOLS), ...denied].filter(Boolean),
   };
 }
 

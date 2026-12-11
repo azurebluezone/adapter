@@ -71,7 +71,7 @@ Implemented:
   limit; `ZOMBIECODER_CHECK_TIMEOUT_MS` supplies the default. The baseline is
   a quick probe capped at 60 seconds (`src/zombie/goalContract.ts`,
   `src/zombie/server.ts`).
-- The circuit breaker stops after 3 failures in a 5-minute window and keeps
+- The circuit breaker stops after 2 failures in a 5-minute window and keeps
   the same agent; it deliberately does not switch agents
   (`src/zombie/circuitBreaker.ts`).
 

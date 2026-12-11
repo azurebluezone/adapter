@@ -48,12 +48,12 @@ const STALE_RULES: StaleRule[] = [
   {
     file: "src/zombie/syllabus.ts",
     pattern: /delegate with a named teammate/,
-    reason: "the standing rules forbid delegation",
+    reason: "stale pre-matrix wording; the current policy allows bounded delegation through the roster permission matrix",
   },
   {
     file: "AGENTS.md",
     pattern: /delegate with a named teammate/,
-    reason: "the standing rules forbid delegation",
+    reason: "stale pre-matrix wording; the current policy allows bounded delegation through the roster permission matrix",
   },
   {
     file: "docs/AGENT-HANDOFF.md",

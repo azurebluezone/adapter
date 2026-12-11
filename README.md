@@ -1263,8 +1263,7 @@ marker দেখে দরকারি id বেছে নেয়, কিন�
 - প্রতিটি model call-এ full history নয় — SSOT/syllabus/recent memory-র bounded
   context pack inject হয়; বিস্তারিত দরকার হলে `context_status` তারপর নির্দিষ্ট
   file/section পড়ুন।
-- Runtime tool-এ পরপর তিনটি execution error হলে একই agent সর্বোচ্চ তিনবার retry
-  পায়; তারপর circuit breaker থামে — অন্য agent বা model-এ handoff নেই।
+- Runtime tool-এ পরপর দুইটি execution error হলে circuit breaker থামে; মাঝে একই agent সর্বোচ্চ একবার retry পায়। অন্য agent বা model-এ handoff নেই।
   Semantic ভুল যা tool execution error হিসেবে ধরা পড়ে না, তা এই counter
   স্বয়ংক্রিয়ভাবে শনাক্ত করে না। Evidence gate-ও evidence-এর কাঠামো পরীক্ষা করে,
   দাবির সত্যতা প্রমাণ করে না।
@@ -1665,8 +1664,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  40a64744be31d703416a77d3b7ff84c904a42aadef659c6bc4a7798008f6ed70  ║
-║  files 219 · bytes 2071597 · base d6e2d01 · dirty                        ║
+║  root  c8517004ae59892b87b4ca87ce2d1f962b961de53941e4f3c2e097bf40473da1  ║
+║  files 222 · bytes 2098864 · base 24042eb · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1674,7 +1673,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-04T17:38:38.311Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-11T18:57:11.686Z
 
 </div>
 <!-- INTEGRITY:END -->

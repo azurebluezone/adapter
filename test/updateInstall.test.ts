@@ -133,7 +133,7 @@ test('chooseTarget follows the active CLI and prefers the canonical root by defa
   const both = new Set([path.join(legacy, 'opencode.json'), path.join(canonical, 'opencode.json')]);
   const exists = (file: string) => both.has(file);
   assert.equal(chooseTarget({ explicit: '/tmp/x', home, xdgConfig, exists }).endsWith('/tmp/x'), true);
-  assert.equal(chooseTarget({ home, xdgConfig, opencodePath: path.join(legacy, 'bin', 'opencode'), exists }), legacy);
+  assert.equal(chooseTarget({ home, xdgConfig, opencodePath: path.join(legacy, 'bin', 'opencode'), exists }), canonical);
   assert.equal(chooseTarget({ home, xdgConfig, opencodePath: '/usr/bin/opencode', exists }), canonical);
   const legacyOnly = (file: string) => both.has(file) && file.startsWith(legacy);
   assert.equal(chooseTarget({ home, xdgConfig, opencodePath: '/usr/bin/opencode', exists: legacyOnly }), legacy);

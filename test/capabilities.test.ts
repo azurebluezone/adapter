@@ -20,8 +20,9 @@ test("every roster agent prompt carries the proactive skill protocol", () => {
   for (const agent of ROSTER) {
     const prompt = agentSystemPrompt(agent);
     assert.match(prompt, /## Capabilities/, `${agent.id}: no capability map`);
-    assert.match(prompt, /scan `skill`; no match → `skill_catalog` action=auto \(this stack\)/, `${agent.id}: no proactive skill search`);
-    assert.match(prompt, /fetches \+ registers/, `${agent.id}: does not know a missing skill is downloaded`);
+    assert.match(prompt, /load the routed card with `skill\(id="<slug>"\)`/, `${agent.id}: does not know the live skill parameter`);
+    assert.match(prompt, /`skill_catalog` action=route or auto/, `${agent.id}: no proactive skill search`);
+    assert.match(prompt, /`subagent_context` renders the required envelope/, `${agent.id}: delegation door is not advertised`);
   }
 });
 

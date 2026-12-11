@@ -250,9 +250,9 @@ export function chooseTarget(input = {}) {
   const legacy = path.join(home, ".opencode");
   const canonical = path.join(input.xdgConfig || path.join(home, ".config"), "opencode");
   const marker = (root) => exists(path.join(root, "opencode.json")) || exists(path.join(root, "zombiecoder", "config.json"));
-  const cli = typeof input.opencodePath === "string" ? path.resolve(input.opencodePath) : "";
-  const cliIsLegacy = cli.startsWith(`${path.resolve(legacy)}${path.sep}`);
-  if (cliIsLegacy && marker(legacy)) return legacy;
+  // OpenCode 2.x resolves the global config from the canonical root even when
+  // the binary lives under the legacy ~/.opencode tree. The legacy root is a
+  // compatibility fallback only when no canonical install exists.
   if (marker(canonical)) return canonical;
   if (marker(legacy)) return legacy;
   return canonical;

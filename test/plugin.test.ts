@@ -2109,30 +2109,23 @@ test("a gate-blocked answer retries the same agent and then opens the breaker", 
   );
   assert.ok(breakerCard, "the breaker card is visible after the intake card");
   assert.match(breakerCard.text, /Circuit breaker/);
-  assert.match(breakerCard.text, /1\/2/);
+  assert.match(breakerCard.text, /1\/1/);
 
   const second = event("manu", unproven);
   await hook(second);
   await second.response.text();
   await (second as any).zombiecoderSettled;
-  assert.deepEqual(fake.agentSwitches, [], "retry two stays with the same agent");
-  assert.match(fake.synthetics.at(-1)!.text, /2\/2/);
-
-  const third = event("manu", unproven);
-  await hook(third);
-  await third.response.text();
-  await (third as any).zombiecoderSettled;
-  assert.equal(fake.agentSwitches.length, 0, "the third failure must not switch agent");
-  assert.equal(fake.prompts.length, 2, "the third failure must not queue another attempt");
+  assert.deepEqual(fake.agentSwitches, [], "the second failure stays with the same agent");
+  assert.equal(fake.prompts.length, 1, "the second failure must not queue another attempt");
   const last = fake.synthetics.at(-1)!;
   assert.match(last.text, /কাজটি সমাধান হয়নি/);
-  assert.match(last.text, /`manu` মোট 3টি ব্যর্থ attempt/);
+  assert.match(last.text, /`manu` মোট 2টি ব্যর্থ attempt/);
   assert.match(last.text, /মূল অনুরোধ: Explain the login timeout in src\/auth\.ts/);
   assert.match(last.text, /প্রমাণ দিন/);
 
   const breaker = fake.storage.get("agent/breaker/ses_gate") as any;
-  assert.equal(breaker.failures.length, 3);
-  assert.deepEqual(breaker.agents, ["manu"], "one agent owns all three failures");
+  assert.equal(breaker.failures.length, 2);
+  assert.deepEqual(breaker.agents, ["manu"], "one agent owns both failures");
   assert.match(breaker.failures[0].context.blockedPreview, /I fixed the login bug/);
   await assert.rejects(
     fake.toolHooks["execute.before"]({

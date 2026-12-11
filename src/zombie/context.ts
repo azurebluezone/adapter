@@ -19,12 +19,16 @@ import type { JudgeRuntimeState } from "./intentJudge.ts";
 import { discoverTechnologyProfiles } from "./projectProfile.ts";
 import { roadmapSummary } from "./roadmap.ts";
 import { skillLiteSection, type SkillLiteSection } from "./skillLibrary.ts";
+import { allowedSpecialistTargets, canDelegate, MAX_PARALLEL_SPECIALISTS } from "../roster.ts";
 
 export const CONTEXT_LIMITS = {
   // Only the slices an agent needs for the current task. The full SSOT and
-  // syllabus stay on disk and are read on demand through tools.
-  ssot: 900,
-  syllabus: 450,
+  // syllabus stay on disk and are read on demand through tools. The budgets are
+  // large enough that the standing rules and the project identity are not cut:
+  // a 2-7% excerpt made the model answer without ever seeing the matrix.
+  ssot: 1600,
+  syllabus: 1000,
+  rules: 1600,
   // The onboarding record is the project's identity, not the newest lesson.
   // Keep it visible even after later agent notes push it up the append-only file.
   onboarding: 650,
@@ -34,7 +38,7 @@ export const CONTEXT_LIMITS = {
   memoryTotal: 1100,
   // Two YAML skill-lite cards: the trigger, the first steps and provenance.
   skillLite: 700,
-  total: 6400,
+  total: 9000,
 } as const;
 
 // Which SSOT sections each role actually needs. A documentation agent does not
@@ -277,21 +281,23 @@ function sectionBody(text: string, heading: RegExp): string {
 }
 
 function standingRules(ssotText: string, syllabusText: string): string {
+  // Every numbered rule is part of the contract; the old six-rule cap dropped
+  // rules 7-12, including the delegation matrix and the intake/SSOT duty. The
+  // byte budget, not an arbitrary count, bounds the copy.
   const rules = sectionBody(syllabusText, /^## 4\. Standing rules[^\n]*$/m)
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .filter((line) => /^(?:[1-9]|10|11|12)\.\s/.test(line))
-    .slice(0, 6)
+    .filter((line) => /^(?:[1-9]|10|11|12|1[3-9]|20)\.\s/.test(line))
     .map((line) => `- ${line.replace(/^\d+\.\s*/, "")}`);
   const work = sectionBody(ssotText, /^## 8\. Shared operating rules[^\n]*$/m)
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) =>
       /^- /.test(line) &&
-      /(current user request|Substantive work order|Record verified facts|Evidence:)/.test(line),
+      /(current user request|Substantive work order|Record verified facts|Evidence:|Writing duty)/.test(line),
     )
-    .slice(0, 3);
-  return [...rules, ...work].join("\n");
+    .slice(0, 5);
+  return clip([...rules, ...work].join("\n"), CONTEXT_LIMITS.rules);
 }
 
 function syllabusExcerpt(text: string, userMessage: string): string {
@@ -483,6 +489,12 @@ export function buildContextPack(
         `- Next open item: ${roadmap.next ?? "none"}`,
       ]
     : ["- Not generated: this project is below the big-project threshold."];
+  // Delegation is a capability, but the model only uses what it can see: show
+  // the bounded targets and the envelope door in every pack.
+  const delegationTargets = allowedSpecialistTargets(agentID);
+  const delegationLine = canDelegate(agentID)
+    ? `- May launch: ${delegationTargets.join(", ")} (max ${MAX_PARALLEL_SPECIALISTS} per batch, never a chair or yourself). Call \`subagent_context\` first, then pass its rendered prefix to \`subagent\`.`
+    : "- No delegation targets: finish your own slice.";
 
   const lines = [
     "## ZombieCoder Compact Context Pack",
@@ -526,6 +538,9 @@ export function buildContextPack(
     }.`,
     "- Everything below this section is reference for this slice, not extra work. Act on the slice only.",
     "",
+    "### Delegation (matrix)",
+    delegationLine,
+    "",
     "### Roadmap (auto)",
     ...roadmapLines,
     "",
@@ -534,8 +549,9 @@ export function buildContextPack(
     ...(focusPlan
       ? ["- Open the named focus files first; add a file only when the check output or an import line points at it."]
       : ["- No focus file matched: run one bounded grep for the most distinctive term, then open at most five files."]),
-    "- No plan longer than the next action; one reviewer only for a named slice; after three failed attempts stop and report the blocker.",
+    "- No plan longer than the next action; one reviewer only for a named slice; after two failed attempts stop and report the blocker.",
     "- Reply shape: result, then evidence (path:line, command exit code or marker), then next action. Quote the marker, not the whole tool transcript.",
+    "- Writing duty: a substantive result must leave a syllabus lesson (`append_syllabus`) or close the open contract; a result without a lesson is incomplete.",
     "",
     ...(focusBody ? [`### Focus files — from the user's message (${Buffer.byteLength(focusBody, "utf8")}B)`, focusBody, ""] : []),
     "### Intent routing (deterministic hint)",

@@ -317,7 +317,7 @@ test("missing skill DB falls back to the installed native stack skill", () => {
     assert.equal(section.available, true);
     assert.equal(section.matches[0]?.slug, "laravel");
     assert.match(section.text, /skill: "laravel"/);
-    assert.match(section.text, /skill\(name="laravel"\)/);
+    assert.match(section.text, /skill\(id="laravel"\)/);
     assert.match(section.text, /body: \|/);
     assert.ok(section.bytes <= 700, `section is ${section.bytes} bytes`);
   } finally {

@@ -99,7 +99,9 @@ test("each agent owns its tools and footprint policy", () => {
     } else {
       assert.equal(controller.allows("edit", "work"), true);
     }
-    assert.equal(controller.allows("task", "work"), false, "delegation is denied in every phase");
+    assert.equal(controller.allows("subagent", "work"), true, "bounded delegation must be usable in the work phase");
+    assert.equal(controller.allows("subagent_context", "work"), true, "the envelope tool must be reachable in work");
+    assert.equal(controller.allows("task", "work"), false, "the legacy task alias is not a phase entry; hosts call subagent");
     assert.equal(controller.allows("image-brand_image_brand", "investigate"), false, "the plugin ships no MCP server name");
     assert.equal(controller.allows("image-brand_image_brand", "work"), false, "MCP access comes from mcpAllow at runtime, not the profile");
     assert.equal(controller.allows("public-api_weather", "verify"), false, "an unlisted MCP namespace stays denied");
