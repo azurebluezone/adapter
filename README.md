@@ -569,23 +569,24 @@ Installer নিচের কাজগুলো ধাপে ধাপে সম
 15. শেষে `scripts/audit-install.mjs` দিয়ে নিজের কাজ যাচাই করে (agents, LSP,
     MCP, entrypoint, permissions); audit fail হলে install FAIL ও exit code `1`।
 
-Install শেষ হলে কোথায় কী থাকবে:
+Install শেষ হলে কোথায় কী থাকবে (`<config>` = detected OpenCode config root —
+সাধারণত `~/.config/opencode`; canonical root না থাকলে legacy `~/.opencode`):
 
 | Path | বিষয়বস্তু |
 |---|---|
-| `~/.opencode/opencode.json` | Provider, model, agent, permission ও LSP config (mode `600`) |
-| `~/.opencode/agents/*.md` | ১০টি agent persona |
-| `~/.opencode/plugins/zombiecoder.ts` | Plugin entrypoint |
-| `~/.opencode/lsp/` | ৭টি language-server binary |
-| `~/.opencode/zombiecoder/config.json` | Runtime configuration |
-| `~/.opencode/zombiecoder/models.json` | Model plan, chat/tool probe ও slow evidence |
-| `~/.opencode/zombiecoder/tools/` | `evidence_gate.py`, TLS/origin/scanner tools |
-| `~/.opencode/zombiecoder/docs/` | Runtime template ও identity/ethics JS |
-| `~/.opencode/zombiecoder/skills-catalog/` | ২০টি runtime skill-এর offline cache |
-| `~/.opencode/zombiecoder/skills/` | Shared skill store — সব working directory একই copy ব্যবহার করে |
-| `~/.opencode/zombiecoder/tls/` | Nginx TLS template |
-| `~/.opencode/zombiecoder/model.mjs` | Model probe ও deterministic mapping |
-| `~/.opencode/node_modules/` | Runtime dependencies |
+| `<config>/opencode.json` | Provider, model, agent, permission ও LSP config (mode `600`) |
+| `<config>/agents/*.md` | ১০টি agent persona |
+| `<config>/plugins/zombiecoder.ts` | Plugin entrypoint |
+| `<config>/lsp/` | ৭টি language-server binary |
+| `<config>/zombiecoder/config.json` | Runtime configuration |
+| `<config>/zombiecoder/models.json` | Model plan, chat/tool probe ও slow evidence |
+| `<config>/zombiecoder/tools/` | `evidence_gate.py`, TLS/origin/scanner tools |
+| `<config>/zombiecoder/docs/` | Runtime template ও identity/ethics JS |
+| `<config>/zombiecoder/skills-catalog/` | ২০টি runtime skill-এর offline cache |
+| `<config>/zombiecoder/skills/` | Shared skill store — সব working directory একই copy ব্যবহার করে |
+| `<config>/zombiecoder/tls/` | Nginx TLS template |
+| `<config>/zombiecoder/model.mjs` | Model probe ও deterministic mapping |
+| `<config>/node_modules/` | Runtime dependencies |
 | `<project>/.zombiecoder/SSOT.md` | Project scan ও agent team |
 | `<project>/.zombiecoder/syllabus.md` | Project footprint ও lessons |
 | `<project>/.zombiecoder/memory/` | Conversation context ও archive index |
