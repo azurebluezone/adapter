@@ -40,12 +40,65 @@ test("Bengali intent checklist preserves vowel signs and covers inflected reques
 test("Bengali checklist still rejects a missing substantive request term", () => {
   const incomplete = requirements.slice(0, 2);
   const syllabus = renderIntentChecklist({
-    contractID: "gc-bengali-missing",
+    contractID: "gc-bengalimissing",
     request,
     requirements: incomplete.map((item, index) => ({ id: `R${index + 1}`, ...item })),
   });
 
-  const result = verifyIntentChecklist(request, syllabus, "gc-bengali-missing");
+  const result = verifyIntentChecklist(request, syllabus, "gc-bengalimissing");
   assert.equal(result.ok, false);
   assert.ok(result.missingTerms.includes("অ্যাডমিন"));
+});
+
+test("a sentence-ending full stop is not a request term", () => {
+  const sentence = "Read TASK.md and complete it exactly.";
+  const syllabus = renderIntentChecklist({
+    contractID: "gc-punctuation",
+    request: sentence,
+    requirements: [
+      {
+        id: "R1",
+        requirement: "read task.md complete exactly",
+        check: "node --test add.test.mjs",
+        expected: "pass 2",
+        match: "contains" as const,
+      },
+    ],
+  });
+
+  const result = verifyIntentChecklist(sentence, syllabus, "gc-punctuation");
+  assert.equal(result.ok, true, result.errors.join("; "));
+  assert.deepEqual(result.missingTerms, []);
+});
+
+test("a rejected checklist reports the real row error, not phantom missing terms", () => {
+  const sentence = "Read TASK.md and complete it exactly.";
+  const syllabus = renderIntentChecklist({
+    contractID: "gc-duplicate",
+    request: sentence,
+    requirements: [
+      {
+        id: "R1",
+        requirement: "read task.md complete exactly",
+        check: "node --test add.test.mjs",
+        expected: "pass 2",
+        match: "contains" as const,
+      },
+      {
+        id: "R2",
+        requirement: "read task.md complete exactly",
+        check: "node --test add.test.mjs",
+        expected: "pass 2",
+        match: "contains" as const,
+      },
+    ],
+  });
+
+  const result = verifyIntentChecklist(sentence, syllabus, "gc-duplicate");
+  assert.equal(result.ok, false);
+  assert.deepEqual(result.missingTerms, []);
+  assert.ok(
+    result.errors.some((error) => error.includes("distinct expected marker")),
+    result.errors.join("; "),
+  );
 });

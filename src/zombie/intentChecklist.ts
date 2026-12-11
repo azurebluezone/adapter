@@ -84,13 +84,26 @@ function normalizeTerm(token: string): string {
   return token;
 }
 
+/**
+ * Sentence punctuation is not part of a request term. The tokenizer allows
+ * dots inside identifiers such as `task.md` or `src/plugin.ts`, so a trailing
+ * full stop used to become part of the last word ("exactly."), which no
+ * checklist row could ever match. Trim only the edges; keep inner dots.
+ */
+function trimTokenEdges(token: string): string {
+  return token
+    .replace(/^[^\p{L}\p{M}\p{N}]+/u, "")
+    .replace(/[^\p{L}\p{M}\p{N}]+$/u, "");
+}
+
 function terms(value: string): string[] {
   const tokens = String(value ?? "")
     .normalize("NFC")
     .toLocaleLowerCase()
     .match(/[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N}_+./#-]*/gu) ?? [];
   return [...new Set(tokens
-    .filter((token) => !STOP_WORDS.has(token))
+    .map(trimTokenEdges)
+    .filter((token) => token.length > 0 && !STOP_WORDS.has(token))
     .map(normalizeTerm)
     .filter((token) => token.length > 1 && !STOP_WORDS.has(token)))];
 }
@@ -137,8 +150,20 @@ function checklistBlock(syllabus: string, contractID: string): string | null {
 }
 
 export function parseIntentChecklist(syllabus: string, contractID: string): IntentChecklist | null {
+  return parseChecklist(syllabus, contractID).checklist;
+}
+
+/**
+ * Parse and keep the row-level reasons. A rejected checklist used to return
+ * only null, so the caller reported every request term as "missing" and the
+ * agent spent attempts adding words instead of fixing the real row error.
+ */
+function parseChecklist(
+  syllabus: string,
+  contractID: string,
+): { checklist: IntentChecklist | null; errors: string[] } {
   const block = checklistBlock(syllabus, contractID);
-  if (!block) return null;
+  if (!block) return { checklist: null, errors: ["missing `### Intent Checklist <id>` block"] };
   const requirements: IntentRequirement[] = [];
   const errors: string[] = [];
   let request = "";
@@ -189,7 +214,9 @@ export function parseIntentChecklist(syllabus: string, contractID: string): Inte
   if (new Set(ids).size !== ids.length) errors.push("requirement ids must be unique");
   const expected = requirements.map((item) => item.expected);
   if (new Set(expected).size !== expected.length) errors.push("each requirement needs a distinct expected marker");
-  return errors.length === 0 ? { contractID, request, requirements, digest: sha256(block), block } : null;
+  return errors.length === 0
+    ? { checklist: { contractID, request, requirements, digest: sha256(block), block }, errors }
+    : { checklist: null, errors };
 }
 
 /**
@@ -197,17 +224,19 @@ export function parseIntentChecklist(syllabus: string, contractID: string): Inte
  * This is a deterministic token-coverage rule, not semantic interpretation.
  */
 export function verifyIntentChecklist(request: string, syllabus: string, contractID: string): IntentChecklistResult {
-  const parsed = parseIntentChecklist(syllabus, contractID);
+  const { checklist: parsed, errors: parseErrors } = parseChecklist(syllabus, contractID);
   const errors: string[] = [];
-  if (!parsed) errors.push(`the syllabus has no valid Intent Checklist for ${contractID}`);
-  if (parsed && canonical(parsed.request) !== canonical(request)) {
+  if (!parsed) {
+    errors.push(`the syllabus has no valid Intent Checklist for ${contractID}`, ...parseErrors);
+    return { ok: false, digest: null, requirements: [], missingTerms: [], errors };
+  }
+  if (canonical(parsed.request) !== canonical(request)) {
     errors.push("the checklist request line does not exactly match the original request recorded for this contract");
   }
-  const checklistText = parsed?.requirements.map((item) => item.requirement).join("\n") ?? "";
-  const checklistTerms = new Set(terms(checklistText));
+  const checklistTerms = new Set(terms(parsed.requirements.map((item) => item.requirement).join("\n")));
   const missingTerms = terms(request).filter((term) => !checklistTerms.has(term));
   if (missingTerms.length) errors.push(`syllabus checklist omits request terms: ${missingTerms.slice(0, 24).join(", ")}`);
-  return { ok: errors.length === 0, digest: parsed?.digest ?? null, requirements: parsed?.requirements ?? [], missingTerms, errors };
+  return { ok: errors.length === 0, digest: parsed.digest, requirements: parsed.requirements, missingTerms, errors };
 }
 
 export function intentChecklistUnchanged(syllabus: string, contractID: string, expectedDigest: string): boolean {

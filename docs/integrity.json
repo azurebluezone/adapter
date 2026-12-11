@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-11T18:57:11.686Z",
+  "generated_at": "2026-12-11T20:05:16.371Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "c8517004ae59892b87b4ca87ce2d1f962b961de53941e4f3c2e097bf40473da1",
+  "root_sha256": "b7f372c8071c5b9413973db9b73173cfe0676a2c9eb3cf5107d52915b9d0a861",
   "file_count": 222,
-  "total_bytes": 2098864,
+  "total_bytes": 2101745,
   "git": {
-    "commit": "24042eb",
+    "commit": "caa29b1",
     "branch": "main",
     "dirty": true
   },
@@ -388,8 +388,8 @@
     },
     {
       "path": "scripts/live-e2e-verify.mjs",
-      "bytes": 4661,
-      "sha256": "4f0d3d47e3b14689644fc663a6c1a4ccb30676647418851f694436e2cc7ca44c"
+      "bytes": 4816,
+      "sha256": "448ea91499967ed43e41151d8341d971c7e4182dd0bf7a06a74c1c1f9961c456"
     },
     {
       "path": "scripts/lsp-diagnostics.mjs",
@@ -643,8 +643,8 @@
     },
     {
       "path": "src/zombie/intentChecklist.ts",
-      "bytes": 10972,
-      "sha256": "02bb5c1d757b1b26c8ec49c81ad40c1e819d1fc1ea4fbb5f06acdc1a53de25d7"
+      "bytes": 12095,
+      "sha256": "aa8d891bff6c4b0837749572da27348dca1644ec0117399b023f2f8d33e0b744"
     },
     {
       "path": "src/zombie/intentChecklistRuntime.ts",
@@ -943,8 +943,8 @@
     },
     {
       "path": "test/intentChecklist.test.ts",
-      "bytes": 2398,
-      "sha256": "f5e4879f7b42be1fef95775e0d352e25b7cbacd9908a32943ac8a6823f85c800"
+      "bytes": 4001,
+      "sha256": "4996a17c6123e6ef488c9cfa0751ec2b3a1596927811263b3b8d2f4a9ab44189"
     },
     {
       "path": "test/intentChecklistRuntime.test.ts",
