@@ -78,7 +78,13 @@ function assertInstall(root, label, options = {}) {
   const agentCount = Object.keys(config.agents ?? {}).length;
   if (agentCount !== 11) return fail(`${label}: agents`, `expected 11, found ${agentCount}`);
   const mcpServers = config.mcp?.servers ?? {};
-  const expectedMcp = ["cdp", "image-brand", "public-api"];
+  const expectedMcp = fs
+    .readdirSync(path.join(ROOT, "mcp"), { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() && fs.existsSync(path.join(ROOT, "mcp", entry.name, "server.mjs")),
+    )
+    .map((entry) => entry.name);
   const missingMcp = expectedMcp.filter((name) => mcpServers[name]?.type !== "local");
   if (missingMcp.length) return fail(`${label}: MCP`, `missing local servers: ${missingMcp.join(", ")}`);
   const zombie = readJson(path.join(root, "zombiecoder", "config.json"));

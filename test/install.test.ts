@@ -10,6 +10,16 @@ import { fileURLToPath } from "node:url";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const INSTALLER = path.join(ROOT, "bin", "install.mjs");
 const BASELINE = "opencode/big-pickle";
+// Derive the bundled MCP surface from mcp/ so adding a server does not silently
+// leave this assertion behind.
+const BUNDLED_MCP = fs
+  .readdirSync(path.join(ROOT, "mcp"), { withFileTypes: true })
+  .filter(
+    (entry) =>
+      entry.isDirectory() && fs.existsSync(path.join(ROOT, "mcp", entry.name, "server.mjs")),
+  )
+  .map((entry) => entry.name)
+  .sort();
 
 function withServer(
   handler: http.RequestListener,
@@ -159,10 +169,10 @@ test("installer never writes provider/undefined when /models is empty", async ()
         assert.equal(provider.settings.apiKey, undefined);
         assert.deepEqual(provider.models, {});
         // Bundled MCP servers are a default surface for clean installs.
-        for (const name of ["image-brand", "public-api", "cdp"]) {
+        for (const name of BUNDLED_MCP) {
           assert.equal(config.mcp?.servers?.[name]?.type, "local", `mcp.${name} missing by default`);
         }
-        assert.match(result.stdout, /copy MCP servers.*3 server\(s\)/);
+        assert.match(result.stdout, new RegExp(`copy MCP servers.*${BUNDLED_MCP.length} server\\(s\\)`));
         assert.equal(zombiecoder.installMode, "project");
         assert.equal(zombiecoder.customProviderUrl, base);
         // Native global skill: SKILL.md, not only the legacy flat file.
@@ -490,7 +500,7 @@ test("installer writes through a symlinked opencode.json instead of forking the 
     assert.equal(fs.lstatSync(link).isSymbolicLink(), true, "the installer must not replace the symlink");
     assert.equal(fs.realpathSync(link), fs.realpathSync(target));
     const config = JSON.parse(fs.readFileSync(target, "utf8"));
-    assert.deepEqual(Object.keys(config.mcp.servers).sort(), ["cdp", "image-brand", "public-api"]);
+    assert.deepEqual(Object.keys(config.mcp.servers).sort(), BUNDLED_MCP);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }
@@ -949,7 +959,7 @@ test("installer registers bundled MCP servers by default and --no-local-mcp opts
       try {
         assert.equal(on.status, 0, String(on.stderr || on.stdout || ""));
         const config = JSON.parse(fs.readFileSync(path.join(on.root, "opencode.json"), "utf8"));
-        for (const name of ["image-brand", "public-api", "cdp"]) {
+        for (const name of BUNDLED_MCP) {
           const entry = config.mcp?.servers?.[name];
           assert.ok(entry, `mcp.${name} missing by default`);
           assert.equal(entry.type, "local");
@@ -959,7 +969,7 @@ test("installer registers bundled MCP servers by default and --no-local-mcp opts
           );
           assert.match(entry.command[1], new RegExp(`[\\\\/]mcp[\\\\/]${name}[\\\\/]server\\.mjs$`));
         }
-        assert.match(on.stdout, /copy MCP servers.*3 server\(s\)/);
+        assert.match(on.stdout, new RegExp(`copy MCP servers.*${BUNDLED_MCP.length} server\\(s\\)`));
       } finally {
         fs.rmSync(on.root, { recursive: true, force: true });
       }

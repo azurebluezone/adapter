@@ -30,7 +30,7 @@ runtime state তৈরি করে; প্রজেক্টের ভিত�
   থাকলে কোনো pin লেখা হয় না এবং session model-ই থাকে।
 - প্রতিটি প্রজেক্টের জন্য `.zombiecoder/SSOT.md`, `syllabus.md`, memory ও
   audit state তৈরি হয়।
-- তিনটি bundled MCP (`cdp`, `image-brand`, `public-api`) default-এ register হয়;
+- চারটি bundled MCP (`cdp`, `code-intel`, `image-brand`, `public-api`) default-এ register হয়;
   `--no-local-mcp` দিয়ে বন্ধ করা যায়। External `--mcp-url` আলাদা server হিসেবে যোগ হয়।
 - Origin handshake (URL-only): trusted origin থেকে শুধু base URL sync করা যায়;
   API key, cookie বা browser session transfer হয় না।
@@ -413,7 +413,7 @@ npm run update:dry
 - আগের `opencode.json` ও plugin runtime config backup নেয়, তারপর শুধু
   plugin-owned agent/MCP/provider entry replace করে। নিজের agent, MCP,
   permission ও project `.zombiecoder` state রাখে।
-- তিনটি bundled MCP (`cdp`, `image-brand`, `public-api`) এবং `mcpAllow`
+- চারটি bundled MCP (`cdp`, `code-intel`, `image-brand`, `public-api`) এবং `mcpAllow`
   নিজে থেকে লেখে; শেষে নাম ও command file যাচাই করে।
 - OpenCode CLI না থাকলে download করার চেষ্টা করে; না পারলে config-only install
   করে এবং CLI missing সৎভাবে রিপোর্ট করে।
@@ -1138,8 +1138,8 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 
 **সংক্ষেপে:** `patch` কোনো MCP tool নয়। এটি OpenCode V2-এর built-in tool
 (`opencode.tool.patch`; UI/persistence-এ `apply_patch`), আর ইনপুট একটাই—
-`patchText`। `mcp/image-brand` (6 tools), `mcp/public-api` (8 tools) ও `mcp/cdp`
-(12 tools)-এ কোনো `patch` নেই; তিনটাই আলাদা কাজের server।
+`patchText`। `mcp/image-brand` (6 tools), `mcp/public-api` (8 tools), `mcp/cdp`
+(12 tools) ও `mcp/code-intel` (5 tools)-এ কোনো `patch` নেই; সবগুলোই আলাদা কাজের server।
 
 **কোন model-এ দেখা যাবে:** OpenCode 2.2.5-এ tool list model-এর উপর নির্ভর করে।
 `model.id`-তে `gpt-` থাকলে (কিন্তু `oss` বা `gpt-4` নয়) `patch` থাকে এবং
@@ -1193,9 +1193,9 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 → apply → `git diff` → targeted check → full check**। `patch` tool execute না
 হলে `৬.৫ Native tool calls` দেখুন।
 
-### MCP — তিনটি local server (opt-in)
+### MCP — চারটি local server (opt-in)
 
-`mcp/` ফোল্ডারে তিনটি আলাদা local stdio MCP server আছে; কোনো LLM বা API key নেই।
+`mcp/` ফোল্ডারে চারটি আলাদা local stdio MCP server আছে; কোনো LLM বা API key নেই।
 কোনো server আর shipped default নয়। চাইলে `--with-local-mcp` দিয়ে install করুন;
 তখন এগুলো install root-এ কপি হয় এবং `opencode.json`-এর `mcp.servers`-এ absolute
 path সহ বসে (`node bin/install.mjs --yes --with-local-mcp`)। আগের install থেকে
@@ -1204,6 +1204,7 @@ path সহ বসে (`node bin/install.mjs --yes --with-local-mcp`)। আগ�
 | Server | Tools | কাজ |
 |---|---|---|
 | `image-brand` | 6 | PD/CC0 ছবি search (`image_search`), provenance সহ download (`image_fetch`), বাংলা title+logo branding (`image_brand`), exact-size clean crop (`image_fit`), batch (`image_batch`), site decoration (`web_decorate`: logo, hero, OG, card, HTML/CSS, sha256 manifest) |
+| `code-intel` | 5 | Read-only code graph: `index`, `where` (definition + callers), `impact` (reverse-edge blast radius), `stale`, `status`; TypeScript/JavaScript AST, `file:line` evidence, sha256 graph hash |
 | `public-api` | 8 | Wikipedia search/page/onthisday/featured, weather, currency, country, QR PNG |
 | `cdp` | 12 | আসল Chromium-এর CDP backend: `status`, `launch`, `targets`, `navigate`, `dom`, `markers` (headings/landmarks/data-*/aria-*/missing-alt/unnamed controls/duplicate ids), `audit` (markers + console + exceptions + network errors এক pass-এ), `screenshot` (exact viewport PNG/JPEG + real pixel size), `console`, `network`, `act` (click/focus/fill), `eval` |
 
@@ -1214,13 +1215,14 @@ wrapper-কে browser ধরা হয় না (real ELF/Mach-O/PE binary ল
 থাকলে tool honest ভাবে `CDP_UNAVAILABLE` + `editor_fallback: "browser"` ফেরত দেয়;
 তখন OpenCode editor-এর নিজস্ব `browser` tools (Chromium-backed) ব্যবহার করতে হয়।
 
-`--with-local-mcp` দিলে `opencode mcp list` → `✓ image-brand connected`, `✓ public-api connected`, `✓ cdp connected`।
+`--with-local-mcp` দিলে `opencode mcp list` → `✓ image-brand connected`, `✓ public-api connected`, `✓ cdp connected`, `✓ code-intel connected`।
 Install-এর পরে কনফিগ যাচাই: `node scripts/audit-install.mjs`।
 কোনো MCP server-এ `patch` tool নেই; multi-file edit OpenCode-এর native
 `patch` (উপরে দেখুন), আর `patch_preview` শুধু single-file।
 বিস্তারিত: [`mcp/image-brand/README.md`](mcp/image-brand/README.md),
 [`mcp/public-api/README.md`](mcp/public-api/README.md),
-[`mcp/cdp/README.md`](mcp/cdp/README.md)।
+[`mcp/cdp/README.md`](mcp/cdp/README.md),
+[`mcp/code-intel/README.md`](mcp/code-intel/README.md)।
 
 ---
 
@@ -1665,8 +1667,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  e45ee53be259dd37f0fe6f7128f2aa24b3d2db32f393984e248a7705a6df9d74  ║
-║  files 224 · bytes 2117357 · base a1b4f48 · dirty                        ║
+║  root  7f63f7c499bfd4ac753be34c44c58326fc64b8dc14f5a707a455a2f32b8cf8d7  ║
+║  files 229 · bytes 2180306 · base 99e893a · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1674,7 +1676,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-12T22:28:09.268Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-12T22:39:56.068Z
 
 </div>
 <!-- INTEGRITY:END -->

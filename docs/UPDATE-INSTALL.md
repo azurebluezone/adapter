@@ -99,9 +99,9 @@ report.
 The final check requires:
 
 - at least 11 agent entries;
-- all three bundled MCP servers present as local commands, with their command
+- all four bundled MCP servers present as local commands, with their command
   files present on disk;
-- `mcpAllow` in `zombiecoder/config.json` contains all three;
+- `mcpAllow` in `zombiecoder/config.json` contains all four;
 - both `goal_contract` permissions are `ask`;
 - the generated plugin entrypoint exists;
 - the installer audit passes when LSP was installed.

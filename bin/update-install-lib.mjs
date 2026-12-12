@@ -5,7 +5,7 @@ import path from "node:path";
 
 export const DEFAULT_REPO = "https://github.com/azurebluezone/adapter.git";
 export const DEFAULT_BRANCH = "main";
-export const BUNDLED_MCP = ["cdp", "image-brand", "public-api"];
+export const BUNDLED_MCP = ["cdp", "code-intel", "image-brand", "public-api"];
 export const PERSONA_MARKER = "## ZombieCoder Shared Rules";
 // Roster IDs are plugin-owned even when an old install omitted the marker.
 // Keep this list in sync with src/roster.ts; user-defined IDs are preserved.

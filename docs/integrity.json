@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-12T22:28:09.268Z",
+  "generated_at": "2026-12-12T22:39:56.068Z",
   "scope": [
     "src",
     "bin",
@@ -12,19 +12,19 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "e45ee53be259dd37f0fe6f7128f2aa24b3d2db32f393984e248a7705a6df9d74",
-  "file_count": 224,
-  "total_bytes": 2117357,
+  "root_sha256": "7f63f7c499bfd4ac753be34c44c58326fc64b8dc14f5a707a455a2f32b8cf8d7",
+  "file_count": 229,
+  "total_bytes": 2180306,
   "git": {
-    "commit": "a1b4f48",
+    "commit": "99e893a",
     "branch": "main",
     "dirty": true
   },
   "files": [
     {
       "path": "bin/install.mjs",
-      "bytes": 97226,
-      "sha256": "275b9bec904c9356be2e48b235364dedfc5eeacf3fd8e43d5d07ba86d14f3e31"
+      "bytes": 97417,
+      "sha256": "74654f93625489c5e87483f9272b867999e43b1703bfa2d5d874d8e9192b4ef8"
     },
     {
       "path": "bin/quick-install.mjs",
@@ -38,8 +38,8 @@
     },
     {
       "path": "bin/update-install-lib.mjs",
-      "bytes": 11595,
-      "sha256": "bc906a5f59475d32ebe50c9d39c112ae630f053ccc0e5c47b9082d1b2fdefb8c"
+      "bytes": 11609,
+      "sha256": "4c4552f41944d8af3ffba93405e51256170386f34a9f45ac5cb63430a61b4a05"
     },
     {
       "path": "bin/update-install.mjs",
@@ -202,6 +202,31 @@
       "sha256": "939966e51585d6ed91f3ef0b97e97e93d530a20c1a1ae9027d38efc775078a26"
     },
     {
+      "path": "mcp/code-intel/indexer.mjs",
+      "bytes": 43591,
+      "sha256": "f7225c15241d2789b288d4a86295692a0533367369c13b4c5733ed074e578020"
+    },
+    {
+      "path": "mcp/code-intel/README.md",
+      "bytes": 4772,
+      "sha256": "e01e9b99d61fba4a6403167182a141bf24251b7ff57bee15c543ebcddbd32036"
+    },
+    {
+      "path": "mcp/code-intel/selfcheck.mjs",
+      "bytes": 4867,
+      "sha256": "81a5955c9ba25456534b6f5aee0ea4b765cac13c1189ec606c50735788b2267b"
+    },
+    {
+      "path": "mcp/code-intel/server.mjs",
+      "bytes": 3014,
+      "sha256": "ceb034f1a632287255dac6bfe0be94a0e6b76a9821bebe20211e15a985e8b8f1"
+    },
+    {
+      "path": "mcp/code-intel/test/code-intel.test.mjs",
+      "bytes": 5721,
+      "sha256": "5f48dd64b59a1060fad9b50331d34b9205ed470b6453f15e2c2b29c53ecc762e"
+    },
+    {
       "path": "mcp/image-brand/e2e-live.mjs",
       "bytes": 2781,
       "sha256": "8ae7c8c7ce022cbb80f049d56aeec5719dfc69cc90ee87c3aed8006454ebc04f"
@@ -273,8 +298,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3450,
-      "sha256": "8760736699da4ae0ddc4bd913b24ec9dcfd685d7fabc9bfdecc9138cd4ed6cfe"
+      "bytes": 3675,
+      "sha256": "6289ce6e3c80648e737857e16acef6fd44c5f866a066aff2ad94a781cabeec04"
     },
     {
       "path": "scripts/agent-model-sync-probe.mjs",
@@ -358,8 +383,8 @@
     },
     {
       "path": "scripts/e2e-install.mjs",
-      "bytes": 15665,
-      "sha256": "b715b076fe2c093dac80127813976d0b889560875fe6d4cc4734357181bee619"
+      "bytes": 15861,
+      "sha256": "d766f9310e85dcadacb7a99feef2a0d799d8f318c3559e6547f2215b658d8aac"
     },
     {
       "path": "scripts/e2e-modules.mjs",
@@ -938,8 +963,8 @@
     },
     {
       "path": "test/install.test.ts",
-      "bytes": 44267,
-      "sha256": "a75690844debf0372b066b586cab206d30c236fd8273a2462fa2faf7ec85a28a"
+      "bytes": 44625,
+      "sha256": "16c4bed742b5b642c9039d76c35622831d1e6dd0cff4f357f745c9fbe48dfbdb"
     },
     {
       "path": "test/installSpace.test.ts",

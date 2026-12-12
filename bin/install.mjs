@@ -2091,6 +2091,9 @@ if (DO_PROVIDER_CONFIG && DO_MCP_CHECK && WITH_LOCAL_MCP) {
         if (server.name === "cdp" && !names.includes("markers")) {
           throw new Error("cdp: cdp_markers missing from tools/list");
         }
+        if (server.name === "code-intel" && !(names.includes("where") && names.includes("impact"))) {
+          throw new Error("code-intel: where/impact missing from tools/list");
+        }
         parts.push(`${server.name}=${names.length}`);
       } catch (error) {
         failures.push(`${server.name}: ${String(error?.message ?? error)}`);
