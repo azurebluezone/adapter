@@ -3,7 +3,7 @@
  * Real Phase 2 selfcheck on this repository.
  *
  * Proves:
- * - the seven tools are listed over the stdio JSON-RPC surface;
+ * - the eight tools are listed over the stdio JSON-RPC surface;
  * - a forced index and an incremental index produce the same graph hash;
  * - where resolveAllowedPath returns src/zombie/context.ts:694 and its callers;
  * - impact lists the same callers;
@@ -51,7 +51,16 @@ try {
     assert.equal(init.serverInfo.name, "code-intel");
     const listed = await client.request("tools/list", {});
     tools = listed.tools.map((tool) => tool.name).sort();
-    assert.deepEqual(tools, ["flow", "impact", "index", "map", "stale", "status", "where"]);
+    assert.deepEqual(tools, [
+      "callgraph",
+      "flow",
+      "impact",
+      "index",
+      "map",
+      "stale",
+      "status",
+      "where",
+    ]);
   });
 
   let firstHash = "";
@@ -112,6 +121,25 @@ try {
     }
   });
 
+  await step("callgraph renders a deterministic focused graph", async () => {
+    const first = await client.callTool("callgraph", {
+      root: REPO_ROOT,
+      symbol: "resolveAllowedPath",
+      depth: 2,
+    });
+    assert.equal(first.ok, true);
+    assert.equal(first.found, true);
+    assert.match(first.diagram, /^flowchart LR\n/);
+    assert.ok(first.nodes >= 2, `expected at least 2 callgraph nodes, got ${first.nodes}`);
+    assert.ok(first.diagram.includes("resolveAllowedPath"), "callgraph misses the symbol");
+    const second = await client.callTool("callgraph", {
+      root: REPO_ROOT,
+      symbol: "resolveAllowedPath",
+      depth: 2,
+    });
+    assert.equal(second.diagram, first.diagram, "callgraph output is not deterministic");
+  });
+
   await step("map renders a deterministic Mermaid file graph", async () => {
     const first = await client.callTool("map", { root: REPO_ROOT, max_nodes: 200 });
     assert.equal(first.ok, true);
@@ -139,6 +167,13 @@ try {
     assert.ok(first.diagram.includes('-->|route|'), "flow is missing route edges");
     const second = await client.callTool("flow", { root: REPO_ROOT });
     assert.equal(second.diagram, first.diagram, "flow output is not deterministic");
+    const filtered = await client.callTool("flow", {
+      root: REPO_ROOT,
+      route: "GET /secret",
+    });
+    assert.equal(filtered.routes, 1, "flow route filter did not narrow the graph");
+    assert.ok(filtered.diagram.includes('"auth"'), "filtered flow misses middleware");
+    assert.equal(filtered.format, "mermaid");
   });
 
   await step("stale is clean after index", async () => {
@@ -163,10 +198,10 @@ try {
 }
 
 if (failures > 0) {
-  console.log(`tools=7 phase2=FAIL failures=${failures}`);
+  console.log(`tools=8 phase2=FAIL failures=${failures}`);
   process.exit(1);
 }
-console.log("tools=7 phase2=ok");
+console.log("tools=8 phase2=ok");
 console.log(`root=${REPO_ROOT}`);
 console.log("CODE_INTEL_PHASE1_OK");
 console.log("CODE_INTEL_PHASE2_OK");

@@ -49,7 +49,11 @@
     "mcp:live": "node mcp/image-brand/e2e-live.mjs && node mcp/public-api/selfcheck.mjs && node mcp/cdp/selfcheck.mjs && node mcp/cdp/e2e-live.mjs",
     "check:repo": "node --experimental-strip-types scripts/agents-check.mjs && node --experimental-strip-types scripts/modes-check.mjs && node --experimental-strip-types scripts/check-claim-gate.mjs && node --experimental-strip-types scripts/check-journey-ui.mjs && node --experimental-strip-types scripts/check-ui-surface.mjs",
     "check:live": "node --experimental-strip-types scripts/check-install-surface.mjs && node --experimental-strip-types scripts/verify-wiring.mjs",
-    "check": "npm run typecheck && npm run docs:check && npm run check:repo && npm test && npm run identity:check && npm run integrity:check"
+    "check": "npm run typecheck && npm run docs:check && npm run check:repo && npm test && npm run identity:check && npm run integrity:check",
+    "mcp:code-intel:phase2": "node mcp/code-intel/phase2-check.mjs",
+    "mcp:code-intel:phase3": "node mcp/code-intel/phase3-check.mjs",
+    "mcp:code-intel:phase4": "node mcp/code-intel/phase4-check.mjs",
+    "mcp:code-intel:real": "node mcp/code-intel/real-project-check.mjs"
   },
   "engines": {
     "node": ">=22.6.0"

@@ -7,21 +7,21 @@
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  0da427f0f0d15febccfb52f728f62b2f72aeab6cdcc2cb2bc1f9820917cda021  ║
-║  files 238 · bytes 2232978 · base 86f5947 · dirty                        ║
+║  root  337cdb16c7ce67df88611b345522048e875c84e736f1693ca7f2fbf9dc2db1d2  ║
+║  files 249 · bytes 2317245 · base d0f99b4 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2026-12-12T23:06:10.410Z` |
-| Base commit | `86f5947` |
+| Generated (UTC) | `2026-12-12T23:47:29.333Z` |
+| Base commit | `d0f99b4` |
 | Branch | `main` |
 | Code tree | `dirty` |
-| Files | 238 |
-| Bytes | 2232978 |
-| Root SHA-256 | `0da427f0f0d15febccfb52f728f62b2f72aeab6cdcc2cb2bc1f9820917cda021` |
+| Files | 249 |
+| Bytes | 2317245 |
+| Root SHA-256 | `337cdb16c7ce67df88611b345522048e875c84e736f1693ca7f2fbf9dc2db1d2` |
 
 ## Scope
 
@@ -47,7 +47,7 @@ npm run integrity:check
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|
-| `bin/install.mjs` | 97838 | `719e437333cb7ddf6cf02bae09ed8b9a256f8d2b5ca7d389920938967288e918` |
+| `bin/install.mjs` | 98000 | `a672cc83110822e8e253c3c002d91f388e61755d4cb4ed6c6b2d0adf99bfa02d` |
 | `bin/quick-install.mjs` | 5641 | `c6847f6d2dae8c70dfb2f03d665784e2f382884585a1f6e140b232dc8432bfcc` |
 | `bin/update-install-lib.d.mts` | 1065 | `009ed29ac700751f64ccfefb3c33e3a5eee2fd3c7a2a101c4d8b63d0f43ba4d4` |
 | `bin/update-install-lib.mjs` | 11609 | `4c4552f41944d8af3ffba93405e51256170386f34a9f45ac5cb63430a61b4a05` |
@@ -83,20 +83,31 @@ npm run integrity:check
 | `mcp/cdp/selfcheck.mjs` | 2568 | `1379edf5498878c5d38aa39ab2d49593a3f1a8a265c3bb35e68826e9ab208c21` |
 | `mcp/cdp/server.mjs` | 44133 | `1cd7d6b76b37432b349ec08f5c7b9ad409292c36a8b459b9c008f3201168b6e6` |
 | `mcp/cdp/test/cdp.test.mjs` | 5175 | `939966e51585d6ed91f3ef0b97e97e93d530a20c1a1ae9027d38efc775078a26` |
-| `mcp/code-intel/indexer.mjs` | 60941 | `86b867f1f5accd20358428a28449a351943777f636f05ababe34432442fac006` |
-| `mcp/code-intel/phase2-check.mjs` | 7144 | `19240d38568c1f868af8485f9293764983c15e7ecfc72dd4994fa7665cdbeff1` |
-| `mcp/code-intel/php.mjs` | 17204 | `5a8676a92fc4237b1c91b28959ae6feeb817b72cbd5a329f2efe24cb1ca522a0` |
-| `mcp/code-intel/README.md` | 6950 | `447c9aa6a73edf8f15f81bcba0da5a9ef8f22c1cb4751dd4585d94b9f78fe22a` |
-| `mcp/code-intel/selfcheck.mjs` | 6610 | `9290265224caa0b16add661de4bd49dd079f7d22f39f14e3095afc44bef01b8e` |
+| `mcp/code-intel/blade.mjs` | 2798 | `12ac79e71198c4dc3b714f5d66418397b228bde4bb789c2e44ff8374721056c7` |
+| `mcp/code-intel/cli.mjs` | 5574 | `dc004452d24a97c86c1682ad513ba124cf572cb08a3647fce11399279939f1a4` |
+| `mcp/code-intel/indexer.mjs` | 92505 | `a56addf787c320321c9d8c96babd2dae03855a8a044612be85c87b86cc4c8255` |
+| `mcp/code-intel/phase2-check.mjs` | 7624 | `cfd8d77321645514d9b53aac358ee271037e3bb8dabc92dbf6c3bf4dc012aa32` |
+| `mcp/code-intel/phase3-check.mjs` | 8293 | `843839e0abca393916be63b4dc500182d5c4e46fdf58f0ec8c2c8ec7b4c9292b` |
+| `mcp/code-intel/phase4-check.mjs` | 7331 | `5569b5b53c629f3c993f0b0902ec73b5874346d774b274ecc25349108dfe6eba` |
+| `mcp/code-intel/php.mjs` | 21581 | `0e99934d1fe6b3421f58d5865d192ff9d4534d222108bd1e3589efb93e18cbd6` |
+| `mcp/code-intel/README.md` | 8869 | `e1babd20072e3dc1d7c84881cbf79731da70f664aae92979a4dc70359f5c2122` |
+| `mcp/code-intel/real-project-check.mjs` | 6512 | `c80ff070999c8dd18081a200f102d1e654c2d883449a1d9645c2614bbcdef9fe` |
+| `mcp/code-intel/report.mjs` | 7555 | `817e5e0bda75121b718ddd681090a686eaea55aa4eda54999857b694b33f6d68` |
+| `mcp/code-intel/selfcheck.mjs` | 7766 | `3edd4c2ae9c057d4f95fc81a60f087b95a8f1b544e5a78aecfc399a129eafd6c` |
 | `mcp/code-intel/server.mjs` | 3014 | `ceb034f1a632287255dac6bfe0be94a0e6b76a9821bebe20211e15a985e8b8f1` |
-| `mcp/code-intel/test/code-intel.test.mjs` | 10210 | `c025e9e4c8b4a0804ba8ca70f60ce1c97e16bde1c607a2df14259dea0c82df47` |
+| `mcp/code-intel/test/code-intel.test.mjs` | 15171 | `f71c129dc479accf96617ad9c1ceaf0dd52bfc96c758ef1661e4e56231818d57` |
 | `mcp/code-intel/test/fixtures/laravel-app/app/Http/Controllers/Controller.php` | 70 | `e8ae1d379d50027fd478b2f00f4b0f211fcc2290606bb941f17251a651276e1b` |
 | `mcp/code-intel/test/fixtures/laravel-app/app/Http/Controllers/PostController.php` | 271 | `38b63bdb7a2979f66747e2c304a6bfce294b2f0b684727c3a25a9f3e7daad56b` |
-| `mcp/code-intel/test/fixtures/laravel-app/app/Http/Controllers/UserController.php` | 528 | `e89a1d655f446feb19ad4b36a06c1a2ffbc4dd9fd074bf2ff58dbd176b08561b` |
-| `mcp/code-intel/test/fixtures/laravel-app/app/Models/Post.php` | 229 | `52cbb729ddd9bb4e0ae54cba63456662501620b912071715273b27a3162f32af` |
+| `mcp/code-intel/test/fixtures/laravel-app/app/Http/Controllers/UserController.php` | 645 | `046adeaded48219352272b2e6300bee9b7a5af980b77df3fa55e8ce46326fd6d` |
+| `mcp/code-intel/test/fixtures/laravel-app/app/Models/Post.php` | 267 | `1384a23c1bacd614ee36d56d76037ef7540ed7c09e007eb9ceac34583ec6a072` |
 | `mcp/code-intel/test/fixtures/laravel-app/app/Models/User.php` | 227 | `d44864070352e10e2be3d433cef561d330522334aee181a5802a5bc55d12f649` |
 | `mcp/code-intel/test/fixtures/laravel-app/composer.json` | 221 | `9225368f01bcaea8d1499b4f80a0f4712b505dfcb8427dca3cb845ab92d2efcc` |
-| `mcp/code-intel/test/fixtures/laravel-app/routes/web.php` | 597 | `f66125d2483ac0e3b0c2e4231798e79b10388ed3383a8f0561d6a9886df01809` |
+| `mcp/code-intel/test/fixtures/laravel-app/config/app.php` | 161 | `f46c08ff19a94864bcd3e0a9651e20901f87b0e57ecb914ed8ab0c6e14e6bb34` |
+| `mcp/code-intel/test/fixtures/laravel-app/resources/js/users.js` | 432 | `e7ddfc731e0ee14396485090314400b4a6b2d43437977b323825002fa6bcdee0` |
+| `mcp/code-intel/test/fixtures/laravel-app/resources/views/layouts/app.blade.php` | 133 | `4f0aac811d7539a9d3b8793d75de2bd9865832df5652e9faff8689f5b7884d77` |
+| `mcp/code-intel/test/fixtures/laravel-app/resources/views/users/index.blade.php` | 214 | `97f8d9df3abcb93e9aafcf4a07cedfbf4c49e2bed0cad152eedd05cfef798276` |
+| `mcp/code-intel/test/fixtures/laravel-app/resources/views/users/row.blade.php` | 93 | `c7fd750688b8d2375a1a607b4cd8621c661e3ef70d5089bd33dcd745b1def44b` |
+| `mcp/code-intel/test/fixtures/laravel-app/routes/web.php` | 714 | `f07987664c49c52364bf3bd444c760b705fdbb039a1fcffb3589d1c46ebc63aa` |
 | `mcp/image-brand/e2e-live.mjs` | 2781 | `8ae7c8c7ce022cbb80f049d56aeec5719dfc69cc90ee87c3aed8006454ebc04f` |
 | `mcp/image-brand/fixtures.py` | 1731 | `bee4ffeed922dafa6a11c47dfca4ff1c9e647dbf12038cc8cff3d6d31ff1ea44` |
 | `mcp/image-brand/mcp-client.mjs` | 296 | `131a4fcb5d60dff790af5ba3aaedd9d919cea7ea96140e73c4d616947925fbd6` |
@@ -111,7 +122,7 @@ npm run integrity:check
 | `mcp/public-api/sources.mjs` | 17211 | `bd18b936496f7cc34e390f2d3f8b5ac54a8cf412e7d447e40b42b26868ad55fc` |
 | `mcp/public-api/test/public-api.test.mjs` | 3599 | `eb0ffc399dfab82869c693130792b2da6c911e27126cffc8f4fbd5619c26ebd1` |
 | `mcp/shared/client.mjs` | 2609 | `acc65207ae92b58082f2ff1df8570d076c710b5303a6ea7fe51f6ac1a62c088c` |
-| `package.json` | 3675 | `6289ce6e3c80648e737857e16acef6fd44c5f866a066aff2ad94a781cabeec04` |
+| `package.json` | 3955 | `4a9907c337de758a8c9d4b33d164636d11ed8b18f5975df5b98ad10bc74fafe8` |
 | `scripts/agent-model-sync-probe.mjs` | 8715 | `9c4035817fe57f01543fb348a334a6e161f31a9acecdfed4d8ab366e5c738607` |
 | `scripts/agents-check.mjs` | 7085 | `de171847ffd8c88391fdb42cde71ae8bf17b8cb39e800471dcd2d65521179a39` |
 | `scripts/allow-always-check.mjs` | 3138 | `514642a97a4f3a3a3f67b68789d8b2e1665680d2623e79d14ba640c6d395c257` |

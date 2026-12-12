@@ -2103,6 +2103,9 @@ if (DO_PROVIDER_CONFIG && DO_MCP_CHECK && WITH_LOCAL_MCP) {
         if (server.name === "code-intel" && !names.includes("flow")) {
           throw new Error("code-intel: flow missing from tools/list");
         }
+        if (server.name === "code-intel" && !names.includes("callgraph")) {
+          throw new Error("code-intel: callgraph missing from tools/list");
+        }
         parts.push(`${server.name}=${names.length}`);
       } catch (error) {
         failures.push(`${server.name}: ${String(error?.message ?? error)}`);

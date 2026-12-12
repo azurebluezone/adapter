@@ -6,6 +6,8 @@
  * - namespaces, classes, interfaces, traits and methods;
  * - `use` imports and PSR-4 class-to-file resolution from composer.json;
  * - `Route::get/post/...`, `Route::resource`, `Route::prefix(...)->group(...)`;
+ * - route middleware chains such as `->middleware(['web', 'auth'])`;
+ * - `$table`, `view(...)`, `config(...)`, `env(...)` and `route(...)` usages;
  * - Eloquent relationship calls such as `$this->hasMany(Post::class)`.
  *
  * Precision is syntactic plus convention. It does not evaluate PHP, resolve
@@ -15,7 +17,7 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export const PHP_PARSER_VERSION = "2";
+export const PHP_PARSER_VERSION = "3";
 
 const RELATION_KINDS = new Set([
   "hasMany",
@@ -242,7 +244,20 @@ function routeJoin(prefix, uri) {
   return joined.length === 0 ? "/" : joined;
 }
 
-function parseRouteLevel(code, offsetLine, prefix, routes) {
+/** Extract quoted middleware names from a `->middleware(...)` call. */
+function extractMiddleware(text) {
+  const out = [];
+  const callRe = /->\s*middleware\s*\(\s*(\[[^\]]*\]|(['"])[^'"]*\2)\s*\)/g;
+  let call;
+  while ((call = callRe.exec(text)) !== null) {
+    const stringRe = /(['"])([^'"]+)\1/g;
+    let value;
+    while ((value = stringRe.exec(call[1])) !== null) out.push(value[2]);
+  }
+  return out;
+}
+
+function parseRouteLevel(code, offsetLine, prefix, routes, groupMiddleware = []) {
   const masked = maskPhp(code, { strings: true });
   const groupRe =
     /->\s*group\s*\(\s*(?:function\s*\([^)]*\)(?:\s*use\s*\([^)]*\))?|fn\s*\([^)]*\)\s*=>)\s*\{/g;
@@ -262,12 +277,14 @@ function parseRouteLevel(code, offsetLine, prefix, routes) {
     const chain = code.slice(chainStart, group.index);
     const prefixMatches = [...chain.matchAll(/\bprefix\s*\(\s*(['"])(.*?)\1\s*\)/g)];
     const groupPrefix = prefixMatches.length > 0 ? prefixMatches[prefixMatches.length - 1][2] : "";
+    const groupOwnMiddleware = extractMiddleware(chain);
     const body = code.slice(open + 1, close);
     parseRouteLevel(
       body,
       offsetLine + lineAt(code, open) - 1,
       routeJoin(prefix, groupPrefix),
       routes,
+      [...new Set([...groupMiddleware, ...groupOwnMiddleware])],
     );
     consumed.push([chainStart, close + 1]);
   }
@@ -301,6 +318,7 @@ function parseRouteLevel(code, offsetLine, prefix, routes) {
     const semicolon = skeleton.indexOf(";", route.index);
     const statement = skeleton.slice(route.index, semicolon === -1 ? route.index + 400 : semicolon + 1);
     const nameMatch = /->name\s*\(\s*(['"])(.*?)\1/.exec(statement);
+    const routeMiddleware = [...new Set([...groupMiddleware, ...extractMiddleware(statement)])];
     const resource = verb === "resource" || verb === "apiresource";
     const fullUri = routeJoin(prefix, uri);
     const nodeName = resource ? `RESOURCE ${fullUri}` : `${verb.toUpperCase()} ${fullUri}`;
@@ -313,6 +331,7 @@ function parseRouteLevel(code, offsetLine, prefix, routes) {
       line: offsetLine + lineAt(skeleton, route.index) - 1,
       action,
       resource,
+      middleware: routeMiddleware,
     });
   }
 }
@@ -371,15 +390,30 @@ export function parsePhp(rel, source) {
       const endLine = close === -1 ? line : lineAt(noStrings, close);
       const fqn = namespace ? `${namespace}\\${className}` : className;
       localClasses.add(className);
-      nodes.push({
+      const classNode = {
         type: kind === "class" ? "class" : kind,
         name: className,
         name_path: className,
         line,
         end_line: endLine,
-        extra: { exported: true, kind, namespace: namespace ?? null, fqn },
+        extra: {
+          exported: true,
+          kind,
+          namespace: namespace ?? null,
+          fqn,
+          extends: classMatch[3] ?? null,
+        },
+      };
+      nodes.push(classNode);
+      classStarts.push({
+        className,
+        start,
+        open,
+        close,
+        line,
+        node: classNode,
+        bodyLine: open === -1 ? line : lineAt(noStrings, open),
       });
-      classStarts.push({ className, start, open, close, line, bodyLine: open === -1 ? line : lineAt(noStrings, open) });
     }
 
     for (const current of classStarts) {
@@ -406,6 +440,40 @@ export function parsePhp(rel, source) {
           },
         });
       }
+      const bodyCode = code.slice(current.open + 1, current.close);
+      const tableMatch = /\$table\s*=\s*(['"])([^'"]+)\1/.exec(bodyCode);
+      if (tableMatch) current.node.extra.table = tableMatch[2];
+
+      const constRe =
+        /^[ \t]*(?:(?:public|protected|private|final)\s+)*const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=/gm;
+      let constMatch;
+      while ((constMatch = constRe.exec(body)) !== null) {
+        const constLine = current.bodyLine + lineAt(body, constMatch.index) - 1;
+        nodes.push({
+          type: "constant",
+          name: constMatch[1],
+          name_path: `${current.className}::${constMatch[1]}`,
+          line: constLine,
+          end_line: constLine,
+          extra: { exported: true, kind: "constant", class: current.className, namespace: namespace ?? null },
+        });
+      }
+
+      const propertyRe =
+        /^[ \t]*(?:(?:public|protected|private|static|readonly)\s+)+(?:(?:\??[A-Za-z_\\][A-Za-z0-9_\\]*)\s+)?\$([A-Za-z_][A-Za-z0-9_]*)\s*(?:=|;)/gm;
+      let propertyMatch;
+      while ((propertyMatch = propertyRe.exec(body)) !== null) {
+        const propertyLine = current.bodyLine + lineAt(body, propertyMatch.index) - 1;
+        nodes.push({
+          type: "property",
+          name: propertyMatch[1],
+          name_path: `${current.className}::$${propertyMatch[1]}`,
+          line: propertyLine,
+          end_line: propertyLine,
+          extra: { exported: true, kind: "property", class: current.className, namespace: namespace ?? null },
+        });
+      }
+
       const relationRe =
         /\$this->(hasMany|hasOne|belongsTo|belongsToMany|morphMany|morphOne|morphToMany|morphTo)\s*\(\s*([A-Za-z_\\][A-Za-z0-9_\\]*)::class/g;
       let relationMatch;
@@ -418,6 +486,11 @@ export function parsePhp(rel, source) {
         });
       }
     }
+
+    const ownerFor = (index) =>
+      classStarts.find(
+        (entry) => entry.open !== -1 && index > entry.open && (entry.close === -1 || index < entry.close),
+      )?.className ?? null;
 
     const seenReference = new Set();
     const addReference = (raw, index, call) => {
@@ -432,13 +505,11 @@ export function parsePhp(rel, source) {
       else if (namespace) fqn = `${namespace}\\${name}`;
       else fqn = name;
       const line = lineAt(noStrings, index);
-      const owner = classStarts.find(
-        (entry) => entry.open !== -1 && index > entry.open && (entry.close === -1 || index < entry.close),
-      );
+      const owner = ownerFor(index);
       const key = `${fqn}:${line}:${call ? 1 : 0}`;
       if (seenReference.has(key)) return;
       seenReference.add(key);
-      references.push({ name: shortName(fqn), fqn, line, call, fromClass: owner?.className ?? null });
+      references.push({ name: shortName(fqn), fqn, line, call, fromClass: owner });
     };
 
     let referenceMatch;
@@ -462,6 +533,44 @@ export function parsePhp(rel, source) {
       }
     }
 
+    const views = [];
+    const configs = [];
+    const configKeys = [];
+    const envs = [];
+    const routeRefs = [];
+    const collectCallRefs = (pattern, target, key) => {
+      pattern.lastIndex = 0;
+      let match;
+      const seen = new Set();
+      while ((match = pattern.exec(code)) !== null) {
+        const value = match[2];
+        const line = lineAt(code, match.index);
+        const fromClass = ownerFor(match.index);
+        const id = `${value}:${line}:${fromClass ?? ""}`;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        target.push({ [key]: value, line, fromClass });
+      }
+    };
+    collectCallRefs(/\bview\s*\(\s*(['"])([^'"]+)\1/g, views, "name");
+    collectCallRefs(/\bView::make\s*\(\s*(['"])([^'"]+)\1/g, views, "name");
+    collectCallRefs(/\bconfig\s*\(\s*(['"])([^'"]+)\1/g, configs, "key");
+    collectCallRefs(/\benv\s*\(\s*(['"])([^'"]+)\1/g, envs, "name");
+    collectCallRefs(/\broute\s*\(\s*(['"])([^'"]+)\1/g, routeRefs, "name");
+
+    // Top-level keys of config/<file>.php become config definitions, so
+    // `config('app.name')` has a real definition site next to its usages.
+    if (/(^|\/)config\/[^/]+\.php$/.test(rel)) {
+      const base = path.basename(rel, ".php");
+      const keyRe = /^(?: {4}|\t)(['"])([A-Za-z0-9_.-]+)\1\s*=>/gm;
+      let keyMatch;
+      while ((keyMatch = keyRe.exec(code)) !== null) {
+        const full = `${base}.${keyMatch[2]}`;
+        if (configKeys.some((entry) => entry.key === full)) continue;
+        configKeys.push({ key: full, line: lineAt(code, keyMatch.index) });
+      }
+    }
+
     if (/(^|\/)routes\/[^/]+\.php$/.test(rel)) {
       parseRouteLevel(code, 1, "", routes);
     }
@@ -473,6 +582,11 @@ export function parsePhp(rel, source) {
       references,
       routes,
       relations,
+      views,
+      configs,
+      configKeys,
+      envs,
+      routeRefs,
       namespace,
       localClasses,
       parser: "php",
@@ -486,6 +600,11 @@ export function parsePhp(rel, source) {
       references: [],
       routes: [],
       relations: [],
+      views: [],
+      configs: [],
+      configKeys: [],
+      envs: [],
+      routeRefs: [],
       namespace: null,
       localClasses: new Set(),
       parser: "php",

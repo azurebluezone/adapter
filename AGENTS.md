@@ -107,8 +107,8 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  0da427f0f0d15febccfb52f728f62b2f72aeab6cdcc2cb2bc1f9820917cda021  ║
-║  files 238 · bytes 2232978 · base 86f5947 · dirty                        ║
+║  root  337cdb16c7ce67df88611b345522048e875c84e736f1693ca7f2fbf9dc2db1d2  ║
+║  files 249 · bytes 2317245 · base d0f99b4 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -116,7 +116,7 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-12T23:06:10.410Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-12T23:47:29.333Z
 
 </div>
 <!-- INTEGRITY:END -->

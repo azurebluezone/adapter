@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   CodeIntelError,
+  callGraphProject,
   flowProject,
   impactSymbol,
   indexProject,
@@ -15,6 +16,7 @@ import {
   statusProject,
   whereSymbol,
 } from "../indexer.mjs";
+import { writeReport } from "../report.mjs";
 import { TOOLS, handleRpc } from "../server.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -47,9 +49,13 @@ function cleanup(root) {
   fs.rmSync(root, { recursive: true, force: true });
 }
 
-function laravelFixture() {
+function laravelFixture({ typescript = true } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "code-intel-laravel-"));
   fs.cpSync(LARAVEL_FIXTURE, root, { recursive: true });
+  if (typescript) {
+    fs.mkdirSync(path.join(root, "node_modules"), { recursive: true });
+    fs.symlinkSync(TS_SOURCE, path.join(root, "node_modules", "typescript"), "dir");
+  }
   return root;
 }
 
@@ -118,15 +124,17 @@ test("a changed file is stale and the next index rewrites the hash", () => {
   }
 });
 
-test("a PHP project indexes without TypeScript; JS files report PARSER_MISSING", () => {
-  const phpRoot = laravelFixture();
+test("a PHP project indexes without TypeScript; JS symbols skip but literal HTTP calls stay", () => {
+  const phpRoot = laravelFixture({ typescript: false });
   try {
     const result = indexProject({ root: phpRoot, force: true });
     assert.equal(result.ok, true);
-    assert.equal(result.files.scanned, 6);
-    assert.equal(result.files.errors, 0);
-    assert.match(result.parser_version, /php-2/);
+    assert.equal(result.files.scanned, 11);
+    assert.equal(result.files.errors, 1);
+    assert.match(result.parser_version, /php-3/);
     assert.ok(result.nodes >= 20, `expected PHP nodes, got ${result.nodes}`);
+    assert.equal(whereSymbol(phpRoot, "UserController").found, true);
+    assert.ok(result.error_samples.some((item) => /PARSER_MISSING/.test(item.error)));
   } finally {
     cleanup(phpRoot);
   }
@@ -134,13 +142,15 @@ test("a PHP project indexes without TypeScript; JS files report PARSER_MISSING",
   const jsRoot = fs.mkdtempSync(path.join(os.tmpdir(), "code-intel-no-ts-"));
   try {
     fs.writeFileSync(path.join(jsRoot, "package.json"), JSON.stringify({ name: "no-ts", private: true }));
-    fs.writeFileSync(path.join(jsRoot, "a.js"), "export const a = 1;\n");
+    fs.writeFileSync(path.join(jsRoot, "a.js"), "export const a = 1;\nfetch('/api/items');\n");
     const result = indexProject({ root: jsRoot, force: true });
     assert.equal(result.ok, true);
     assert.equal(result.files.scanned, 1);
     assert.equal(result.files.errors, 1);
     assert.match(result.error_samples[0].error, /PARSER_MISSING/);
     assert.equal(whereSymbol(jsRoot, "a").found, false);
+    const httpCalls = statusProject(jsRoot).by_type.find((row) => row.type === "http_call");
+    assert.equal(httpCalls?.count, 1, "literal fetch was dropped without TypeScript");
   } finally {
     cleanup(jsRoot);
   }
@@ -151,8 +161,9 @@ test("indexes a Laravel fixture: routes, controllers, models, map and flow", () 
   try {
     const index = indexProject({ root, force: true });
     assert.equal(index.ok, true);
-    assert.equal(index.files.scanned, 6);
+    assert.equal(index.files.scanned, 11);
     assert.equal(index.files.errors, 0);
+    assert.match(index.parser_version, /php-3\+blade-1/);
 
     const controller = whereSymbol(root, "UserController");
     assert.equal(controller.found, true);
@@ -188,7 +199,41 @@ test("indexes a Laravel fixture: routes, controllers, models, map and flow", () 
     assert.ok(flow.diagram.includes("Post"));
     assert.ok(flow.diagram.includes('-->|route|'));
     assert.ok(flow.diagram.includes('-->|relates|'));
+    assert.ok(flow.diagram.includes('-->|middleware|'), "flow misses middleware");
+    assert.ok(flow.diagram.includes('-->|view|'), "flow misses views");
+    assert.ok(flow.diagram.includes('-->|includes|'), "flow misses view includes");
+    assert.ok(flow.diagram.includes('-->|table|'), "flow misses tables");
     assert.equal(flowProject(root).diagram, flow.diagram, "flow is not deterministic");
+
+    const kindCount = (kind) =>
+      statusProject(root).edge_kinds.find((row) => row.kind === kind)?.count ?? 0;
+    for (const kind of [
+      "view_renders",
+      "view_includes",
+      "view_route",
+      "route_ref",
+      "config_uses",
+      "env_uses",
+      "uses_table",
+      "middleware",
+      "requests",
+    ]) {
+      assert.ok(kindCount(kind) > 0, `missing ${kind} edges`);
+    }
+    const status = statusProject(root);
+    const typeCount = (type) => status.by_type.find((row) => row.type === type)?.count ?? 0;
+    assert.equal(typeCount("view"), 3);
+    assert.equal(typeCount("table"), 2);
+    assert.equal(typeCount("middleware"), 2);
+    assert.equal(typeCount("http_call"), 3);
+    assert.ok(typeCount("config") >= 3);
+    assert.ok(typeCount("env") >= 3);
+    const configRef = whereSymbol(root, "app.name");
+    assert.equal(configRef.found, true);
+    assert.ok(
+      configRef.definitions.some((item) => item.file === "config/app.php"),
+      "config key has no config-file definition",
+    );
 
     const map = mapProject(root);
     assert.equal(map.ok, true);
@@ -198,8 +243,8 @@ test("indexes a Laravel fixture: routes, controllers, models, map and flow", () 
     assert.ok(map.edges > 0);
     assert.equal(mapProject(root).diagram, map.diagram, "map is not deterministic");
 
-    const status = statusProject(root);
-    assert.equal(status.files, 6);
+    const status2 = statusProject(root);
+    assert.equal(status2.files, 11);
     assert.equal(status.graph_hash, index.graph_hash);
   } finally {
     cleanup(root);
@@ -230,6 +275,75 @@ test("Mermaid labels cannot break the diagram", () => {
   }
 });
 
+test("an incremental model edit keeps reverse edges in unchanged dependents", () => {
+  const root = laravelFixture();
+  try {
+    indexProject({ root, force: true });
+    const userFile = path.join(root, "app/Models/User.php");
+    const source = fs.readFileSync(userFile, "utf8");
+    fs.writeFileSync(
+      userFile,
+      source.replace(
+        /\n}\s*$/,
+        "\n    public function latestPost()\n    {\n        return $this->hasOne(Post::class);\n    }\n}\n",
+      ),
+    );
+    const second = indexProject({ root });
+    assert.equal(second.ok, true);
+    assert.equal(second.files.changed, 1);
+    assert.ok(
+      second.files.reparsed > 1,
+      "reverse-edge dependents were not re-parsed after a model edit",
+    );
+    assert.equal(whereSymbol(root, "User::latestPost").found, true);
+    const impact = impactSymbol(root, "User", { depth: 2 });
+    assert.equal(impact.found, true);
+    assert.ok(
+      impact.files.includes("app/Http/Controllers/UserController.php"),
+      "controller edge was lost after the model edit",
+    );
+    assert.ok(
+      impact.files.includes("routes/web.php"),
+      "route edge was lost after the model edit",
+    );
+    assert.equal(statusProject(root).graph_hash, second.graph_hash);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("callgraph and static HTML report are deterministic and local", () => {
+  const root = laravelFixture();
+  try {
+    indexProject({ root, force: true });
+    const graph = callGraphProject(root, { symbol: "UserController::index", depth: 2 });
+    assert.equal(graph.ok, true);
+    assert.equal(graph.found, true);
+    assert.match(graph.diagram, /^flowchart LR\n/);
+    assert.ok(graph.diagram.includes("GET /users"), "callgraph misses the browser call");
+    assert.ok(graph.diagram.includes("-->|routes|"), "callgraph misses route edges");
+    assert.ok(graph.diagram.includes("-->|view_renders|"), "callgraph misses view edges");
+    assert.ok(graph.diagram.includes("-->|requests|"), "callgraph misses request edges");
+    const again = callGraphProject(root, { symbol: "UserController::index", depth: 2 });
+    assert.equal(again.diagram, graph.diagram, "callgraph is not deterministic");
+
+    const written = writeReport(root, ".zombiecoder/code-intel/report.html", {
+      title: "Fixture Report",
+    });
+    assert.equal(written.ok, true);
+    const html = fs.readFileSync(written.out, "utf8");
+    assert.ok(html.includes("Fixture Report"));
+    assert.ok(html.includes("Route flow"));
+    assert.ok(html.includes("routes/web.php"));
+    assert.ok(html.includes("users.index"));
+    assert.ok(!html.includes("<script src="), "report must not load an external script");
+    assert.ok(!/https?:\/\//.test(html), "report must not reference a remote URL");
+    assert.throws(() => writeReport(root, "../escape.html"), /escapes the project root/);
+  } finally {
+    cleanup(root);
+  }
+});
+
 test("home and filesystem root are refused", () => {
   assert.throws(
     () => resolveRoot(os.homedir()),
@@ -253,15 +367,15 @@ test("unknown symbol returns found:false instead of a guess", () => {
   }
 });
 
-test("JSON-RPC surface lists seven tools and reports unknown tools", async () => {
+test("JSON-RPC surface lists eight tools and reports unknown tools", async () => {
   assert.deepEqual(
     TOOLS.map((tool) => tool.name).sort(),
-    ["flow", "impact", "index", "map", "stale", "status", "where"],
+    ["callgraph", "flow", "impact", "index", "map", "stale", "status", "where"],
   );
   const init = await handleRpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
   assert.equal(init.result.serverInfo.name, "code-intel");
   const list = await handleRpc({ jsonrpc: "2.0", id: 2, method: "tools/list" });
-  assert.equal(list.result.tools.length, 7);
+  assert.equal(list.result.tools.length, 8);
   const unknown = await handleRpc({
     jsonrpc: "2.0",
     id: 3,

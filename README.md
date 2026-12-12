@@ -1139,7 +1139,7 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 **সংক্ষেপে:** `patch` কোনো MCP tool নয়। এটি OpenCode V2-এর built-in tool
 (`opencode.tool.patch`; UI/persistence-এ `apply_patch`), আর ইনপুট একটাই—
 `patchText`। `mcp/image-brand` (6 tools), `mcp/public-api` (8 tools), `mcp/cdp`
-(12 tools) ও `mcp/code-intel` (7 tools)-এ কোনো `patch` নেই; সবগুলোই আলাদা কাজের server।
+(12 tools) ও `mcp/code-intel` (8 tools)-এ কোনো `patch` নেই; সবগুলোই আলাদা কাজের server।
 
 **কোন model-এ দেখা যাবে:** OpenCode 2.2.5-এ tool list model-এর উপর নির্ভর করে।
 `model.id`-তে `gpt-` থাকলে (কিন্তু `oss` বা `gpt-4` নয়) `patch` থাকে এবং
@@ -1204,7 +1204,7 @@ path সহ বসে (`node bin/install.mjs --yes --with-local-mcp`)। আগ�
 | Server | Tools | কাজ |
 |---|---|---|
 | `image-brand` | 6 | PD/CC0 ছবি search (`image_search`), provenance সহ download (`image_fetch`), বাংলা title+logo branding (`image_brand`), exact-size clean crop (`image_fit`), batch (`image_batch`), site decoration (`web_decorate`: logo, hero, OG, card, HTML/CSS, sha256 manifest) |
-| `code-intel` | 7 | Read-only code graph: `index`, `where` (definition + callers), `impact` (reverse-edge blast radius), `map` (Mermaid file graph), `flow` (Laravel route/controller/model Mermaid flow), `stale`, `status`; TypeScript/JavaScript AST plus convention-aware PHP/Laravel, `file:line` evidence, sha256 graph hash |
+| `code-intel` | 8 | Read-only code graph: `index`, `where` (definition + callers), `impact` (reverse-edge blast radius), `map` (file graph or domain context map), `flow` (route → middleware → controller → model → table → view), `callgraph` (focused symbol graph), `stale`, `status`; TypeScript/JavaScript AST plus convention-aware PHP/Laravel and Blade, JS fetch/axios → route and config/env usage edges, `file:line` evidence, sha256 graph hash; CLI ও static HTML report একই function ব্যবহার করে |
 | `public-api` | 8 | Wikipedia search/page/onthisday/featured, weather, currency, country, QR PNG |
 | `cdp` | 12 | আসল Chromium-এর CDP backend: `status`, `launch`, `targets`, `navigate`, `dom`, `markers` (headings/landmarks/data-*/aria-*/missing-alt/unnamed controls/duplicate ids), `audit` (markers + console + exceptions + network errors এক pass-এ), `screenshot` (exact viewport PNG/JPEG + real pixel size), `console`, `network`, `act` (click/focus/fill), `eval` |
 
@@ -1667,8 +1667,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  0da427f0f0d15febccfb52f728f62b2f72aeab6cdcc2cb2bc1f9820917cda021  ║
-║  files 238 · bytes 2232978 · base 86f5947 · dirty                        ║
+║  root  337cdb16c7ce67df88611b345522048e875c84e736f1693ca7f2fbf9dc2db1d2  ║
+║  files 249 · bytes 2317245 · base d0f99b4 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1676,7 +1676,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-12T23:06:10.410Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-12T23:47:29.333Z
 
 </div>
 <!-- INTEGRITY:END -->

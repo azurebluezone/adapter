@@ -13,7 +13,7 @@
  * - flow emits a deterministic Mermaid route/controller/model graph;
  * - where/impact follow route handles and PHP class references;
  * - hostile route labels cannot break the Mermaid diagram;
- * - the installer probe and docs require the seven-tool surface.
+ * - the installer probe and docs require the eight-tool surface.
  */
 
 import assert from "node:assert/strict";
@@ -69,9 +69,9 @@ try {
 
   await step("PHASE2_LARAVEL_OK", () => {
     assert.equal(index.ok, true);
-    assert.equal(index.files.scanned, 6);
-    assert.equal(index.files.errors, 0);
-    assert.match(index.parser_version, /php-2/);
+    assert.equal(index.files.scanned, 11);
+    assert.equal(index.files.errors, 1);
+    assert.match(index.parser_version, /php-3/);
     assert.ok(index.nodes >= 20, `expected PHP nodes, got ${index.nodes}`);
     assert.ok(index.edges >= 20, `expected PHP edges, got ${index.edges}`);
     const controller = whereSymbol(root, "UserController");
@@ -156,11 +156,28 @@ try {
     const installer = fs.readFileSync(INSTALLER, "utf8");
     assert.ok(installer.includes('names.includes("map")'), "installer probe misses map");
     assert.ok(installer.includes('names.includes("flow")'), "installer probe misses flow");
+    assert.ok(
+      installer.includes('names.includes("callgraph")'),
+      "installer probe misses callgraph",
+    );
     const readme = fs.readFileSync(README, "utf8");
     assert.ok(readme.includes("| `map` |"), "README misses the map tool row");
     assert.ok(readme.includes("| `flow` |"), "README misses the flow tool row");
+    assert.ok(readme.includes("| `callgraph` |"), "README misses the callgraph row");
+    assert.ok(readme.includes("Phase 3"), "README misses Phase 3");
+    assert.ok(readme.includes("Phase 4"), "README misses Phase 4");
+    assert.ok(readme.includes("cli.mjs"), "README misses the CLI");
     const tools = TOOLS.map((tool) => tool.name).sort();
-    assert.deepEqual(tools, ["flow", "impact", "index", "map", "stale", "status", "where"]);
+    assert.deepEqual(tools, [
+      "callgraph",
+      "flow",
+      "impact",
+      "index",
+      "map",
+      "stale",
+      "status",
+      "where",
+    ]);
   });
 } finally {
   fs.rmSync(root, { recursive: true, force: true });

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Post extends Model
 {
+    protected $table = 'blog_posts';
+
     protected array $fillable = ['title'];
 
     public function user()

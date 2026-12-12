@@ -8,9 +8,11 @@ use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
-    public function index(): array
+    public function index()
     {
-        return User::query()->with('posts')->get()->all();
+        $users = User::query()->with('posts')->get()->all();
+
+        return view('users.index', ['users' => $users, 'app' => config('app.name')]);
     }
 
     public function store(Request $request): User
@@ -23,6 +25,6 @@ class UserController extends Controller
 
     public function show(User $user): array
     {
-        return [$user, Post::query()->count()];
+        return [$user, Post::query()->count(), config('app.url'), env('APP_ENV')];
     }
 }
