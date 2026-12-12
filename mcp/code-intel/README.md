@@ -1,16 +1,19 @@
-# code-intel (Phase 1)
+# code-intel (Phase 2)
 
-A local, read-only code intelligence MCP server for TypeScript and JavaScript.
-It answers "where is this symbol and what breaks if I change it?" with
-`file:line` evidence, without grep-and-open loops.
+A local, read-only code intelligence MCP server for TypeScript, JavaScript and
+PHP/Laravel. It answers "where is this symbol, what breaks if I change it, and
+how does the request flow?" with `file:line` evidence, without grep-and-open
+loops.
 
-Phase 1 is deliberately narrow:
+Phase 2 adds a convention-aware PHP layer and Mermaid output:
 
 - bounded scanner with a project ignore list;
 - sha256 per source file;
 - incremental SQLite graph via `node:sqlite`;
-- syntactic TypeScript AST parser resolved from the target project;
-- tools: `index`, `where`, `impact`, `stale`, `status`.
+- syntactic TypeScript AST parser resolved from the target project, optional;
+- PHP parsing for namespaces, classes, methods, PSR-4 imports, Laravel routes
+  and Eloquent relationships;
+- seven tools: `index`, `where`, `impact`, `map`, `flow`, `stale`, `status`.
 
 It does not edit code, call the network, or store source text.
 
@@ -19,10 +22,34 @@ It does not edit code, call the network, or store source text.
 | Tool | What it returns |
 | --- | --- |
 | `index` | Builds or refreshes the graph. Hashes every source file, parses changed files and their direct importers, and returns counts plus a deterministic `graph_hash`. |
-| `where` | Definition `file:line` plus incoming references/calls. Unknown symbols return `found:false`, never a guess. |
-| `impact` | Reverse-edge blast radius, depth-limited, with `file:line` and edge kind. |
+| `where` | Definition `file:line` plus incoming references, calls and Laravel route handles. Unknown symbols return `found:false`, never a guess. |
+| `impact` | Reverse-edge blast radius, depth-limited, with `file:line` and edge kind, including route edges. |
+| `map` | Deterministic Mermaid `flowchart LR` file graph: indexed files as nodes, resolved imports as edges. Labels are sanitized for Mermaid. |
+| `flow` | Deterministic Mermaid route flow for Laravel: route to controller to referenced model, including `prefix(...)->group(...)` and `resource`/`apiResource` routes. |
 | `stale` | Files changed, added or removed since the last index, compared by sha256. |
 | `status` | Root, database path, parser version, counts, graph hash and index time. |
+
+## PHP and Laravel
+
+PHP parsing is syntactic plus convention; it never executes project code:
+
+- namespace, class, interface, trait, enum and method declarations;
+- `use` imports, aliases and composer PSR-4 resolution from `autoload` and
+  `autoload-dev`;
+- `Route::get|post|put|patch|delete|options|any` with `[Controller::class,
+  'method']`, `Controller::class`, `'Controller@method'` and closure actions;
+- grouped routes with `Route::prefix(...)->group(...)` and route names;
+- `Route::resource` and `Route::apiResource`;
+- Eloquent relationships: `hasMany`, `hasOne`, `belongsTo`, `belongsToMany`,
+  `morphMany`, `morphOne`, `morphToMany`, `morphTo`.
+
+Not resolved: service-container binding, middleware aliases, Blade templates,
+dynamic route registration and inheritance beyond the declared file. Those
+remain outside the static graph instead of becoming guesses.
+
+A PHP or Laravel project needs no `node_modules` and no TypeScript install.
+When TypeScript is missing, PHP files are still parsed and JS/TS files are
+recorded with a `PARSER_MISSING` error instead of failing the whole index.
 
 ## Storage and privacy
 
@@ -41,61 +68,68 @@ The root is taken from, in order:
 2. `ZOMBIECODER_PROJECT_ROOT`;
 3. the server working directory.
 
-The resolved root must contain `package.json`, `.git` or `.zombiecoder`.
-The home directory, the filesystem root and the OpenCode install root are
-refused. This prevents accidentally indexing the whole machine.
+The resolved root must contain `package.json`, `composer.json`, `artisan`, `.git`
+or `.zombiecoder`. The home directory, the filesystem root and the OpenCode
+install root are refused. This prevents accidentally indexing the whole machine.
 
 ## Parser
 
-The parser is the TypeScript compiler API loaded from the target project's own
-`typescript` package (`createRequire(root/package.json)("typescript")`). The
-pack gains no new runtime dependency.
+TypeScript parsing uses the compiler API loaded from the target project's own
+`typescript` package (`createRequire(root/package.json)("typescript")`). The pack
+gains no new runtime dependency.
 
-If the target project has no TypeScript, `index` returns `PARSER_MISSING` with a
-hint. It never falls back to regex-only parsing.
+PHP parsing is implemented in `php.mjs` with bounded comment/string masking and
+offset-preserving scans. It does not evaluate PHP.
 
-Phase 1 precision is `syntactic`:
+Precision is `syntactic+convention`:
 
-- top-level declarations, class/interface members and enum members;
-- import bindings, re-exports and relative module resolution;
-- identifier references and calls that resolve to an indexed symbol;
+- TypeScript: top-level declarations, class/interface members, import bindings,
+  relative module resolution, identifier references and calls;
+- PHP: declarations, PSR-4 class imports, class references, Laravel routes and
+  Eloquent relationships;
 - direct importers are reparsed when a file changes.
-
-Out of scope until a later phase: type-checked call resolution, dynamic
-dispatch, string-based registration, dependency injection, framework routes,
-and non-TypeScript languages.
 
 ## Determinism
 
 `graph_hash` is sha256 over sorted `(relative path, file sha256, parser version)`
-pairs. It does not include mtimes or index time, so two index runs over the same
-tree with the same parser produce the same hash.
+pairs. The parser version includes both the TypeScript version and the PHP
+parser version, so a PHP parser change invalidates the old hash. It does not
+include mtimes or index time, so two index runs over the same tree with the same
+parsers produce the same hash.
 
-`index` also hashes the current tree before answering `where`/`impact`, so a
-stale graph is reported instead of silently trusted.
+`map` and `flow` order nodes and edges deterministically and are bounded by
+`max_nodes` and `max_edges`; the response reports whether either limit truncated
+the diagram.
 
 ## Proof
 
 ```bash
 node mcp/code-intel/selfcheck.mjs
+node mcp/code-intel/phase2-check.mjs
+node --test mcp/code-intel/test/*.test.mjs
 ```
 
-The selfcheck indexes this repository, runs the index twice, and asserts:
+The selfcheck indexes this repository and asserts:
 
-- the five tools are listed over stdio JSON-RPC;
+- the seven tools are listed over stdio JSON-RPC;
 - two index runs produce the same `graph_hash`;
-- `where resolveAllowedPath` returns `src/zombie/context.ts:694` plus callers in
-  `src/plugin.ts`, `src/zombie/symbols.ts`, `src/zombie/server.ts` and
-  `test/context.test.ts`;
+- `where resolveAllowedPath` returns `src/zombie/context.ts:694` plus callers;
 - `impact resolveAllowedPath` lists the same files;
+- `map` renders a deterministic Mermaid file graph;
+- `flow` renders the checked-in Laravel fixture routes deterministically;
 - `stale` is clean after an index;
 - an unknown symbol returns `found:false`.
 
-The final marker is `CODE_INTEL_PHASE1_OK`. The test surface is:
+`phase2-check.mjs` copies the Laravel fixture to a temporary directory, indexes
+it without TypeScript, and prints one marker per verified requirement:
 
-```bash
-node --test mcp/code-intel/test/*.test.mjs
-```
+- `PHASE2_LARAVEL_OK`;
+- `PHASE2_MAP_OK`;
+- `PHASE2_FLOW_OK`;
+- `PHASE2_PHP_IMPACT_OK`;
+- `PHASE2_MERMAID_SAFE_OK`;
+- `PHASE2_INSTALL_DOCS_OK`;
+- `CODE_INTEL_PHASE2_OK`.
 
 ## Runtime requirement
 
@@ -111,7 +145,8 @@ under `mcp.servers` in `opencode.json`, and adds the names to
 `code-intel`; `--no-local-mcp` opts out.
 
 The installer probe performs a real `initialize` + `tools/list` handshake and
-asserts that `where` and `impact` are present.
+asserts that `where`, `impact`, `map` and `flow` are present. A remote clone that
+runs the normal installer gets the same seven-tool server and the same probe.
 
 ## Limits
 
@@ -120,4 +155,5 @@ asserts that `where` and `impact` are present.
 - A symbol that is only used through a string, a dynamic import or a framework
   registry may be missing.
 - `impact` depth is capped at 5 and results at 2000 to keep output bounded.
-- Phase 2 will add Mermaid `map`/`flow` output and a framework-aware layer.
+- `map` keeps at most 300 file nodes and 1000 edges; `flow` keeps at most 400
+  nodes and 1200 edges.

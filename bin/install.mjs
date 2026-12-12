@@ -2091,8 +2091,17 @@ if (DO_PROVIDER_CONFIG && DO_MCP_CHECK && WITH_LOCAL_MCP) {
         if (server.name === "cdp" && !names.includes("markers")) {
           throw new Error("cdp: cdp_markers missing from tools/list");
         }
-        if (server.name === "code-intel" && !(names.includes("where") && names.includes("impact"))) {
-          throw new Error("code-intel: where/impact missing from tools/list");
+        if (server.name === "code-intel" && !names.includes("where")) {
+          throw new Error("code-intel: where missing from tools/list");
+        }
+        if (server.name === "code-intel" && !names.includes("impact")) {
+          throw new Error("code-intel: impact missing from tools/list");
+        }
+        if (server.name === "code-intel" && !names.includes("map")) {
+          throw new Error("code-intel: map missing from tools/list");
+        }
+        if (server.name === "code-intel" && !names.includes("flow")) {
+          throw new Error("code-intel: flow missing from tools/list");
         }
         parts.push(`${server.name}=${names.length}`);
       } catch (error) {

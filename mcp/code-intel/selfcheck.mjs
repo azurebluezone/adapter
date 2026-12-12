@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * Real Phase 1 selfcheck on this repository.
+ * Real Phase 2 selfcheck on this repository.
  *
  * Proves:
- * - the five tools are listed over the stdio JSON-RPC surface;
+ * - the seven tools are listed over the stdio JSON-RPC surface;
  * - a forced index and an incremental index produce the same graph hash;
  * - where resolveAllowedPath returns src/zombie/context.ts:694 and its callers;
  * - impact lists the same callers;
+ * - map renders a deterministic Mermaid file graph;
+ * - flow renders the checked-in Laravel fixture routes deterministically;
  * - stale is clean immediately after an index;
  * - an unknown symbol returns found:false instead of a guess.
  */
@@ -49,7 +51,7 @@ try {
     assert.equal(init.serverInfo.name, "code-intel");
     const listed = await client.request("tools/list", {});
     tools = listed.tools.map((tool) => tool.name).sort();
-    assert.deepEqual(tools, ["impact", "index", "stale", "status", "where"]);
+    assert.deepEqual(tools, ["flow", "impact", "index", "map", "stale", "status", "where"]);
   });
 
   let firstHash = "";
@@ -110,6 +112,35 @@ try {
     }
   });
 
+  await step("map renders a deterministic Mermaid file graph", async () => {
+    const first = await client.callTool("map", { root: REPO_ROOT, max_nodes: 200 });
+    assert.equal(first.ok, true);
+    assert.equal(first.format, "mermaid");
+    assert.match(first.diagram, /^flowchart LR\n/);
+    assert.ok(first.nodes > 20, `expected >20 file nodes, got ${first.nodes}`);
+    assert.ok(first.edges > 0, "expected import edges");
+    assert.ok(
+      first.diagram.includes("src/zombie/context.ts"),
+      "map is missing src/zombie/context.ts",
+    );
+    const second = await client.callTool("map", { root: REPO_ROOT, max_nodes: 200 });
+    assert.equal(second.diagram, first.diagram, "map output is not deterministic");
+  });
+
+  await step("flow renders Laravel fixture routes deterministically", async () => {
+    const first = await client.callTool("flow", { root: REPO_ROOT });
+    assert.equal(first.ok, true);
+    assert.equal(first.format, "mermaid");
+    assert.ok(first.routes >= 4, `expected at least 4 routes, got ${first.routes}`);
+    for (const label of ["GET /users", "GET /admin/users", "GET /v2/users", "RESOURCE /posts"]) {
+      assert.ok(first.diagram.includes(label), `flow is missing ${label}`);
+    }
+    assert.ok(first.diagram.includes("UserController"), "flow is missing UserController");
+    assert.ok(first.diagram.includes('-->|route|'), "flow is missing route edges");
+    const second = await client.callTool("flow", { root: REPO_ROOT });
+    assert.equal(second.diagram, first.diagram, "flow output is not deterministic");
+  });
+
   await step("stale is clean after index", async () => {
     const result = await client.callTool("stale", { root: REPO_ROOT });
     assert.equal(result.ok, true);
@@ -132,9 +163,10 @@ try {
 }
 
 if (failures > 0) {
-  console.log(`tools=5 phase1=FAIL failures=${failures}`);
+  console.log(`tools=7 phase2=FAIL failures=${failures}`);
   process.exit(1);
 }
-console.log("tools=5 phase1=ok");
+console.log("tools=7 phase2=ok");
 console.log(`root=${REPO_ROOT}`);
 console.log("CODE_INTEL_PHASE1_OK");
+console.log("CODE_INTEL_PHASE2_OK");

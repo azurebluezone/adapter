@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * code-intel Phase 1: bounded scanner, sha256, incremental SQLite graph and a
- * syntactic TypeScript/JavaScript parser.
+ * code-intel Phase 2: bounded scanner, sha256, incremental SQLite graph,
+ * syntactic TypeScript/JavaScript parsing and a convention-aware Laravel/PHP
+ * layer with Mermaid map/flow output.
  *
  * Rules:
  * - Read-only on the target project. Only paths, names, line numbers and hashes
@@ -10,10 +11,11 @@
  *   parser version), so the same tree and parser produce the same hash.
  * - No network, no external server.
  *
- * Phase 1 precision is syntactic. It resolves imports, top-level declarations,
- * class/interface members and identifier references that map to those symbols.
- * Dynamic calls, string-based registration, dependency injection and routes are
- * out of scope until a later phase.
+ * Phase 1 precision is syntactic. Phase 2 adds convention-aware PHP:
+ * namespaces/classes/methods, PSR-4 imports, Laravel routes (including
+ * `prefix(...)->group(...)` and resources) and Eloquent relationship calls.
+ * Dynamic dispatch, service-container binding and Blade templates remain out
+ * of scope.
  */
 
 import fs from "node:fs";
@@ -21,11 +23,19 @@ import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
+import {
+  PHP_PARSER_VERSION,
+  detectPhpProject,
+  parsePhp,
+  resolveClassPath,
+  resolvePhpClassFqn,
+  shortName,
+} from "./php.mjs";
 
-export const VERSION = "0.1.0";
+export const VERSION = "0.2.0";
 export const SCHEMA_VERSION = "1";
-export const PARSER_NAME = "typescript";
-export const PRECISION = "syntactic";
+export const PARSER_NAME = "typescript+php";
+export const PRECISION = "syntactic+convention";
 export const DB_RELATIVE = path.join(".zombiecoder", "code-intel", "graph.sqlite");
 export const MAX_FILES = 5000;
 export const MAX_FILE_BYTES = 1024 * 1024;
@@ -39,6 +49,7 @@ const CODE_EXTENSIONS = new Map([
   [".jsx", "javascript"],
   [".mjs", "javascript"],
   [".cjs", "javascript"],
+  [".php", "php"],
 ]);
 
 const IGNORE_DIRS = new Set([
@@ -165,7 +176,7 @@ export function resolveRoot(input) {
   if (/(^|\/)\.config\/opencode$/.test(normalized) || /(^|\/)\.opencode$/.test(normalized)) {
     throw new CodeIntelError("ROOT_REFUSED", "refusing to index the OpenCode install root");
   }
-  const markers = ["package.json", ".git", ".zombiecoder"];
+  const markers = ["package.json", "composer.json", "artisan", ".git", ".zombiecoder"];
   if (!markers.some((marker) => fs.existsSync(path.join(real, marker)))) {
     throw new CodeIntelError(
       "ROOT_INVALID",
@@ -283,7 +294,7 @@ export function scanProject(root, { maxFiles = MAX_FILES } = {}) {
       const extension = path.extname(entry.name).toLowerCase();
       const language = CODE_EXTENSIONS.get(extension);
       if (!language) continue;
-      if (entry.name.endsWith(".min.js")) continue;
+      if (entry.name.endsWith(".min.js") || entry.name.endsWith(".blade.php")) continue;
       let stat;
       try {
         stat = fs.statSync(full);
@@ -324,20 +335,22 @@ export function scanCurrent(root, maxFiles = MAX_FILES) {
   return scanProject(root, { maxFiles });
 }
 
-function loadTypeScript(root) {
+/**
+ * TypeScript is optional in Phase 2. A Laravel or plain PHP project has no
+ * node_modules, and refusing to index it would be a dead end. When the parser
+ * is absent, JS/TS files are recorded with a PARSER_MISSING error and PHP files
+ * are still parsed.
+ */
+function tryLoadTypeScript(root) {
   try {
     const require = createRequire(path.join(root, "package.json"));
     const ts = require("typescript");
     if (!ts || typeof ts.createSourceFile !== "function" || typeof ts.version !== "string") {
-      throw new Error("not a TypeScript module");
+      return null;
     }
     return ts;
   } catch {
-    throw new CodeIntelError(
-      "PARSER_MISSING",
-      `TypeScript parser is not resolvable from ${root}`,
-      "Install typescript in the target project (npm install --save-dev typescript) or index a project that has it.",
-    );
+    return null;
   }
 }
 
@@ -629,8 +642,8 @@ function collectReferences(ts, sourceFile, importMap, localByName) {
   return references;
 }
 
-function parseFile(ts, file) {
-  const result = { nodes: [], imports: [], references: [], localByName: new Map(), importMap: new Map(), error: file.error ?? null };
+function parseTypeScriptFile(ts, file) {
+  const result = { nodes: [], imports: [], references: [], routes: [], relations: [], localByName: new Map(), importMap: new Map(), parser: "typescript", error: file.error ?? null };
   if (file.error) return result;
   let text;
   try {
@@ -662,6 +675,55 @@ function parseFile(ts, file) {
   }
   result.references = collectReferences(ts, sourceFile, result.importMap, result.localByName);
   return result;
+}
+
+function parseFile(ts, file) {
+  if (file.language === "php") {
+    if (file.error) {
+      return {
+        nodes: [],
+        imports: [],
+        references: [],
+        routes: [],
+        relations: [],
+        importMap: new Map(),
+        localClasses: new Set(),
+        parser: "php",
+        error: file.error,
+      };
+    }
+    let text;
+    try {
+      text = fs.readFileSync(file.abs, "utf8");
+    } catch {
+      return {
+        nodes: [],
+        imports: [],
+        references: [],
+        routes: [],
+        relations: [],
+        importMap: new Map(),
+        localClasses: new Set(),
+        parser: "php",
+        error: "READ_ERROR",
+      };
+    }
+    return parsePhp(file.rel, text);
+  }
+  if (!ts) {
+    return {
+      nodes: [],
+      imports: [],
+      references: [],
+      routes: [],
+      relations: [],
+      localByName: new Map(),
+      importMap: new Map(),
+      parser: file.language,
+      error: "PARSER_MISSING: TypeScript parser is not resolvable; JS/TS symbols were skipped, PHP files are still indexed.",
+    };
+  }
+  return parseTypeScriptFile(ts, file);
 }
 
 function computeGraphHash(files, parserVersion) {
@@ -719,8 +781,47 @@ function resolveImport(root, fromRel, specifier) {
 export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {}) {
   const projectRoot = resolveRoot(root);
   const scan = scanCurrent(projectRoot, maxFiles);
-  const ts = loadTypeScript(projectRoot);
-  const parserVersion = ts.version;
+  const ts = tryLoadTypeScript(projectRoot);
+  const phpInfo = detectPhpProject(projectRoot);
+  const parserVersion = `${ts?.version ?? "none"}+php-${PHP_PARSER_VERSION}`;
+
+  // A Laravel app can live below the indexed root (monorepo, fixture, package
+  // test). Resolve PSR-4 from the nearest composer.json/artisan ancestor so
+  // route actions and model references still map to real files.
+  const appRootCache = new Map();
+  const phpInfoCache = new Map([[projectRoot, phpInfo]]);
+  const findPhpAppRoot = (rel) => {
+    const dir = path.dirname(path.join(projectRoot, rel));
+    if (appRootCache.has(dir)) return appRootCache.get(dir);
+    let current = dir;
+    let found = projectRoot;
+    for (;;) {
+      if (
+        fs.existsSync(path.join(current, "composer.json")) ||
+        fs.existsSync(path.join(current, "artisan"))
+      ) {
+        found = current;
+        break;
+      }
+      if (current === projectRoot) break;
+      const parent = path.dirname(current);
+      if (parent === current) break;
+      current = parent;
+    }
+    appRootCache.set(dir, found);
+    return found;
+  };
+  const phpInfoFor = (appRoot) => {
+    if (!phpInfoCache.has(appRoot)) phpInfoCache.set(appRoot, detectPhpProject(appRoot));
+    return phpInfoCache.get(appRoot);
+  };
+  const resolvePhpTargetRel = (fromRel, fqn) => {
+    const appRoot = findPhpAppRoot(fromRel);
+    const classRel = resolveClassPath(appRoot, phpInfoFor(appRoot).psr4, fqn);
+    if (!classRel) return null;
+    const prefix = path.relative(projectRoot, appRoot).split(path.sep).join("/");
+    return prefix ? `${prefix}/${classRel}` : classRel;
+  };
   const { db, dbPath } = openStore(projectRoot);
   const startedAt = Date.now();
   try {
@@ -788,15 +889,20 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
         error = excluded.error
     `);
     for (const file of scan.files) {
+      const parserError =
+        file.error ??
+        (file.language === "php" || ts
+          ? null
+          : "PARSER_MISSING: TypeScript parser is not resolvable; JS/TS symbols were skipped, PHP files are still indexed.");
       upsertFile.run(
         file.rel,
         file.hash,
         file.size,
         file.mtime_ms,
         file.language,
-        PARSER_NAME,
+        file.language === "php" ? "php" : "typescript",
         parserVersion,
-        file.error ?? null,
+        parserError,
       );
     }
 
@@ -807,6 +913,7 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
       "INSERT INTO edges(src, dst, kind, file, line) VALUES(?, ?, ?, ?, ?)",
     );
     const fileIds = new Map();
+    const phpRouteNodes = [];
     for (const rel of reparse) {
       const result = parsed.get(rel);
       if (!result) continue;
@@ -826,6 +933,7 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
       fileIds.set(rel, fileId);
       result.fileId = fileId;
       result.nodeIdByName = new Map();
+      result.nodeIdByPath = new Map();
       for (const node of result.nodes) {
         const id = Number(
           insertNode
@@ -841,6 +949,30 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
             .lastInsertRowid,
         );
         if (!result.nodeIdByName.has(node.name)) result.nodeIdByName.set(node.name, id);
+        if (!result.nodeIdByPath.has(node.name_path)) result.nodeIdByPath.set(node.name_path, id);
+      }
+      for (const route of result.routes ?? []) {
+        const id = Number(
+          insertNode
+            .run(
+              "route",
+              route.nodeName,
+              route.namePath,
+              rel,
+              route.line,
+              route.line,
+              JSON.stringify({
+                kind: "route",
+                method: route.method,
+                uri: route.uri,
+                name: route.name,
+                action: route.action,
+                resource: route.resource,
+              }),
+            )
+            .lastInsertRowid,
+        );
+        phpRouteNodes.push({ rel, route, id, result });
       }
     }
 
@@ -871,11 +1003,27 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
       return row ? Number(row.id) : null;
     };
 
+    const symbolIdByPathFor = (file, namePath) => {
+      const result = parsed.get(file);
+      if (result?.nodeIdByPath?.has(namePath)) return result.nodeIdByPath.get(namePath);
+      const row = db
+        .prepare("SELECT id FROM nodes WHERE file=? AND name_path=? ORDER BY line LIMIT 1")
+        .get(file, namePath);
+      return row ? Number(row.id) : null;
+    };
+
     for (const rel of reparse) {
       const result = parsed.get(rel);
       if (!result?.fileId) continue;
       for (const imported of result.imports) {
-        const targetRel = resolveImport(projectRoot, rel, imported.module);
+        // TypeScript/JavaScript imports are relative specifiers. PHP imports
+        // are fully-qualified class names resolved through composer PSR-4.
+        const targetRel =
+          imported.module !== undefined
+            ? resolveImport(projectRoot, rel, imported.module)
+            : imported.fqn
+              ? resolvePhpTargetRel(rel, imported.fqn)
+              : null;
         if (!targetRel || !current.has(targetRel)) continue;
         const targetId = fileIdFor(targetRel);
         if (targetId === null) continue;
@@ -883,7 +1031,12 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
       }
       for (const reference of result.references) {
         let targetId = null;
-        if (reference.namespace) {
+        if (reference.fqn) {
+          const targetRel = resolvePhpTargetRel(rel, reference.fqn);
+          if (targetRel && current.has(targetRel)) {
+            targetId = symbolIdFor(targetRel, shortName(reference.fqn)) ?? fileIdFor(targetRel);
+          }
+        } else if (reference.namespace) {
           const imported = result.importMap.get(reference.namespace);
           if (imported) {
             const targetRel = resolveImport(projectRoot, rel, imported.module);
@@ -901,13 +1054,44 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
           targetId = result.nodeIdByName.get(reference.name) ?? null;
         }
         if (targetId === null) continue;
-        addEdge(
-          result.fileId,
-          targetId,
-          reference.call ? "calls" : "references",
-          rel,
-          reference.line,
-        );
+        const kind = reference.call ? "calls" : "references";
+        addEdge(result.fileId, targetId, kind, rel, reference.line);
+        const ownerId = reference.fromClass
+          ? result.nodeIdByName.get(reference.fromClass) ?? null
+          : null;
+        if (ownerId !== null) addEdge(ownerId, targetId, kind, rel, reference.line);
+      }
+    }
+
+    // Laravel routes: route node -> controller class/method. The action class
+    // is resolved with the routes file's own `use` map plus composer PSR-4.
+    for (const { rel, route, id, result } of phpRouteNodes) {
+      if (!route.action || route.action.kind === "closure" || route.action.kind === "unresolved") continue;
+      const fqn = resolvePhpClassFqn(result, route.action.class);
+      if (!fqn) continue;
+      const targetRel = resolvePhpTargetRel(rel, fqn);
+      if (!targetRel || !current.has(targetRel)) continue;
+      const targetId = route.action.method
+        ? symbolIdByPathFor(targetRel, `${shortName(fqn)}::${route.action.method}`) ??
+          symbolIdFor(targetRel, shortName(fqn))
+        : symbolIdFor(targetRel, shortName(fqn));
+      if (targetId === null) continue;
+      addEdge(id, targetId, "routes", rel, route.line);
+    }
+
+    // Eloquent relationships: model class -> related model class.
+    for (const rel of reparse) {
+      const result = parsed.get(rel);
+      if (!result?.fileId) continue;
+      for (const relation of result.relations ?? []) {
+        const fqn = resolvePhpClassFqn(result, relation.target);
+        if (!fqn) continue;
+        const targetRel = resolvePhpTargetRel(rel, fqn);
+        if (!targetRel || !current.has(targetRel)) continue;
+        const sourceId = result.nodeIdByName.get(relation.sourceClass) ?? null;
+        const targetId = symbolIdFor(targetRel, shortName(fqn));
+        if (sourceId === null || targetId === null) continue;
+        addEdge(sourceId, targetId, "relates", rel, relation.line);
       }
     }
 
@@ -1026,7 +1210,7 @@ export function whereSymbol(root, symbol, { limit = 200 } = {}) {
           `SELECT e.kind, e.file, e.line
            FROM edges e
            WHERE e.dst IN (${placeholders(group.length)})
-             AND e.kind IN ('references', 'calls')
+             AND e.kind IN ('references', 'calls', 'routes')
            ORDER BY e.file, e.line
            LIMIT ?`,
         )
@@ -1118,7 +1302,7 @@ export function impactSymbol(root, symbol, { depth = 1, limit = 500 } = {}) {
              FROM edges e
              JOIN nodes n ON n.id = e.src
              WHERE e.dst IN (${placeholders(group.length)})
-               AND e.kind IN ('references', 'calls', 'imports')
+               AND e.kind IN ('references', 'calls', 'imports', 'routes')
              ORDER BY e.file, e.line`,
           )
           .all(...group);
@@ -1240,6 +1424,268 @@ export function statusProject(root) {
   }
 }
 
+const MERMAID_LABEL_LIMIT = 72;
+
+/**
+ * Mermaid labels are generated, never copied raw: quotes, brackets, braces,
+ * pipes, semicolons, backticks and newlines are removed before the label is
+ * placed inside a quoted node. This keeps a hostile route name or file path
+ * from breaking the diagram.
+ */
+function mermaidLabel(value) {
+  const raw = String(value ?? "")
+    .normalize("NFC")
+    .replace(/[\r\n\t]+/g, " ");
+  const cleaned = raw
+    .replace(/[^\p{L}\p{M}\p{N} _./:@-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned.slice(0, MERMAID_LABEL_LIMIT) || "node";
+}
+
+function parseNodeExtra(value) {
+  try {
+    const parsed = JSON.parse(value || "{}");
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function mapProject(root, { maxNodes = 80, maxEdges = 200 } = {}) {
+  const projectRoot = resolveRoot(root);
+  const maxNodeCount = asInt(maxNodes, 80, 1, 300);
+  const maxEdgeCount = asInt(maxEdges, 200, 1, 1000);
+  const { db } = openExistingStore(projectRoot);
+  if (!db) {
+    throw new CodeIntelError("INDEX_MISSING", "no code-intel index found", "Run the index tool first.");
+  }
+  try {
+    const meta = readMeta(db);
+    const fileRows = db
+      .prepare("SELECT path, language FROM files ORDER BY path LIMIT ?")
+      .all(maxNodeCount + 1);
+    const truncatedNodes = fileRows.length > maxNodeCount;
+    const files = fileRows.slice(0, maxNodeCount);
+    const ids = new Map(files.map((file, index) => [file.path, `f${index}`]));
+    const paths = files.map((file) => file.path);
+    let edgeRows = [];
+    if (paths.length > 0) {
+      const marks = placeholders(paths.length);
+      edgeRows = db
+        .prepare(
+          `SELECT s.file AS src, d.file AS dst, MIN(e.line) AS line
+           FROM edges e
+           JOIN nodes s ON s.id = e.src
+           JOIN nodes d ON d.id = e.dst
+           WHERE e.kind = 'imports' AND s.type = 'file' AND d.type = 'file'
+             AND s.file IN (${marks}) AND d.file IN (${marks}) AND s.file != d.file
+           GROUP BY s.file, d.file
+           ORDER BY s.file, d.file
+           LIMIT ?`,
+        )
+        .all(...paths, ...paths, maxEdgeCount + 1);
+    }
+    const truncatedEdges = edgeRows.length > maxEdgeCount;
+    const edges = edgeRows.slice(0, maxEdgeCount);
+    const lines = ["flowchart LR"];
+    if (files.length === 0) {
+      lines.push('  empty["No indexed files"]');
+    } else {
+      for (const file of files) {
+        lines.push(`  ${ids.get(file.path)}["${mermaidLabel(file.path)}"]`);
+      }
+      for (const edge of edges) {
+        lines.push(`  ${ids.get(edge.src)} --> ${ids.get(edge.dst)}`);
+      }
+    }
+    return {
+      ok: true,
+      format: "mermaid",
+      kind: "file-map",
+      diagram: lines.join("\n"),
+      nodes: files.length,
+      edges: edges.length,
+      truncated: { nodes: truncatedNodes, edges: truncatedEdges },
+      graph_hash: meta.graph_hash ?? null,
+      precision: meta.precision ?? PRECISION,
+      stale: staleFromDb(db, projectRoot),
+    };
+  } finally {
+    db.close();
+  }
+}
+
+export function flowProject(root, { maxNodes = 120, maxEdges = 300 } = {}) {
+  const projectRoot = resolveRoot(root);
+  const maxNodeCount = asInt(maxNodes, 120, 1, 400);
+  const maxEdgeCount = asInt(maxEdges, 300, 1, 1200);
+  const { db } = openExistingStore(projectRoot);
+  if (!db) {
+    throw new CodeIntelError("INDEX_MISSING", "no code-intel index found", "Run the index tool first.");
+  }
+  try {
+    const meta = readMeta(db);
+    const routeLimit = Math.min(maxNodeCount, 60);
+    const routeRows = db
+      .prepare(
+        "SELECT id, name, name_path, file, line, extra FROM nodes WHERE type='route' ORDER BY file, line, name LIMIT ?",
+      )
+      .all(routeLimit + 1);
+    let truncatedNodes = routeRows.length > routeLimit;
+    let truncatedEdges = false;
+    const routes = routeRows.slice(0, routeLimit);
+    if (routes.length === 0) {
+      return {
+        ok: true,
+        format: "mermaid",
+        kind: "route-flow",
+        diagram: 'flowchart LR\n  empty["No routes indexed"]',
+        routes: 0,
+        nodes: 0,
+        edges: 0,
+        truncated: { routes: false, nodes: false, edges: false },
+        graph_hash: meta.graph_hash ?? null,
+        precision: meta.precision ?? PRECISION,
+        stale: staleFromDb(db, projectRoot),
+        note: "No Laravel routes in the graph. Index a Laravel project, or use map for the file graph.",
+      };
+    }
+
+    const mermaidIds = new Map();
+    const nodeList = [];
+    const edgeList = [];
+    const edgeSeen = new Set();
+    const addNode = (row, label) => {
+      const dbId = Number(row.id);
+      if (mermaidIds.has(dbId)) return mermaidIds.get(dbId);
+      if (nodeList.length >= maxNodeCount) {
+        truncatedNodes = true;
+        return null;
+      }
+      const mermaidId = `n${nodeList.length}`;
+      mermaidIds.set(dbId, mermaidId);
+      nodeList.push({ mermaidId, label: mermaidLabel(label) });
+      return mermaidId;
+    };
+    const addEdge = (src, dst, label) => {
+      if (!src || !dst || src === dst) return;
+      const key = `${src}:${dst}:${label}`;
+      if (edgeSeen.has(key)) return;
+      if (edgeList.length >= maxEdgeCount) {
+        truncatedEdges = true;
+        return;
+      }
+      edgeSeen.add(key);
+      edgeList.push({ src, dst, label });
+    };
+
+    const routeIds = routes.map((route) => Number(route.id));
+    const targetsByRoute = new Map();
+    for (const group of chunks(routeIds, 200)) {
+      const rows = db
+        .prepare(
+          `SELECT e.src AS route_id, e.dst AS id, n.type, n.name, n.name_path, n.file, n.line
+           FROM edges e
+           JOIN nodes n ON n.id = e.dst
+           WHERE e.kind = 'routes' AND e.src IN (${placeholders(group.length)})
+           ORDER BY e.src, n.file, n.line`,
+        )
+        .all(...group);
+      for (const row of rows) {
+        const key = Number(row.route_id);
+        if (!targetsByRoute.has(key)) targetsByRoute.set(key, []);
+        targetsByRoute.get(key).push(row);
+      }
+    }
+
+    const modelCache = new Map();
+    const modelsForFile = (file) => {
+      if (modelCache.has(file)) return modelCache.get(file);
+      const fileRow = db.prepare("SELECT id FROM nodes WHERE type='file' AND file=? LIMIT 1").get(file);
+      const rows = fileRow
+        ? db
+            .prepare(
+              `SELECT e.dst AS id, n.type, n.name, n.name_path, n.file, n.line
+               FROM edges e
+               JOIN nodes n ON n.id = e.dst
+               WHERE e.src = ? AND e.kind IN ('calls', 'references') AND n.type = 'class'
+               ORDER BY n.file, n.line`,
+            )
+            .all(Number(fileRow.id))
+        : [];
+      modelCache.set(file, rows);
+      return rows;
+    };
+
+    const isControllerLayer = (file) => /(^|\/)Http\//.test(String(file ?? ""));
+
+    const modelIds = new Set();
+    for (const route of routes) {
+      const extra = parseNodeExtra(route.extra);
+      const routeLabel = extra.method ? `${extra.method} ${extra.uri ?? ""}`.trim() : route.name;
+      const routeMermaid = addNode(route, routeLabel);
+      if (!routeMermaid) continue;
+      for (const target of targetsByRoute.get(Number(route.id)) ?? []) {
+        const targetMermaid = addNode(target, target.name_path || target.name);
+        if (!targetMermaid) continue;
+        addEdge(routeMermaid, targetMermaid, "route");
+        for (const model of modelsForFile(target.file)) {
+          if (isControllerLayer(model.file)) continue;
+          const modelMermaid = addNode(model, model.name_path || model.name);
+          if (!modelMermaid) continue;
+          modelIds.add(Number(model.id));
+          addEdge(targetMermaid, modelMermaid, "uses");
+        }
+      }
+    }
+
+    // Model-to-model Eloquent relationships, once per model pair.
+    for (const group of chunks([...modelIds], 200)) {
+      const rows = db
+        .prepare(
+          `SELECT e.src, e.dst AS id, n.type, n.name, n.name_path, n.file, n.line
+           FROM edges e
+           JOIN nodes n ON n.id = e.dst
+           WHERE e.kind = 'relates' AND e.src IN (${placeholders(group.length)})
+           ORDER BY e.src, n.file, n.line`,
+        )
+        .all(...group);
+      for (const row of rows) {
+        const src = mermaidIds.get(Number(row.src));
+        const dst = addNode(row, row.name_path || row.name);
+        if (!src || !dst) continue;
+        addEdge(src, dst, "relates");
+      }
+    }
+
+    const lines = ["flowchart LR"];
+    for (const node of nodeList) lines.push(`  ${node.mermaidId}["${node.label}"]`);
+    for (const edge of edgeList) {
+      lines.push(`  ${edge.src} -->|${edge.label}| ${edge.dst}`);
+    }
+    return {
+      ok: true,
+      format: "mermaid",
+      kind: "route-flow",
+      diagram: lines.join("\n"),
+      routes: routes.length,
+      nodes: nodeList.length,
+      edges: edgeList.length,
+      truncated: {
+        routes: routeRows.length > routeLimit,
+        nodes: truncatedNodes,
+        edges: truncatedEdges,
+      },
+      graph_hash: meta.graph_hash ?? null,
+      precision: meta.precision ?? PRECISION,
+      stale: staleFromDb(db, projectRoot),
+    };
+  } finally {
+    db.close();
+  }
+}
+
 const ROOT_SCHEMA = {
   type: "string",
   description: "Project root. Defaults to ZOMBIECODER_PROJECT_ROOT or the server working directory.",
@@ -1288,6 +1734,34 @@ export const TOOL_DEFINITIONS = [
         limit: { type: "integer", minimum: 1, maximum: 2000 },
       },
       required: ["symbol"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "map",
+    description:
+      "Render a deterministic Mermaid file map: every indexed source file as a node and every resolved import as an edge. Labels are sanitized for Mermaid.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        root: ROOT_SCHEMA,
+        max_nodes: { type: "integer", minimum: 1, maximum: 300 },
+        max_edges: { type: "integer", minimum: 1, maximum: 1000 },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "flow",
+    description:
+      "Render a deterministic Mermaid route flow for Laravel/PHP: route -> controller -> referenced model, including prefix groups and resources.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        root: ROOT_SCHEMA,
+        max_nodes: { type: "integer", minimum: 1, maximum: 400 },
+        max_edges: { type: "integer", minimum: 1, maximum: 1200 },
+      },
       additionalProperties: false,
     },
   },
@@ -1341,6 +1815,16 @@ export async function runTool(name, args = {}) {
       return impactSymbol(root, requireSymbol(args), {
         depth: asInt(args.depth, 1, 1, 5),
         limit: asInt(args.limit, 500, 1, 2000),
+      });
+    case "map":
+      return mapProject(root, {
+        maxNodes: asInt(args.max_nodes, 80, 1, 300),
+        maxEdges: asInt(args.max_edges, 200, 1, 1000),
+      });
+    case "flow":
+      return flowProject(root, {
+        maxNodes: asInt(args.max_nodes, 120, 1, 400),
+        maxEdges: asInt(args.max_edges, 300, 1, 1200),
       });
     case "stale":
       return staleProject(root);
