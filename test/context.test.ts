@@ -117,6 +117,7 @@ test("context pack merges SSOT, syllabus and memory into a bounded pack", () => 
   assert.match(pack.text, /### Context stewards \(not task attribution\)/);
   assert.match(pack.text, /SSOT steward: manu/);
   assert.match(pack.text, /Syllabus steward: halim/);
+  assert.match(pack.text, /Plugin prompt budget:/);
 });
 
 test("context pack carries persona context, not model identity", () => {
@@ -1005,4 +1006,18 @@ test("absolute, extension-less and OpenCode config-root evidence is accepted whe
     if (previous === undefined) delete process.env.XDG_CONFIG_HOME;
     else process.env.XDG_CONFIG_HOME = previous;
   }
+});
+
+test("context pack carries a worked intent contract template card", () => {
+  const root = seedProject();
+  const pack = buildContextPack(root, "manu");
+  assert.match(pack.text, /### Goal contract template/);
+  assert.match(pack.text, /goal: <one-line outcome>/);
+  assert.match(pack.text, /input: <the user's exact request>/);
+  assert.match(pack.text, /expected: PACK_OK/);
+  assert.match(pack.text, /check: <real command>/);
+  assert.match(pack.text, /intentChecklist:/);
+  assert.match(pack.text, /requirement: <request term plus outcome>/);
+  assert.match(pack.text, /expected: ROW1_OK/);
+  console.log("INTENT_TEMPLATE_ROW_OK");
 });

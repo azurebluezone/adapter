@@ -6,6 +6,7 @@
 
 import { appendJsonl, docWithSignature, readJsonl, readText, sha256, writeAtomic } from "./io.ts";
 import { auditFile, syllabusFile } from "./paths.ts";
+import { writeSyllabusIndex } from "./syllabusCheckpoint.ts";
 import { ROADMAP_MIN_FILES, recordRoadmap } from "./roadmap.ts";
 import { fingerprintFiles, type Fingerprint } from "./scan.ts";
 import { LEGACY_AGENT_IDS } from "../roster.ts";
@@ -243,6 +244,13 @@ export function appendSyllabus(  projectRoot: string,
   ].join("\n");
   const next = existing.replace(/\s*$/, "") + "\n" + block;
   writeAtomic(file, next);
+  try {
+    // Keep the derived checkpoint index in step with the ledger. A failure
+    // here must never lose the lesson; the index is rebuilt on the next append.
+    writeSyllabusIndex(projectRoot);
+  } catch {
+    /* the ledger is the truth; the index is only a cache */
+  }
   if (footprint) {
     appendJsonl(footprint, {
       ts: new Date().toISOString(),

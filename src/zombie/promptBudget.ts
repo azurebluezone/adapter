@@ -65,3 +65,43 @@ export function auditPromptBudget(
     issues,
   };
 }
+
+export type PromptComponent = { name: string; bytes: number };
+
+export type PromptBudgetTotals = {
+  components: PromptComponent[];
+  totalBytes: number;
+  capBytes: number | null;
+  overBudget: boolean;
+  text: string;
+};
+
+/**
+ * Total every component the plugin prepares for a model call. A cap is
+ * optional: the provider has no declared global limit, so the honest report
+ * prints the total and says "no global cap declared" instead of inventing one.
+ */
+export function reportPromptBudget(
+  components: readonly PromptComponent[],
+  capBytes?: number | null,
+): PromptBudgetTotals {
+  const clean = components
+    .map((item) => ({
+      name: String(item.name ?? "").trim(),
+      bytes: Math.max(0, Math.round(Number(item.bytes) || 0)),
+    }))
+    .filter((item) => item.name.length > 0);
+  const totalBytes = clean.reduce((sum, item) => sum + item.bytes, 0);
+  const cap = typeof capBytes === "number" && Number.isFinite(capBytes) && capBytes > 0 ? capBytes : null;
+  const overBudget = cap !== null && totalBytes > cap;
+  const body = clean.map((item) => `${item.name} ${item.bytes}B`).join(" + ") || "nothing measured";
+  const capText = cap === null ? "" : ` / ${cap}B`;
+  const status = cap === null ? "no global cap declared" : overBudget ? "OVER" : "within";
+  return {
+    components: clean,
+    totalBytes,
+    capBytes: cap,
+    overBudget,
+    text: `Plugin prompt budget: ${body} = ${totalBytes}B${capText} (${status})`,
+  };
+}

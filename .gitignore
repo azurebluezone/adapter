@@ -6,6 +6,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 
+# IDE-local project files. They are machine state, not project source.
+.idea/
+
 # Local secrets and the nested historical git copy. Neither belongs in the
 # published adapter tree; both are machine-local artifacts.
 /.environment

@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-11T20:05:16.371Z",
+  "generated_at": "2026-12-12T22:28:09.268Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "b7f372c8071c5b9413973db9b73173cfe0676a2c9eb3cf5107d52915b9d0a861",
-  "file_count": 222,
-  "total_bytes": 2101745,
+  "root_sha256": "e45ee53be259dd37f0fe6f7128f2aa24b3d2db32f393984e248a7705a6df9d74",
+  "file_count": 224,
+  "total_bytes": 2117357,
   "git": {
-    "commit": "caa29b1",
+    "commit": "a1b4f48",
     "branch": "main",
     "dirty": true
   },
@@ -603,8 +603,8 @@
     },
     {
       "path": "src/zombie/context.ts",
-      "bytes": 27590,
-      "sha256": "ef0157e3f65823d00c5510482899d6ef5f3ccf1b93951f901b601b4d522728d7"
+      "bytes": 30333,
+      "sha256": "799a187e18477be6a0346de139d0045650a0839a20440d0a415f54dae0cdc0fd"
     },
     {
       "path": "src/zombie/defaults.ts",
@@ -658,8 +658,8 @@
     },
     {
       "path": "src/zombie/intentRules.ts",
-      "bytes": 4036,
-      "sha256": "6144630ac022fb9293e17ba022a5530ea44340f021697fd929042085b9f83d5e"
+      "bytes": 4102,
+      "sha256": "e7738341763a03b57a113bf0d7ba04b7b54258f0e2f81b07df47dae0be854279"
     },
     {
       "path": "src/zombie/investigation.ts",
@@ -738,8 +738,8 @@
     },
     {
       "path": "src/zombie/paths.ts",
-      "bytes": 4422,
-      "sha256": "8ccc6064f994237523070fba137e14f7f579e791002b76fe1c82d25b90e03710"
+      "bytes": 4720,
+      "sha256": "9bf49889e4cbf667afaf5da22dccd025748a4615ac3bf174776f806716358508"
     },
     {
       "path": "src/zombie/projectProfile.ts",
@@ -748,8 +748,8 @@
     },
     {
       "path": "src/zombie/promptBudget.ts",
-      "bytes": 2130,
-      "sha256": "6e0eeb5d7a64190d46c1b351ab665d818e8c85f526512ae7c7739ff855afb1dd"
+      "bytes": 3582,
+      "sha256": "1fd00df3178174111b2708f95f10fc6534cd9043443caa5765c166e7e6554139"
     },
     {
       "path": "src/zombie/protectedRoots.ts",
@@ -828,8 +828,13 @@
     },
     {
       "path": "src/zombie/syllabus.ts",
-      "bytes": 17422,
-      "sha256": "f065a6ad989b37a19727d5a9bd2c81ec5c5d1886f877fbd5928d845cc3651e7e"
+      "bytes": 17763,
+      "sha256": "02752f2ed537aabe519b9fdc0f566028e5d5541ae62d45acce510665e8db505f"
+    },
+    {
+      "path": "src/zombie/syllabusCheckpoint.ts",
+      "bytes": 6569,
+      "sha256": "1c8731ecd8725e05d1b47268147d7bf05a5cb88bdbc46430172e659b2232cbdd"
     },
     {
       "path": "src/zombie/symbols.ts",
@@ -888,8 +893,8 @@
     },
     {
       "path": "test/context.test.ts",
-      "bytes": 40865,
-      "sha256": "4ce468be0137077b1493bd7ee58bdc47eedc4a122518b955bfc4bb47fd5db1a2"
+      "bytes": 41558,
+      "sha256": "621588a402587c54c00346ab45521c07b23defd6817805527fa417f6e116a1d0"
     },
     {
       "path": "test/design.test.ts",
@@ -1033,8 +1038,8 @@
     },
     {
       "path": "test/promptBudget.test.ts",
-      "bytes": 870,
-      "sha256": "59c044bf168d755923c33c50b4dc8f2b7291fc141fe8fe18f995951359be8ca5"
+      "bytes": 1018,
+      "sha256": "d9f7941676e2f5f9b361210ea15dfb35db1200e64cdd851e643595d10db4533c"
     },
     {
       "path": "test/protected.test.ts",
@@ -1090,6 +1095,11 @@
       "path": "test/subagentEnvelope.test.ts",
       "bytes": 3310,
       "sha256": "093de776a3e4e20441d56e1480551587bec6359fe0671ab63209bbb7bce13092"
+    },
+    {
+      "path": "test/syllabusCheckpoint.test.ts",
+      "bytes": 3302,
+      "sha256": "ddb7c53e95ba20ea8a7c481790cfda1cc9e2ba223db9b3d7058286f195a97342"
     },
     {
       "path": "test/symbols.test.ts",

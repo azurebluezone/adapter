@@ -19,6 +19,8 @@ import type { JudgeRuntimeState } from "./intentJudge.ts";
 import { discoverTechnologyProfiles } from "./projectProfile.ts";
 import { roadmapSummary } from "./roadmap.ts";
 import { skillLiteSection, type SkillLiteSection } from "./skillLibrary.ts";
+import { reportPromptBudget } from "./promptBudget.ts";
+import { syllabusCheckpointView } from "./syllabusCheckpoint.ts";
 import { allowedSpecialistTargets, canDelegate, MAX_PARALLEL_SPECIALISTS } from "../roster.ts";
 
 export const CONTEXT_LIMITS = {
@@ -38,7 +40,10 @@ export const CONTEXT_LIMITS = {
   memoryTotal: 1100,
   // Two YAML skill-lite cards: the trigger, the first steps and provenance.
   skillLite: 700,
-  total: 9000,
+  // The checkpoint line, contract template and budget report are governance
+  // text, not project bulk. Keep 600 chars of headroom so the stewards and
+  // memory tail are not clipped by them.
+  total: 9600,
 } as const;
 
 // Which SSOT sections each role actually needs. A documentation agent does not
@@ -62,6 +67,23 @@ const SSOT_SECTION_BUDGET: Record<string, number> = {
   "## 2. Detected technologies": 260,
   "## 3. Structure": 420,
 };
+
+// The validator is strict: the exact request line, real commands, distinct
+// observable markers. A worked card in the pack is cheaper than a rejected
+// open call and a lost turn.
+const GOAL_CONTRACT_TEMPLATE = [
+  "### Goal contract template (replace every <...>)",
+  "goal: <one-line outcome> | input: <the user's exact request>",
+  "scope: src/..., test/...",
+  "expected: PACK_OK",
+  "check: <real command> && printf 'PACK_OK\\n'",
+  "match: contains",
+  "intentChecklist:",
+  "  - requirement: <request term plus outcome>",
+  "    check: <real command for this row>",
+  "    expected: ROW1_OK",
+  "    match: contains",
+].join("\n");
 
 // Who owns each context surface. The UI line names them so a user can see that
 // SSOT, syllabus and memory are being managed, not silently assumed.
@@ -319,6 +341,14 @@ function syllabusExcerpt(text: string, userMessage: string): string {
   const newestIndex = lessons.length - 1;
   const newest = lessons[newestIndex].trim();
   const onboardingIndex = lessons.findLastIndex((entry) => ONBOARDING_MARKER.test(entry));
+  const view = syllabusCheckpointView(text);
+  const checkpointLine = view
+    ? `Latest checkpoint: lessons ${view.checkpoint.from}-${view.checkpoint.to} (${
+        view.checkpoint.recordedFrom || "date unknown"
+      } to ${view.checkpoint.recordedTo || "date unknown"}, ${view.checkpoint.bytes}B, sha256 ${view.checkpoint.sha256.slice(0, 12)}); delta: ${
+        view.delta.length === 1 ? `lesson ${view.checkpoint.to + 1}` : `lessons ${view.checkpoint.to + 1}-${lessons.length}`
+      }.`
+    : "";
   const terms = extractTerms(userMessage).map((term) => term.toLowerCase());
   const relevant = lessons
     .map((entry, index) => ({
@@ -326,11 +356,20 @@ function syllabusExcerpt(text: string, userMessage: string): string {
       index,
       score: terms.reduce((score, term) => score + Number(entry.toLowerCase().includes(term)), 0),
     }))
-    .filter(({ index, score }) => index !== newestIndex && index !== onboardingIndex && score > 0)
+    .filter(
+      ({ index, score }) =>
+        index !== newestIndex &&
+        index !== onboardingIndex &&
+        score > 0 &&
+        (!view || index >= view.deltaStart),
+    )
     .sort((a, b) => b.score - a.score || b.index - a.index)
     .slice(0, 2)
     .sort((a, b) => a.index - b.index);
-  const header = `Newest of ${lessons.length} lessons (newest last). Full history: read_syllabus.`;
+  const header = [
+    `Newest of ${lessons.length} lessons (newest last). Full history: read_syllabus.`,
+    ...(checkpointLine ? [checkpointLine] : []),
+  ].join("\n");
   const blocks: string[] = [];
   if (onboardingIndex >= 0) {
     blocks.push(clip(onboardingExcerpt(lessons[onboardingIndex]), CONTEXT_LIMITS.onboarding));
@@ -496,6 +535,27 @@ export function buildContextPack(
     ? `- May launch: ${delegationTargets.join(", ")} (max ${MAX_PARALLEL_SPECIALISTS} per batch, never a chair or yourself). Call \`subagent_context\` first, then pass its rendered prefix to \`subagent\`.`
     : "- No delegation targets: finish your own slice.";
 
+  // Report the components this plugin actually prepares for the prompt. The
+  // pack's own header/footer bytes are not counted here (the line would have
+  // to include itself), so the uiLine carries the final pack size.
+  const memoryBody = memorySummary(recent);
+  const templateIncluded = openProjectContracts.length === 0;
+  const budget = reportPromptBudget([
+    { name: "rules", bytes: Buffer.byteLength(rules, "utf8") },
+    { name: "ssot", bytes: ssotExcerptBytes },
+    { name: "syllabus", bytes: syllabusExcerptBytes },
+    {
+      name: "request",
+      bytes: String(userMessage ?? "").trim()
+        ? Buffer.byteLength(clip(userMessage, CONTEXT_LIMITS.request), "utf8")
+        : 0,
+    },
+    { name: "focus", bytes: Buffer.byteLength(focusBody, "utf8") },
+    { name: "memory", bytes: Buffer.byteLength(memoryBody, "utf8") },
+    { name: "skills", bytes: skillLite ? Buffer.byteLength(skillLite.text, "utf8") : 0 },
+    { name: "template", bytes: templateIncluded ? Buffer.byteLength(GOAL_CONTRACT_TEMPLATE, "utf8") : 0 },
+  ]);
+
   const lines = [
     "## ZombieCoder Compact Context Pack",
     "",
@@ -523,6 +583,7 @@ export function buildContextPack(
     ...(investigation ? ["### Latest investigation (syllabus)", investigation, ""] : []),
     "### Pre-work gate — goal contract",
     ...gate,
+    ...(templateIncluded ? ["", GOAL_CONTRACT_TEMPLATE] : []),
     "",
     "### Judge state",
     ...judgeLines,
@@ -552,6 +613,7 @@ export function buildContextPack(
     "- No plan longer than the next action; one reviewer only for a named slice; after two failed attempts stop and report the blocker.",
     "- Reply shape: result, then evidence (path:line, command exit code or marker), then next action. Quote the marker, not the whole tool transcript.",
     "- Writing duty: a substantive result must leave a syllabus lesson (`append_syllabus`) or close the open contract; a result without a lesson is incomplete.",
+    `- ${budget.text}`,
     "",
     ...(focusBody ? [`### Focus files — from the user's message (${Buffer.byteLength(focusBody, "utf8")}B)`, focusBody, ""] : []),
     "### Intent routing (deterministic hint)",
@@ -576,7 +638,7 @@ export function buildContextPack(
     "- Version-sensitive claim: `websearch` the official docs and cite the URL; model memory is UNVERIFIED.",
     "",
     `### Session memory (${memory.recent} in RAM, newest ${KEEP_RECENT} kept; ${memory.archives} archives) — steward: ${CONTEXT_OWNERS.memory.agent}`,
-    memorySummary(recent),
+    memoryBody,
     ...(runtime.continuation?.length
       ? [
           "### Active contract continuation from its opening session",

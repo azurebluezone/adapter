@@ -41,6 +41,14 @@ export function syllabusFile(projectRoot: string): string {
 }
 
 /**
+ * Derived checkpoint index over the append-only syllabus. It is a cache of
+ * ledger ranges, never the ledger itself, and lives outside the lesson file.
+ */
+export function syllabusIndexFile(projectRoot: string): string {
+  return path.join(zombieRoot(projectRoot), "syllabus-index.json");
+}
+
+/**
  * Shared skill store at the install root. `installRoot` is OpenCode's config
  * directory (`~/.config/opencode` for a global install, `<project>/.opencode`
  * for a project-local install), not a working directory.
