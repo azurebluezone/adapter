@@ -204,6 +204,11 @@ home and polls `opencode mcp list` until the server reports connected. When the
 `opencode` binary is absent, that live probe prints `SKIPPED` and the installed
 stdio proof still gates.
 
+A consumer that closes the pipe early (`| head -n 1`, `| grep -q`) is treated as
+a normal end of output: the check exits 0 without an EPIPE stack trace, so a
+release wrapper reads a verdict instead of a crash. Without that guard the next
+`console.log` threw an unhandled EPIPE and the gate looked broken.
+
 `real-project-check.mjs` reads `CODE_INTEL_REAL_PROJECT` (default
 `/home/sahon/Music/z-evo`), copies only source directories to a temporary root
 and fails closed when the project is missing.

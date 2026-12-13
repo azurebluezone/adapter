@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-13T00:21:01.403Z",
+  "generated_at": "2026-12-13T00:30:14.204Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "e37773f8ffc89515b6b6411ab9fbaa432f33a62a30c85db932ef844ec01dcc3a",
+  "root_sha256": "d6a6efc7605220b328fccc9476994864958fc1d950d0f133d59111607c4cd2cf",
   "file_count": 250,
-  "total_bytes": 2337758,
+  "total_bytes": 2338545,
   "git": {
-    "commit": "05f900b",
+    "commit": "6fb7b65",
     "branch": "main",
     "dirty": true
   },
@@ -233,8 +233,8 @@
     },
     {
       "path": "mcp/code-intel/phase5-check.mjs",
-      "bytes": 12601,
-      "sha256": "14838c089af4ca5dc48b5f9c33824ec107aadc9081a385e47c5a22953800c1e7"
+      "bytes": 13080,
+      "sha256": "29082b26da437ff7305be85ca898771c09f45fbd86ffffba47b02bf1baecf01b"
     },
     {
       "path": "mcp/code-intel/php.mjs",
@@ -243,8 +243,8 @@
     },
     {
       "path": "mcp/code-intel/README.md",
-      "bytes": 10643,
-      "sha256": "feb67823e908c7eddb24ded6d28cee2aa04ac7d573eb303962108ae802bfb6ca"
+      "bytes": 10949,
+      "sha256": "af5f420ddb8c141bf463c57d67b7e462c00ac1618fe8bda8b52ff2b828a98725"
     },
     {
       "path": "mcp/code-intel/real-project-check.mjs",
@@ -403,8 +403,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 4022,
-      "sha256": "ecec47eb583b4a27f02b6b574287eb44b2dc02f9f96ae01a69c897f351053d97"
+      "bytes": 4024,
+      "sha256": "cabaf14d7da0ca4f4447fa5b4b5ea50a7680d14b7374c97f8a4cd9803b72db51"
     },
     {
       "path": "scripts/agent-model-sync-probe.mjs",

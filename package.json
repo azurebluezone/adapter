@@ -53,7 +53,7 @@
     "mcp:code-intel:phase2": "node mcp/code-intel/phase2-check.mjs",
     "mcp:code-intel:phase3": "node mcp/code-intel/phase3-check.mjs",
     "mcp:code-intel:phase4": "node mcp/code-intel/phase4-check.mjs",
-  "mcp:code-intel:phase5": "node mcp/code-intel/phase5-check.mjs",
+    "mcp:code-intel:phase5": "node mcp/code-intel/phase5-check.mjs",
     "mcp:code-intel:real": "node mcp/code-intel/real-project-check.mjs"
   },
   "engines": {

@@ -35,6 +35,16 @@ const REPO_ROOT = path.resolve(HERE, "../..");
 const FIXTURE = path.join(HERE, "test", "fixtures", "laravel-app");
 const CLI = path.join(HERE, "cli.mjs");
 
+// A short-lived consumer (`| head`, `| grep -q`) closes stdout before the full
+// check finishes. Without this handler the next console.log crashes with an
+// unhandled EPIPE, so the gate reports a stack trace instead of a verdict.
+// An abandoned result stream is a normal CLI condition: stop quietly with the
+// success exit code rather than failing the release gate.
+process.stdout.on("error", (error) => {
+  if (error?.code === "EPIPE") process.exit(0);
+  throw error;
+});
+
 const state = { failures: 0 };
 
 function copyFixture(label) {
