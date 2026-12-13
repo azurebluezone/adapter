@@ -256,6 +256,46 @@ test("read-only and trivial turns do not require a contract", () => {
   assert.equal(freshRead.run.phase, "footprint", "a fresh syllabus blocks even read-only work");
 });
 
+test("INTAKE_EVIDENCE_OK: a fast-path read-only turn can read evidence in intake but never write", () => {
+  // The fast path answers from intake, so intake must expose the read-only
+  // evidence tools, not only the footprint phase. A live turn failed exactly
+  // here: `tool "read" is not allowed during intake. Allowed next phase: respond`.
+  for (const controller of AGENT_CONTROLLERS) {
+    for (const tool of ["read", "grep", "glob"]) {
+      assert.equal(
+        controller.allows(tool, "intake"),
+        true,
+        `${controller.id}: ${tool} must be usable in intake so a fast-path turn can inspect the named file`,
+      );
+    }
+    for (const tool of ["edit", "shell", "patch_preview"]) {
+      assert.equal(
+        controller.allows(tool, "intake"),
+        false,
+        `${controller.id}: ${tool} must stay denied in intake`,
+      );
+    }
+  }
+
+  const turn = beginTurn({
+    sessionID: "ses_intake_read",
+    agentID: "tuhin",
+    message: "check src/plugin.ts",
+  });
+  assert.equal(turn.run.taskKind, "readonly");
+  assert.equal(turn.run.fastPath, true);
+  assert.equal(turn.run.phase, "intake", "the fast path never leaves intake");
+
+  const after = applyToolEvent(turn.run, { tool: "read", event: { status: "completed" } });
+  assert.ok(after);
+  assert.equal(after.phase, "intake");
+  assert.ok(
+    after.steps.some((step) => step.tool === "read" && step.ok),
+    "the read must be recorded as a real evidence step",
+  );
+  assert.equal(getAgentController("tuhin")?.allows("edit", after.phase), false);
+});
+
 test("general web research skips the project walk but still requires web evidence", () => {
   const web = beginTurn({
     sessionID: "ses_web",

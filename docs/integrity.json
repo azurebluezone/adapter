@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-13T19:04:12.357Z",
+  "generated_at": "2026-12-13T19:18:28.362Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "0a3c35995339c0a92767e85c629b774944eb5497edd48e02896c6f299a31de31",
+  "root_sha256": "27f51bda4ae3c5f92bf19c377c576e3f06882d4f1be04f6bc4df04a760da94ff",
   "file_count": 252,
-  "total_bytes": 2359067,
+  "total_bytes": 2360989,
   "git": {
-    "commit": "51f38de",
+    "commit": "5688fb0",
     "branch": "main",
     "dirty": true
   },
@@ -588,8 +588,8 @@
     },
     {
       "path": "src/agents/defaults.ts",
-      "bytes": 9335,
-      "sha256": "f10512353fc6be54e6894cb8ac17a8366c2e561040aa14785bf057b9a30a7b2c"
+      "bytes": 9719,
+      "sha256": "0589003f75c9df6825af5603628029a4d44ccc424a49285684a3709358429b2b"
     },
     {
       "path": "src/agents/domainRouting.ts",
@@ -1008,8 +1008,8 @@
     },
     {
       "path": "test/agents.test.ts",
-      "bytes": 21640,
-      "sha256": "97e1236634d258b90e0fe72a547df1e58a6b8b022c63c520c853a3fcb28c519d"
+      "bytes": 23178,
+      "sha256": "91b7092ccc5e0380dae5477dceb2de88262a71bb631b1375f3eb36c32ed7afbd"
     },
     {
       "path": "test/audit-install.test.ts",

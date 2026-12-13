@@ -60,6 +60,14 @@ export function mcpToolAllowedInPhase(
 
 export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> = {
   intake: [
+    // A small read-only turn takes the fast path and answers from this phase
+    // without ever reaching footprint or investigate. Denying evidence reads
+    // here forced such a turn to answer from memory (or fail) even when the
+    // request named a real file. These three are read-only; every write tool
+    // and shell stay out of intake.
+    "read",
+    "grep",
+    "glob",
     "get_working_directory",
     "read_ssot",
     "read_syllabus",
