@@ -7,21 +7,21 @@
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  d6a6efc7605220b328fccc9476994864958fc1d950d0f133d59111607c4cd2cf  ║
-║  files 250 · bytes 2338545 · base 6fb7b65 · dirty                        ║
+║  root  6370c4a6f9014042c73d578d7c64a89be07e35e73b819c3556c858992a067ef7  ║
+║  files 250 · bytes 2339636 · base 4c8c9e4 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2026-12-13T00:30:14.204Z` |
-| Base commit | `6fb7b65` |
+| Generated (UTC) | `2026-12-13T00:45:08.714Z` |
+| Base commit | `4c8c9e4` |
 | Branch | `main` |
 | Code tree | `dirty` |
 | Files | 250 |
-| Bytes | 2338545 |
-| Root SHA-256 | `d6a6efc7605220b328fccc9476994864958fc1d950d0f133d59111607c4cd2cf` |
+| Bytes | 2339636 |
+| Root SHA-256 | `6370c4a6f9014042c73d578d7c64a89be07e35e73b819c3556c858992a067ef7` |
 
 ## Scope
 
@@ -91,7 +91,7 @@ npm run integrity:check
 | `mcp/code-intel/phase4-check.mjs` | 7331 | `5569b5b53c629f3c993f0b0902ec73b5874346d774b274ecc25349108dfe6eba` |
 | `mcp/code-intel/phase5-check.mjs` | 13080 | `29082b26da437ff7305be85ca898771c09f45fbd86ffffba47b02bf1baecf01b` |
 | `mcp/code-intel/php.mjs` | 21822 | `3adc89c95f34dc99a55fa8a9daaf7664adc6a527f5e4947145aac49f0b119a15` |
-| `mcp/code-intel/README.md` | 10949 | `af5f420ddb8c141bf463c57d67b7e462c00ac1618fe8bda8b52ff2b828a98725` |
+| `mcp/code-intel/README.md` | 12040 | `8917049722def1265dbc260353189ac4a64550ea807b5040a93f08ad18133445` |
 | `mcp/code-intel/real-project-check.mjs` | 6512 | `c80ff070999c8dd18081a200f102d1e654c2d883449a1d9645c2614bbcdef9fe` |
 | `mcp/code-intel/report.mjs` | 7555 | `817e5e0bda75121b718ddd681090a686eaea55aa4eda54999857b694b33f6d68` |
 | `mcp/code-intel/selfcheck.mjs` | 7766 | `3edd4c2ae9c057d4f95fc81a60f087b95a8f1b544e5a78aecfc399a129eafd6c` |

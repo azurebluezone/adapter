@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-13T00:30:14.204Z",
+  "generated_at": "2026-12-13T00:45:08.714Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "d6a6efc7605220b328fccc9476994864958fc1d950d0f133d59111607c4cd2cf",
+  "root_sha256": "6370c4a6f9014042c73d578d7c64a89be07e35e73b819c3556c858992a067ef7",
   "file_count": 250,
-  "total_bytes": 2338545,
+  "total_bytes": 2339636,
   "git": {
-    "commit": "6fb7b65",
+    "commit": "4c8c9e4",
     "branch": "main",
     "dirty": true
   },
@@ -243,8 +243,8 @@
     },
     {
       "path": "mcp/code-intel/README.md",
-      "bytes": 10949,
-      "sha256": "af5f420ddb8c141bf463c57d67b7e462c00ac1618fe8bda8b52ff2b828a98725"
+      "bytes": 12040,
+      "sha256": "8917049722def1265dbc260353189ac4a64550ea807b5040a93f08ad18133445"
     },
     {
       "path": "mcp/code-intel/real-project-check.mjs",

@@ -186,6 +186,34 @@ file and runtime dispatch remain outside the static graph instead of becoming
 guesses. Phase 5 asserts these negatives against the fixture: a dynamic value
 needs a manual read of the source, not a guessed node.
 
+## Installed copy
+
+The installer and updater register every bundled server under
+`<config-dir>/mcp/<name>/server.mjs`, add it to `mcp.servers`, and add the name
+to the plugin's `mcpAllow` list. For code-intel the entry points at
+`<config-dir>/mcp/code-intel/server.mjs`. Verify the installed copy from
+outside the server:
+
+```bash
+opencode mcp list
+# cdp, code-intel, image-brand and public-api all report connected
+```
+
+The updater's audit also runs the `mcp.code-intel` probe and prints
+`PASS mcp.code-intel` after the server answers `tools/list` over stdio. If
+`code-intel` is missing while the other bundled servers are listed, the
+installed tree predates the server: run the updater against the root that holds
+`opencode.json`, then restart the OpenCode app or service. The updater backs up
+the config, copies the bundled servers, refreshes `mcp.servers` and `mcpAllow`,
+and audits the result.
+
+```bash
+node bin/update-install.mjs --config-dir ~/.opencode
+```
+
+A `~/.config/opencode/opencode.json` symlink keeps reading the same file, so
+only the self-contained root needs the update.
+
 ## Checks
 
 ```bash
