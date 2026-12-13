@@ -1,4 +1,4 @@
-# code-intel (Phases 1-4)
+# code-intel (Phases 1-5)
 
 A local, read-only code intelligence MCP server and CLI for TypeScript,
 JavaScript and PHP/Laravel. It answers "where is this symbol, what breaks if I
@@ -16,6 +16,10 @@ It does not edit code, call the network, or store source text.
   `map`, and a static HTML report.
 - **Phase 4**: Blade view edges, JS/Blade `fetch`/`axios` to route edges,
   config/env key usage edges, middleware/table/view flow layers.
+- **Phase 5**: trust gates: stale graph warning plus CLI `--strict` (exit 3),
+  negative tests for dynamic routes/views/URLs, a secret guard proving `.env`
+  and config values never reach the graph or report, an installed-artifact
+  stdio proof and a temp-home live MCP check.
 
 ## Tools
 
@@ -43,13 +47,24 @@ node mcp/code-intel/cli.mjs callgraph UserController::index --root /path/to/proj
 node mcp/code-intel/cli.mjs map --root /path/to/project --domain Order
 node mcp/code-intel/cli.mjs map --root /path/to/project
 node mcp/code-intel/cli.mjs stale --root /path/to/project
+node mcp/code-intel/cli.mjs where User --root /path/to/project --strict
 node mcp/code-intel/cli.mjs status --root /path/to/project
 node mcp/code-intel/cli.mjs report --root /path/to/project \
   --out .zombiecoder/code-intel/report.html --title "Project map"
 ```
 
 Every command prints JSON and exits 0 on success, 1 on a code-intel error.
-An unknown symbol is `found:false`, not an error.
+An unknown symbol is `found:false`, not an error. `--strict` is the one
+exception: a stale graph exits 3 with `STALE_INDEX` (see below).
+
+## Stale answers
+
+Every query result carries a `stale` block with changed/added/removed files.
+When the graph is stale the CLI prints `WARN Graph is stale: ...` on stderr and
+still answers. `--strict` turns that warning into a refusal: no JSON answer,
+`STALE_INDEX` on stderr and exit code 3, so a script never trusts an old graph.
+Running `index` clears the warning. MCP clients should read the `stale` block
+and index first when `stale.stale` is true.
 
 ## HTML report
 
@@ -128,7 +143,10 @@ instead of guessed.
 - Stored: relative paths, file hashes, sizes, mtimes, symbol names, line numbers,
   edge kinds, middleware names, config and env key names and parser versions.
 - Not stored: source text, config values, environment values, secrets, network
-  data.
+  data. `.env` files are not indexed at all (dotfile skip), and config values
+  never enter a node: only the key name such as `payments.password` is stored.
+  Phase 5 asserts both the database bytes and the HTML report against a fixture
+  secret.
 - `.zombiecoder/` is ignored by the project `.gitignore`, so the graph is local.
 - The target project is read-only; the only writes are the database file and an
   explicitly requested report path inside the project root.
@@ -161,9 +179,12 @@ PHP parser version is `3`, Blade parser version is `1`; `parser_version` reports
 ## Not resolved
 
 Service-container binding, facade dispatch, middleware alias to class mapping,
-dynamic route registration, Blade component classes and tags, view names built
-from variables, JS URL templates, inheritance beyond the declared file and
-runtime dispatch remain outside the static graph instead of becoming guesses.
+dynamic route registration (`Route::get($uri, ...)` and concatenated URIs),
+Blade component classes and tags, view names built from variables, JS URL
+templates (`` `/users/${id}` ``), external URLs, inheritance beyond the declared
+file and runtime dispatch remain outside the static graph instead of becoming
+guesses. Phase 5 asserts these negatives against the fixture: a dynamic value
+needs a manual read of the source, not a guessed node.
 
 ## Checks
 
@@ -172,9 +193,16 @@ node mcp/code-intel/selfcheck.mjs          # live stdio MCP surface on this repo
 node mcp/code-intel/phase2-check.mjs       # Laravel fixture: routes/models/map/flow
 node mcp/code-intel/phase3-check.mjs       # CLI, incremental, callgraph, domain map, report
 node mcp/code-intel/phase4-check.mjs       # Blade/JS/config/env edges and flow layers
+node mcp/code-intel/phase5-check.mjs       # stale/negative/secret/installed/live-MCP gates
 node mcp/code-intel/real-project-check.mjs # bounded copy of a real Laravel project
 node --test mcp/code-intel/test/*.test.mjs # unit suite
 ```
+
+`phase5-check.mjs` copies the server into a temporary install root, answers a
+real stdio `tools/call`, then registers the same copy in a temporary OpenCode
+home and polls `opencode mcp list` until the server reports connected. When the
+`opencode` binary is absent, that live probe prints `SKIPPED` and the installed
+stdio proof still gates.
 
 `real-project-check.mjs` reads `CODE_INTEL_REAL_PROJECT` (default
 `/home/sahon/Music/z-evo`), copies only source directories to a temporary root

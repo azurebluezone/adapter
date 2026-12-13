@@ -1204,7 +1204,7 @@ path সহ বসে (`node bin/install.mjs --yes --with-local-mcp`)। আগ�
 | Server | Tools | কাজ |
 |---|---|---|
 | `image-brand` | 6 | PD/CC0 ছবি search (`image_search`), provenance সহ download (`image_fetch`), বাংলা title+logo branding (`image_brand`), exact-size clean crop (`image_fit`), batch (`image_batch`), site decoration (`web_decorate`: logo, hero, OG, card, HTML/CSS, sha256 manifest) |
-| `code-intel` | 8 | Read-only code graph: `index`, `where` (definition + callers), `impact` (reverse-edge blast radius), `map` (file graph or domain context map), `flow` (route → middleware → controller → model → table → view), `callgraph` (focused symbol graph), `stale`, `status`; TypeScript/JavaScript AST plus convention-aware PHP/Laravel and Blade, JS fetch/axios → route and config/env usage edges, `file:line` evidence, sha256 graph hash; CLI ও static HTML report একই function ব্যবহার করে |
+| `code-intel` | 8 | Read-only code graph: `index`, `where` (definition + callers), `impact` (reverse-edge blast radius), `map` (file graph or domain context map), `flow` (route → middleware → controller → model → table → view), `callgraph` (focused symbol graph), `stale`, `status`; TypeScript/JavaScript AST plus convention-aware PHP/Laravel and Blade, JS fetch/axios → route and config/env usage edges, `file:line` evidence, sha256 graph hash; CLI ও static HTML report একই function ব্যবহার করে; stale graph-এ warning এবং CLI `--strict` stale answer refuse করে (exit 3) |
 | `public-api` | 8 | Wikipedia search/page/onthisday/featured, weather, currency, country, QR PNG |
 | `cdp` | 12 | আসল Chromium-এর CDP backend: `status`, `launch`, `targets`, `navigate`, `dom`, `markers` (headings/landmarks/data-*/aria-*/missing-alt/unnamed controls/duplicate ids), `audit` (markers + console + exceptions + network errors এক pass-এ), `screenshot` (exact viewport PNG/JPEG + real pixel size), `console`, `network`, `act` (click/focus/fill), `eval` |
 
@@ -1667,8 +1667,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  337cdb16c7ce67df88611b345522048e875c84e736f1693ca7f2fbf9dc2db1d2  ║
-║  files 249 · bytes 2317245 · base d0f99b4 · dirty                        ║
+║  root  e37773f8ffc89515b6b6411ab9fbaa432f33a62a30c85db932ef844ec01dcc3a  ║
+║  files 250 · bytes 2337758 · base 05f900b · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1676,7 +1676,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-12T23:47:29.333Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-13T00:21:01.403Z
 
 </div>
 <!-- INTEGRITY:END -->

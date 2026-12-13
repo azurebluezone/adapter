@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import {
   CodeIntelError,
@@ -47,6 +48,24 @@ function fixture() {
 
 function cleanup(root) {
   fs.rmSync(root, { recursive: true, force: true });
+}
+
+function graphRows(root, type) {
+  const db = new DatabaseSync(path.join(root, ".zombiecoder", "code-intel", "graph.sqlite"));
+  try {
+    return db.prepare("SELECT name, name_path, file FROM nodes WHERE type = ?").all(type);
+  } finally {
+    db.close();
+  }
+}
+
+function graphFiles(root) {
+  const db = new DatabaseSync(path.join(root, ".zombiecoder", "code-intel", "graph.sqlite"));
+  try {
+    return db.prepare("SELECT path FROM files").all().map((row) => row.path);
+  } finally {
+    db.close();
+  }
 }
 
 function laravelFixture({ typescript = true } = {}) {
@@ -119,6 +138,92 @@ test("a changed file is stale and the next index rewrites the hash", () => {
     assert.notEqual(second.graph_hash, first.graph_hash);
     assert.equal(second.files.changed, 1);
     assert.equal(staleProject(root).stale, false);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("a stale graph carries a warning and clears it after reindex", () => {
+  const root = fixture();
+  try {
+    indexProject({ root, force: true });
+    assert.equal(whereSymbol(root, "shared").stale.warning, null);
+    fs.writeFileSync(
+      path.join(root, "src", "b.ts"),
+      'import { shared } from "./a.ts";\n\nexport function use(): number {\n  return shared(3);\n}\n',
+    );
+    const stale = whereSymbol(root, "shared");
+    assert.equal(stale.stale.stale, true);
+    assert.match(stale.stale.warning, /Graph is stale: 1 file/);
+    assert.match(staleProject(root).warning, /Graph is stale: 1 file/);
+    indexProject({ root });
+    assert.equal(whereSymbol(root, "shared").stale.warning, null);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test("dynamic routes, views and URLs produce no guessed nodes", () => {
+  const root = laravelFixture({ typescript: false });
+  try {
+    fs.writeFileSync(
+      path.join(root, "routes", "dynamic.php"),
+      "<?php\n\nuse Illuminate\\Support\\Facades\\Route;\n\n$uri = '/dynamic-route';\nRoute::get($uri, function () {\n    return 'dynamic';\n});\nRoute::get('/computed-' . 'route', function () {\n    return 'computed';\n});\n",
+    );
+    fs.writeFileSync(
+      path.join(root, "resources", "views", "dynamic.blade.php"),
+      "@extends($layout)\n@include($partial)\n@include('users.row')\n{{ route($routeName) }}\n{{ url($dynamicPath) }}\n",
+    );
+    fs.writeFileSync(
+      path.join(root, "resources", "js", "dynamic.js"),
+      'const url = "/variable-call";\nfetch(url);\nfetch("https://example.com/external");\naxios.get(`/users/${id}`);\nfetch("/static-call", { method: "GET" });\n$.post(dynamicPath);\n',
+    );
+    indexProject({ root, force: true });
+
+    const routes = graphRows(root, "route").map((row) => row.name);
+    assert.ok(routes.includes("GET /users"), "static fixture route missing");
+    assert.equal(routes.some((name) => /computed|dynamic-route/.test(name)), false);
+
+    const calls = graphRows(root, "http_call").map((row) => row.name);
+    assert.ok(calls.includes("HTTP GET /static-call"), "static HTTP call missing");
+    assert.equal(calls.some((name) => name.includes("${")), false);
+    assert.equal(calls.some((name) => name.includes("example.com")), false);
+    assert.equal(calls.some((name) => name.includes("/variable-call")), false);
+
+    assert.equal(whereSymbol(root, "HTTP GET /users/${id}").found, false);
+    assert.equal(whereSymbol(root, "HTTP GET https://example.com/external").found, false);
+    assert.equal(whereSymbol(root, "GET /computed-' . 'route").found, false);
+  } finally {
+    cleanup(root);
+  }
+});
+
+test(".env and config values never reach the graph or the report", () => {
+  const root = laravelFixture({ typescript: false });
+  try {
+    const envSecret = "phase5-env-secret-9f1c2ab7";
+    const configSecret = "phase5-config-secret-4d2e8f01";
+    fs.writeFileSync(path.join(root, ".env"), `APP_KEY=${envSecret}\nDB_PASSWORD=${envSecret}\n`);
+    fs.writeFileSync(
+      path.join(root, "config", "payments.php"),
+      `<?php\n\nreturn [\n    'password' => '${configSecret}',\n];\n`,
+    );
+    indexProject({ root, force: true });
+
+    const dbBytes = fs.readFileSync(path.join(root, ".zombiecoder", "code-intel", "graph.sqlite"));
+    assert.equal(dbBytes.includes(Buffer.from(envSecret)), false);
+    assert.equal(dbBytes.includes(Buffer.from(configSecret)), false);
+    assert.ok(graphRows(root, "config").some((row) => row.name === "payments.password"));
+    assert.ok(graphRows(root, "env").some((row) => row.name === "APP_ENV"));
+    assert.equal(graphFiles(root).some((rel) => rel === ".env" || rel.startsWith(".env")), false);
+
+    writeReport(root, ".zombiecoder/code-intel/test-report.html");
+    const html = fs.readFileSync(
+      path.join(root, ".zombiecoder/code-intel/test-report.html"),
+      "utf8",
+    );
+    assert.equal(html.includes(envSecret), false);
+    assert.equal(html.includes(configSecret), false);
   } finally {
     cleanup(root);
   }

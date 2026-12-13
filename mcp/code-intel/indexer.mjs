@@ -40,7 +40,7 @@ import {
   parseBlade,
 } from "./blade.mjs";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.0";
 export const SCHEMA_VERSION = "1";
 export const PARSER_NAME = "typescript+php+blade";
 export const PRECISION = "syntactic+convention";
@@ -721,6 +721,8 @@ function collectWebCalls(text, lineFor) {
   const addCall = (method, rawPath, position) => {
     const pathValue = String(rawPath ?? "").trim();
     if (!pathValue.startsWith("/") || pathValue.startsWith("//")) return;
+    // A template literal with interpolation is runtime data, not a static path.
+    if (pathValue.includes("${")) return;
     const clean = pathValue.split("?")[0].split("#")[0];
     if (!clean) return;
     const line = lineFor(position);
@@ -752,7 +754,7 @@ function collectWebCalls(text, lineFor) {
   const routeRe = /\broute\s*\(\s*(['"`])([^'"`]+)\1/g;
   while ((match = routeRe.exec(masked)) !== null) {
     const name = match[2].trim();
-    if (!name) continue;
+    if (!name || name.includes("${")) continue;
     const line = lineFor(match.index);
     const key = `${name}:${line}`;
     if (seenRoutes.has(key)) continue;
@@ -1554,13 +1556,18 @@ function staleFromDb(db, root) {
     else if (indexed.get(rel) !== hash) changed.push(rel);
   }
   for (const rel of indexed.keys()) if (!current.has(rel)) removed.push(rel);
+  const stale = changed.length + added.length + removed.length > 0;
+  const affected = changed.length + added.length + removed.length;
   return {
-    stale: changed.length + added.length + removed.length > 0,
+    stale,
     changed: changed.sort(),
     added: added.sort(),
     removed: removed.sort(),
     scanned: current.size,
     truncated: scan.truncated,
+    warning: stale
+      ? `Graph is stale: ${affected} file(s) changed, added or removed since the last index. Run index before trusting this answer.`
+      : null,
   };
 }
 

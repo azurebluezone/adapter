@@ -302,6 +302,10 @@ function parseRouteLevel(code, offsetLine, prefix, routes, groupMiddleware = [])
   while ((route = routeRe.exec(skeleton)) !== null) {
     const verb = route[1].toLowerCase();
     const uri = route[3];
+    // A match that spans the opening delimiter is a concatenation, not a
+    // literal. Quotes of the other kind are legal inside a PHP string and stay;
+    // the Mermaid renderer sanitizes them.
+    if (uri.includes(route[2])) continue;
     const actionStart = route.index + route[0].length;
     const tail = skeleton.slice(actionStart, actionStart + 400);
     let action = { kind: "unresolved" };

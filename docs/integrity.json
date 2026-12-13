@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-12T23:47:29.333Z",
+  "generated_at": "2026-12-13T00:21:01.403Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "337cdb16c7ce67df88611b345522048e875c84e736f1693ca7f2fbf9dc2db1d2",
-  "file_count": 249,
-  "total_bytes": 2317245,
+  "root_sha256": "e37773f8ffc89515b6b6411ab9fbaa432f33a62a30c85db932ef844ec01dcc3a",
+  "file_count": 250,
+  "total_bytes": 2337758,
   "git": {
-    "commit": "d0f99b4",
+    "commit": "05f900b",
     "branch": "main",
     "dirty": true
   },
@@ -208,13 +208,13 @@
     },
     {
       "path": "mcp/code-intel/cli.mjs",
-      "bytes": 5574,
-      "sha256": "dc004452d24a97c86c1682ad513ba124cf572cb08a3647fce11399279939f1a4"
+      "bytes": 6459,
+      "sha256": "680ca3e7b0c217dc7ee84834bc0912ea2d1d0c2847e1748d4f1e016767976e6b"
     },
     {
       "path": "mcp/code-intel/indexer.mjs",
-      "bytes": 92505,
-      "sha256": "a56addf787c320321c9d8c96babd2dae03855a8a044612be85c87b86cc4c8255"
+      "bytes": 92900,
+      "sha256": "898f07c8795f5cd806da6bb0074d61a9ef0be47014de23b488a1b3aae1d0ffa7"
     },
     {
       "path": "mcp/code-intel/phase2-check.mjs",
@@ -232,14 +232,19 @@
       "sha256": "5569b5b53c629f3c993f0b0902ec73b5874346d774b274ecc25349108dfe6eba"
     },
     {
+      "path": "mcp/code-intel/phase5-check.mjs",
+      "bytes": 12601,
+      "sha256": "14838c089af4ca5dc48b5f9c33824ec107aadc9081a385e47c5a22953800c1e7"
+    },
+    {
       "path": "mcp/code-intel/php.mjs",
-      "bytes": 21581,
-      "sha256": "0e99934d1fe6b3421f58d5865d192ff9d4534d222108bd1e3589efb93e18cbd6"
+      "bytes": 21822,
+      "sha256": "3adc89c95f34dc99a55fa8a9daaf7664adc6a527f5e4947145aac49f0b119a15"
     },
     {
       "path": "mcp/code-intel/README.md",
-      "bytes": 8869,
-      "sha256": "e1babd20072e3dc1d7c84881cbf79731da70f664aae92979a4dc70359f5c2122"
+      "bytes": 10643,
+      "sha256": "feb67823e908c7eddb24ded6d28cee2aa04ac7d573eb303962108ae802bfb6ca"
     },
     {
       "path": "mcp/code-intel/real-project-check.mjs",
@@ -263,8 +268,8 @@
     },
     {
       "path": "mcp/code-intel/test/code-intel.test.mjs",
-      "bytes": 15171,
-      "sha256": "f71c129dc479accf96617ad9c1ceaf0dd52bfc96c758ef1661e4e56231818d57"
+      "bytes": 19721,
+      "sha256": "5aee3b96d6f17868f7496b0cba176c0cb796c082f9c6753fc7ce56c1675a4561"
     },
     {
       "path": "mcp/code-intel/test/fixtures/laravel-app/app/Http/Controllers/Controller.php",
@@ -398,8 +403,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3955,
-      "sha256": "4a9907c337de758a8c9d4b33d164636d11ed8b18f5975df5b98ad10bc74fafe8"
+      "bytes": 4022,
+      "sha256": "ecec47eb583b4a27f02b6b574287eb44b2dc02f9f96ae01a69c897f351053d97"
     },
     {
       "path": "scripts/agent-model-sync-probe.mjs",

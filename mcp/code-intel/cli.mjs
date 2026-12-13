@@ -47,9 +47,10 @@ Options:
   --max-edges <n>       Diagram edge limit
   --out <path>          HTML output path (report; default .zombiecoder/code-intel/report.html)
   --title <text>        HTML report title
+  --strict              Refuse to answer from a stale graph (queries only)
   --help                Show this help
 
-Exit code 0 on success, 1 on a code-intel error. Output is JSON.
+Exit code 0 on success, 1 on a code-intel error, 3 on --strict with a stale graph. Output is JSON.
 `;
 
 function parseArgs(argv) {
@@ -73,6 +74,10 @@ function parseArgs(argv) {
     }
     if (arg === "--force") {
       flags.force = true;
+      continue;
+    }
+    if (arg === "--strict") {
+      flags.strict = true;
       continue;
     }
     if (arg.startsWith("--")) {
@@ -175,6 +180,27 @@ async function main() {
       );
   }
 
+  const staleInfo = result?.stale;
+  const isStale =
+    staleInfo === true ||
+    (staleInfo !== null && typeof staleInfo === "object" && staleInfo.stale === true);
+  if (isStale) {
+    const warning =
+      (staleInfo !== null &&
+        typeof staleInfo === "object" &&
+        typeof staleInfo.warning === "string" &&
+        staleInfo.warning) ||
+      "Graph is stale: run index before trusting this answer.";
+    if (flags.strict) {
+      throw new CodeIntelError(
+        "STALE_INDEX",
+        warning,
+        "Run `index` first, or drop --strict.",
+      );
+    }
+    process.stderr.write(`WARN ${warning}\n`);
+  }
+
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
@@ -184,5 +210,5 @@ main().catch((error) => {
   } else {
     process.stderr.write(`${JSON.stringify({ ok: false, error: String(error?.message ?? error) }, null, 2)}\n`);
   }
-  process.exitCode = 1;
+  process.exitCode = error instanceof CodeIntelError && error.code === "STALE_INDEX" ? 3 : 1;
 });
