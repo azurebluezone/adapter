@@ -748,7 +748,7 @@ function collectWebCalls(text, lineFor) {
     addCall(match[1].toLowerCase() === "getjson" ? "GET" : match[1], match[3], match.index);
   }
   const ajaxRe =
-    /\$\.ajax\s*\(\s*\{[^}]*?url\s*:\s*(['"`])([^'"`]+)\1[^}]*?(?:method|type)\s*:\s*(['"`])([A-Za-z]+)\3/s;
+    /\$\.ajax\s*\(\s*\{[^}]*?url\s*:\s*(['"`])([^'"`]+)\1[^}]*?(?:method|type)\s*:\s*(['"`])([A-Za-z]+)\3/gs;
   while ((match = ajaxRe.exec(masked)) !== null) addCall(match[4], match[2], match.index);
 
   const routeRe = /\broute\s*\(\s*(['"`])([^'"`]+)\1/g;

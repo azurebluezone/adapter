@@ -472,6 +472,39 @@ test("unknown symbol returns found:false instead of a guess", () => {
   }
 });
 
+test("the $.ajax regex is global and indexes two calls without hanging", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "code-intel-ajax-"));
+  try {
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "ajax-fixture", private: true }));
+    fs.mkdirSync(path.join(root, "public"), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, "public", "app.js"),
+      "$.ajax({url: '/api/one', method: 'GET'});\n$.ajax({url: '/api/two', type: 'POST'});\n",
+    );
+    const result = indexProject({ root, force: true });
+    assert.equal(result.ok, true);
+    const httpCalls = statusProject(root).by_type.find((row) => row.type === "http_call");
+    assert.equal(httpCalls?.count, 2, "both $.ajax calls must be indexed");
+    console.log("AJAX_INDEX_NO_HANG");
+  } finally {
+    cleanup(root);
+  }
+
+  // Source scan: every web-call loop must carry the global flag. The ajax
+  // declaration spans two lines, so it is checked separately.
+  const source = fs.readFileSync(path.join(HERE, "..", "indexer.mjs"), "utf8");
+  for (const [name, pattern] of Object.entries({
+    fetchRe: /const fetchRe = .*\/g;$/m,
+    axiosRe: /const axiosRe = .*\/g;$/m,
+    jqueryRe: /const jqueryRe = .*\/g;$/m,
+    routeRe: /const routeRe = .*\/g;$/m,
+  })) {
+    assert.match(source, pattern, `${name} must carry the global flag`);
+  }
+  assert.match(source, /const ajaxRe =\s*\n\s*\/.+?\/gs;/s, "ajaxRe must carry the global flag");
+  console.log("ALL_REGEX_LOOPS_GLOBAL");
+});
+
 test("JSON-RPC surface lists eight tools and reports unknown tools", async () => {
   assert.deepEqual(
     TOOLS.map((tool) => tool.name).sort(),
