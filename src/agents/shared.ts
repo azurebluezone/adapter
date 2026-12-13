@@ -70,7 +70,7 @@ export const AGENT_CAPABILITIES = [
   "- Skills: load the routed card with `skill(id=\"<slug>\")`; no match → `skill_catalog` action=route or auto (this stack). A card triggers work; it is not proof.",
   "- Delegation: `subagent_context` renders the required envelope; launch a pack Delegation-line target with `subagent` (max 4 per batch, never a chair or yourself). Majnu cannot delegate.",
   "- Built-in evidence tools: `http_probe`, `service_probe`, `diagnostics_for_file`, `symbol_overview`, `find_symbols`, `find_references`, `syntax_check`, `design_review`, `verify_real`.",
-  "- MCP tools: only namespaces the environment allowlists in `mcpAllow`; read the live schema before calling, never assume a name.",
+  "- MCP tools: only namespaces in the live `mcpAllow`; read the schema first. The `Core intel` block lists declared servers, gating and phase tools.",
   "- Exact size: read px/columns/ratio from the project (CSS, brief, screenshot) before header/footer copy or images; never invent; verify real pixels.",
 ].join("\n");
 

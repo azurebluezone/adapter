@@ -22,6 +22,19 @@ const FULL = process.argv.includes("--full");
 const KEEP = process.argv.includes("--keep");
 const NODE = process.execPath;
 
+// The roster is the source of truth. A literal count here went stale when
+// regex-mad was added, so the clean-install gate failed on a correct install.
+function expectedAgentCount() {
+  const source = fs.readFileSync(path.join(ROOT, "src", "agents", "index.ts"), "utf8");
+  const block = /AGENT_CONTROLLERS[^=]*=\s*Object\.freeze\(\[([\s\S]*?)\]\)/.exec(source);
+  if (!block) return 0;
+  return block[1]
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean).length;
+}
+const EXPECTED_AGENTS = expectedAgentCount();
+
 const results = [];
 function pass(name, detail = "") {
   results.push({ name, ok: true, detail });
@@ -76,7 +89,9 @@ function assertInstall(root, label, options = {}) {
     return fail(`${label}: config`, String(error.message ?? error));
   }
   const agentCount = Object.keys(config.agents ?? {}).length;
-  if (agentCount !== 11) return fail(`${label}: agents`, `expected 11, found ${agentCount}`);
+  if (agentCount !== EXPECTED_AGENTS) {
+    return fail(`${label}: agents`, `expected ${EXPECTED_AGENTS}, found ${agentCount}`);
+  }
   const mcpServers = config.mcp?.servers ?? {};
   const expectedMcp = fs
     .readdirSync(path.join(ROOT, "mcp"), { withFileTypes: true })

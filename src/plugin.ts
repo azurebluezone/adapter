@@ -82,9 +82,16 @@ import { probeMcp } from "./zombie/mcp.ts";
 import { registerSkills } from "./zombie/skills.ts";
 import { ensureSharedSkills, DEFAULT_SKILL_REPO } from "./zombie/skillCatalog.ts";
 import { buildContextPack, resolveAllowedPath } from "./zombie/context.ts";
+import { coreIntelBlock, discoverMcpServers } from "./zombie/agentBinding.ts";
 import { resolveAgentController, subagentGuard } from "./agents/index.ts";
 import { agentProfileMarker, canonicalTool } from "./agents/base.ts";
-import { MCP_PHASES, mcpAllowPatterns, mcpToolAllowed, normalizeMcpServer } from "./agents/defaults.ts";
+import {
+  MCP_PHASES,
+  mcpAllowPatterns,
+  mcpToolAllowed,
+  mcpToolAllowedInPhase,
+  normalizeMcpServer,
+} from "./agents/defaults.ts";
 import { protectedRoots, protectedWriteTarget } from "./zombie/protectedRoots.ts";
 import {
   applyToolEvent,
@@ -101,7 +108,7 @@ import {
   resolveUserTurn,
   withoutSyntheticMessages,
 } from "./agents/turn.ts";
-import type { AgentRun, ReleaseCheck } from "./agents/types.ts";
+import type { AgentRun, ReleaseCheck, RoutePhase } from "./agents/types.ts";
 import type { GateOptions } from "./zombie/responseGate.ts";
 import { buildRunnerIdentity } from "./zombie/runnerIdentity.ts";
 import { openContracts, parseContract } from "./zombie/goalContract.ts";
@@ -568,6 +575,33 @@ function loadConfig(projectRoot: string): ZombieConfig {
   // project auto-plan look like an explicit owner choice and overwrite the
   // installer-owned global agent models.
   return merged;
+}
+
+// The install config is environment-owned: the installer or the owner can
+// change `mcpAllow` while the editor stays open. The setup snapshot used to
+// keep a newly allowlisted namespace denied until a full restart, so every
+// gated call and every rendered allowlist reads the live config instead.
+function liveMcpAllow(projectRoot: string): string[] {
+  return loadConfig(projectRoot).mcpAllow;
+}
+
+// A denied MCP call must name its real cause. The generic route hint made a
+// missing allowlist entry look like a phase problem: "Allowed next route
+// phase(s): propose" when the phase was investigate.
+function mcpDeniedHint(tool: string, phase: RoutePhase, allow: readonly string[]): string {
+  if (mcpToolAllowed(tool, allow)) {
+    return ` MCP tools are allowed only in ${MCP_PHASES.join(", ")}; this call is in ${phase}.`;
+  }
+  // A host MCP tool is mounted as `<server>_<tool>`. This pack's own tools and
+  // the host built-ins never contain a hyphen, so a hyphenated prefix is a
+  // server namespace. Naming it points at mcpAllow instead of the route table.
+  if (MCP_PHASES.includes(phase) && /^[a-z0-9]+(?:-[a-z0-9]+)+_/.test(tool)) {
+    return (
+      ` If this is an MCP tool, add its server namespace to mcpAllow in zombiecoder/config.json` +
+      ` (current: ${allow.join(", ") || "none"}); a config change applies on the next call without a restart.`
+    );
+  }
+  return "";
 }
 
 // Spec §3.1 — create the layout only when it is not already there.
@@ -1611,12 +1645,29 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             : systemHasPersona;
         const personaText = systemHasCurrentPersona ? "" : persona.text;
         const sessionRoots = protectedRoots({ installRoot: PLUGIN_PARENT, sourceRoot: config.sourceRoot });
+        const mcpAllow = liveMcpAllow(projectRoot);
         const allowedPhaseTools = routeAgent && routeRun
           ? [
               ...routeAgent.profile.tools.phases[routeRun.phase],
-              ...(MCP_PHASES.includes(routeRun.phase) ? mcpAllowPatterns(config.mcpAllow) : []),
+              ...(MCP_PHASES.includes(routeRun.phase) ? mcpAllowPatterns(mcpAllow) : []),
             ]
           : [];
+        // The inventory is read from the live config files on every call: a
+        // server added (or disabled) while the editor stays open is visible to
+        // the very next turn. Project scope wins over the install/global scope.
+        const mcpServers = discoverMcpServers([
+          path.join(projectRoot, "opencode.json"),
+          path.join(projectRoot, ".opencode", "opencode.json"),
+          path.join(PLUGIN_PARENT, "opencode.json"),
+        ]);
+        const binding = coreIntelBlock({
+          agentID,
+          persona: persona.text,
+          servers: mcpServers,
+          allow: mcpAllow,
+          phase: routeRun?.phase,
+          phaseTools: allowedPhaseTools,
+        });
         if (Array.isArray(event?.system) && typeof event.system.push === "function") {
           event.system.push({
             type: "text",
@@ -1624,6 +1675,8 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               pack.text,
               "",
               ...(personaText ? [personaText, ""] : []),
+              binding,
+              "",
               "### Session rules (authoritative — do not re-read the plugin to learn them)",
               `- Working directory: ${projectRoot}. Writes are allowed only inside it.`,
               `- Plugin source/install roots are read-only from this session: ${sessionRoots.join(", ") || "none"}. Edit them only from a session whose working directory is inside them.`,
@@ -1698,6 +1751,11 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           memoryArchives: pack.memory.archives,
           uiLine: pack.uiLine,
           persona: persona.kind,
+          // The binding line the model actually saw: a live MCP count and the
+          // gated namespace count make "the agent did not know" auditable.
+          mcpDeclared: mcpServers.filter((server) => !server.disabled).length,
+          mcpGated: mcpAllow.length,
+          bindingBytes: Buffer.byteLength(binding, "utf8"),
           // Bytes actually pushed, not the persona's size: an existing prompt
           // must stay a single copy.
           personaBytes: Buffer.byteLength(personaText, "utf8"),
@@ -2540,9 +2598,12 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               ? "investigate"
               : activeAgentRun.phase;
           // MCP namespaces are environment-owned. The plugin does not know a
-          // server name in advance; it only honors the `mcpAllow` list and the
-          // read/work/verify phases. An empty list denies every MCP tool.
-          const mcpAllowed = MCP_PHASES.includes(policyPhase) && mcpToolAllowed(tool, config.mcpAllow);
+          // server name in advance; it only honors the live `mcpAllow` list and
+          // the investigate/work/verify phases. An empty list denies every MCP
+          // tool. The live read matters: an installer update must not wait for
+          // an editor restart before the new namespace becomes reachable.
+          const mcpAllow = liveMcpAllow(projectRoot);
+          const mcpAllowed = mcpToolAllowedInPhase(tool, policyPhase, mcpAllow);
           if (!controller.allows(tool, policyPhase) && !mcpAllowed) {
             const nextPhases = legalNext(activeAgentRun.taskKind, policyPhase);
             audit(projectRoot, agentID, {
@@ -2558,8 +2619,9 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               : policyPhase === "work"
                 ? "Use only the tools allowed in work; if this is a different task, finish or hand off the current contract first."
                 : `Allowed next route phase(s): ${nextPhases.join(", ") || "none"}.`;
+            const mcpHint = mcpDeniedHint(tool, policyPhase, mcpAllow);
             throw new Error(
-              `tool "${tool}" is not allowed for ${agentID} during ${policyPhase}. ${next}`,
+              `tool "${tool}" is not allowed for ${agentID} during ${policyPhase}. ${next}${mcpHint}`,
             );
           }
         }

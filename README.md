@@ -415,6 +415,8 @@ npm run update:dry
   permission ও project `.zombiecoder` state রাখে।
 - চারটি bundled MCP (`cdp`, `code-intel`, `image-brand`, `public-api`) এবং `mcpAllow`
   নিজে থেকে লেখে; শেষে নাম ও command file যাচাই করে।
+- MCP tool `investigate`/`work`/`verify` phase-এ চলে; `mcpAllow` live পড়া হয়,
+  তাই config বদলালে editor restart ছাড়াই পরের tool call-এ কার্যকর হয়।
 - OpenCode CLI না থাকলে download করার চেষ্টা করে; না পারলে config-only install
   করে এবং CLI missing সৎভাবে রিপোর্ট করে।
 - install fail করলে ধাপে ধাপে `--no-probe-tools`, তারপর `--no-mcp-check
@@ -1667,8 +1669,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  6370c4a6f9014042c73d578d7c64a89be07e35e73b819c3556c858992a067ef7  ║
-║  files 250 · bytes 2339636 · base 4c8c9e4 · dirty                        ║
+║  root  0a3c35995339c0a92767e85c629b774944eb5497edd48e02896c6f299a31de31  ║
+║  files 252 · bytes 2359067 · base 51f38de · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1676,7 +1678,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-13T00:45:08.714Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-13T19:04:12.357Z
 
 </div>
 <!-- INTEGRITY:END -->

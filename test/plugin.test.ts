@@ -185,7 +185,7 @@ async function seedToolRoute(
   message: string,
   openContract = false,
   focus: string[] = [],
-  phase?: "work",
+  phase?: "work" | "propose",
 ): Promise<void> {
   const [{ beginTurn, runStorageKey }, { getAgentController }] = await Promise.all([
     import("../src/agents/runtime.ts"),
@@ -195,6 +195,7 @@ async function seedToolRoute(
   const controller = getAgentController(agentID);
   assert.ok(controller, `${agentID} controller missing`);
   if (phase === "work") run = controller.walk(run, ["contract", "work"]);
+  if (phase === "propose") run = controller.walk(run, ["footprint", "investigate", "propose"]);
   if (openContract) {
     run = controller.noteContract(run, { id: `gc-${sessionID}`, status: "open", at: run.updatedAt });
     await fake.storage.set(`goal/active/${sessionID}`, { id: `gc-${sessionID}` });
@@ -1178,6 +1179,51 @@ test("agent tool policies are enforced against the active route", async () => {
   const audit = fs.readFileSync(path.join(root, ".zombiecoder", ".state", "audit.jsonl"), "utf8");
   assert.match(audit, /"kind":"agent\.tool_policy\.block"/);
   await cleanup();
+});
+
+test("MCP tools are allowed in investigate and follow the live allowlist", async () => {
+  const root = tempProject();
+  fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
+  const configPath = path.join(root, ".zombiecoder", "config.json");
+  fs.writeFileSync(configPath, JSON.stringify({ mcpAllow: [] }));
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const before = fake.toolHooks["execute.before"];
+    assert.equal(typeof before, "function", "tool before hook was not registered");
+    await seedToolRoute(fake, "ses_mcp", "manu", "Inspect the MCP route gate");
+
+    await assert.rejects(
+      before({ sessionID: "ses_mcp", agent: "manu", tool: "code-intel_status", input: {} }),
+      /not allowed for manu during investigate/,
+      "an MCP namespace outside mcpAllow stays blocked",
+    );
+
+    // The installer can update the allowlist while the editor stays open. The
+    // gate must read the live config instead of the setup snapshot.
+    fs.writeFileSync(configPath, JSON.stringify({ mcpAllow: ["code-intel"] }));
+    await before({ sessionID: "ses_mcp", agent: "manu", tool: "code-intel_status", input: {} });
+    console.log("MCP_INVESTIGATE_ALLOWED");
+    console.log("MCP_ALLOW_LIVE_RELOAD");
+
+    await seedToolRoute(
+      fake,
+      "ses_mcp_propose",
+      "manu",
+      "Review the existing route gate",
+      false,
+      [],
+      "propose",
+    );
+    await assert.rejects(
+      before({ sessionID: "ses_mcp_propose", agent: "manu", tool: "code-intel_status", input: {} }),
+      /MCP tools are allowed only in investigate, work, verify/,
+      "propose stays outside the MCP phases and the error names the policy",
+    );
+    console.log("MCP_PROPOSE_BLOCKED");
+  } finally {
+    await cleanup();
+  }
 });
 
 test("agent writes stay inside the working directory and config needs explicit focus", async () => {
@@ -2624,6 +2670,59 @@ test("all eleven roster agents get their persona at runtime and it is audited", 
       assert.equal(row.personaSource, "runtime", `${row.sessionID} missed runtime injection`);
       assert.ok(row.personaBytes > 0, `${row.sessionID} pushed no persona bytes`);
     }
+  } finally {
+    await cleanup();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("every session receives the core intel binding with live MCP inventory", async () => {
+  const root = tempProject();
+  fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "opencode.json"),
+    JSON.stringify({
+      mcp: {
+        servers: {
+          "code-intel": { type: "local", command: ["node", "server.mjs"] },
+          cdp: { type: "local", command: ["node", "cdp.mjs"], disabled: true },
+        },
+      },
+    }),
+  );
+  fs.writeFileSync(
+    path.join(root, ".zombiecoder", "config.json"),
+    JSON.stringify({ mcpAllow: ["code-intel"] }),
+  );
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const system: any[] = [];
+    await fake.sessionHooks["context"]({
+      agent: "manu",
+      sessionID: "ses_bind",
+      model: { providerID: "opencode", modelID: "big-pickle" },
+      messages: [
+        { role: "user", id: "msg_bind", content: [{ type: "text", text: "Inspect the MCP wiring for this project." }] },
+      ],
+      system,
+    });
+    const text = system.map((part: any) => part.text).join("\n");
+    assert.match(text, /### Core intel \(session binding/);
+    assert.match(text, /zombiecoder\/manu; persona sha256:[0-9a-f]{12}/);
+    assert.match(text, /MCP declared on this host: 2 \(1 enabled, disabled: cdp\)/);
+    assert.match(text, /MCP gated by mcpAllow: code-intel\./);
+    const row = fs
+      .readFileSync(path.join(root, ".zombiecoder", ".state", "audit.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line))
+      .find((entry) => entry.kind === "context" && entry.sessionID === "ses_bind");
+    assert.ok(row, "the context audit row is missing");
+    assert.equal(row.mcpDeclared, 1);
+    assert.equal(row.mcpGated, 1);
+    assert.ok(row.bindingBytes > 0, "the binding block was not pushed");
+    console.log("CORE_INTEL_SESSION_INJECTED");
   } finally {
     await cleanup();
     fs.rmSync(root, { recursive: true, force: true });

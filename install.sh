@@ -610,7 +610,9 @@ try {
     const file = path.join(target, "agents", `${id}.md`);
     return !exists(file) || fs.statSync(file).size === 0;
   });
-  if (ids.length !== 10 || missingConfig.length || missingMarkdown.length) {
+  // The roster is the source of truth: the old literal 10 failed a correct
+  // install as soon as the roster grew. Only a missing entry is a failure.
+  if (missingConfig.length || missingMarkdown.length) {
     record("agents", "FAIL", `roster=${ids.length}, missing config=${missingConfig.length}, missing markdown=${missingMarkdown.length}`, {
       ids,
       missingConfig,

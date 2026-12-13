@@ -9,7 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import { registerTools, toolSpecs, type SurfaceDeps } from "../src/zombie/server.ts";
 import { AGENT_CONTROLLERS } from "../src/agents/index.ts";
-import { mcpAllowPatterns, mcpToolAllowed } from "../src/agents/defaults.ts";
+import { mcpAllowPatterns, mcpToolAllowed, mcpToolAllowedInPhase } from "../src/agents/defaults.ts";
 import { ROSTER, agentSystemPrompt } from "../src/roster.ts";
 import { classifyTask, noteContract, startRun, walk } from "../src/agents/route.ts";
 import { classifyIntent } from "../src/zombie/intent.ts";
@@ -197,6 +197,14 @@ test("MCP access is environment-owned and empty by default", () => {
   ]);
   assert.equal(mcpToolAllowed("public-api_country", ["public-api"]), true);
   assert.equal(mcpToolAllowed("image-brand_image_fit", ["public-api"]), false);
+  // The phase gate is part of the grant: allowlisted namespaces are reachable
+  // in investigate/work/verify only, and an empty list still denies.
+  assert.equal(mcpToolAllowedInPhase("code-intel_status", "investigate", ["code-intel"]), true);
+  assert.equal(mcpToolAllowedInPhase("code-intel_status", "work", ["code-intel"]), true);
+  assert.equal(mcpToolAllowedInPhase("code-intel_status", "verify", ["code-intel"]), true);
+  assert.equal(mcpToolAllowedInPhase("code-intel_status", "propose", ["code-intel"]), false);
+  assert.equal(mcpToolAllowedInPhase("code-intel_status", "respond", ["code-intel"]), false);
+  assert.equal(mcpToolAllowedInPhase("code-intel_status", "investigate", []), false);
   assert.equal(
     mcpToolAllowed("zombiecoder_append_syllabus", ["zombiecoder"]),
     false,

@@ -45,6 +45,19 @@ export function mcpToolAllowed(tool: string, allow: readonly unknown[] | undefin
   return mcpAllowPatterns(allow).some((pattern) => name.startsWith(pattern.slice(0, -1)));
 }
 
+/**
+ * The MCP gate: an allowlisted namespace is reachable only in the phases that
+ * can inspect or change real project state. Proposal, response and intake stay
+ * closed so an MCP server cannot act outside an approved route.
+ */
+export function mcpToolAllowedInPhase(
+  tool: string,
+  phase: RoutePhase,
+  allow: readonly unknown[] | undefined,
+): boolean {
+  return MCP_PHASES.includes(phase) && mcpToolAllowed(tool, allow);
+}
+
 export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> = {
   intake: [
     "get_working_directory",
