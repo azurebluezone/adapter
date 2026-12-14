@@ -205,3 +205,74 @@ test("service_probe reaches a live port and reports a closed one", async () => {
     await close(live);
   }
 });
+
+test("read_ssot sends a role slice by default, never the whole SSOT", async () => {
+  const root = tempDir("zc-read-ssot-slice-");
+  fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
+  const ssot = [
+    "# SSOT — Single Source of Truth",
+    "",
+    "## 1. Project",
+    "| Name | slice-project |",
+    "",
+    "## 2. Detected technologies",
+    "| TypeScript | 7 |",
+    "",
+    "## 3. Structure (depth ≤ 6)",
+    "```text",
+    "src/",
+    "```",
+    "",
+    "## 7. Agent team (shared persona)",
+    "long unrelated section ".repeat(40),
+  ].join("\n");
+  fs.writeFileSync(path.join(root, ".zombiecoder", "SSOT.md"), ssot);
+  const tool = spec("read_ssot", depsFor(root));
+  const focused = await tool.run({}, { sessionID: "ses_slice", agent: "brishti" });
+  assert.equal(focused.full, false);
+  assert.ok(focused.bytes < focused.fileBytes, "role slice must be smaller than the file");
+  assert.ok(focused.omittedBytes > 0, "the omitted bytes must be reported");
+  assert.match(focused.markdown, /## 1\. Project/);
+  assert.match(focused.markdown, /## 2\. Detected technologies/);
+  assert.doesNotMatch(focused.markdown, /## 3\. Structure/, "brishti's slice must not carry the structure tree");
+  assert.doesNotMatch(focused.markdown, /## 7\. Agent team/, "the whole SSOT must not be sent by default");
+  assert.equal(focused.sections.length, 4, "the heading index lets the agent ask for more");
+  assert.match(focused.hint, /section/);
+  fs.rmSync(root, { recursive: true, force: true });
+  console.log("SSOT_SCOPE_OK");
+});
+
+test("read_ssot returns one requested section or the whole file only on request", async () => {
+  const root = tempDir("zc-read-ssot-section-");
+  fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
+  const ssot = [
+    "# SSOT — Single Source of Truth",
+    "",
+    "## 1. Project",
+    "| Name | section-project |",
+    "",
+    "## 2. Detected technologies",
+    "| TypeScript | 7 |",
+    "",
+    "## 3. Structure (depth ≤ 6)",
+    "```text",
+    "src/",
+    "```",
+  ].join("\n");
+  fs.writeFileSync(path.join(root, ".zombiecoder", "SSOT.md"), ssot);
+  const tool = spec("read_ssot", depsFor(root));
+  const one = await tool.run({ section: "2" }, { sessionID: "ses_slice", agent: "brishti" });
+  assert.match(one.section, /## 2\./);
+  assert.match(one.markdown, /## 2\. Detected technologies/);
+  assert.doesNotMatch(one.markdown, /## 1\. Project/, "a section request returns one section");
+  const full = await tool.run({ full: true }, { sessionID: "ses_slice", agent: "brishti" });
+  assert.equal(full.full, true);
+  assert.equal(full.markdown, ssot, "full:true returns the whole file");
+  assert.equal(full.bytes, Buffer.byteLength(ssot, "utf8"));
+  await assert.rejects(
+    () => tool.run({ section: "99" }, { sessionID: "ses_slice" }),
+    /section "99" not found; available: ## 1\. Project/,
+  );
+  fs.rmSync(root, { recursive: true, force: true });
+  console.log("SSOT_SLICE_OK");
+});

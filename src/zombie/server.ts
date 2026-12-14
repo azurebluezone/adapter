@@ -20,7 +20,13 @@ import { appendSyllabus, footprintProblems, readSyllabus } from "./syllabus.ts";
 import { roadmapSummary } from "./roadmap.ts";
 import { scanProject } from "./scan.ts";
 import { keepTransform, type TransformDoor } from "./transform.ts";
-import { buildContextPack, resolveAllowedPath } from "./context.ts";
+import {
+  buildContextPack,
+  resolveAllowedPath,
+  ssotExcerpt,
+  ssotSectionHeadings,
+  ssotSectionPick,
+} from "./context.ts";
 import { buildSubagentEnvelope, renderEnvelope } from "./subagentEnvelope.ts";
 import { readArchivedResult } from "./toolArchive.ts";
 import { EVIDENCE_LABELS, investigationDigest, validateInvestigation } from "./investigationPackage.ts";
@@ -395,7 +401,21 @@ export async function registerRpc(rpc: RpcLike | undefined, deps: SurfaceDeps): 
 
 // ---- agent-callable tools (spec names `get_working_directory` explicitly) ----
 
-type ToolContextLike = { sessionID?: string };
+type ToolContextLike = { sessionID?: string; agent?: string };
+
+/** Tool calls carry a session id; the saved route names the acting agent. */
+async function toolAgent(context: ToolContextLike | undefined, deps: SurfaceDeps): Promise<string> {
+  const direct = String(context?.agent ?? "").trim();
+  if (direct) return direct;
+  const sessionID = String(context?.sessionID ?? "").trim();
+  if (!sessionID || sessionID === "unknown") return "";
+  try {
+    const run = await loadRun(deps.storage, sessionID);
+    return String(run?.agentID ?? "");
+  } catch {
+    return "";
+  }
+}
 
 type ToolSpec = {
   name: string;
@@ -469,15 +489,68 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
     },
     {
       name: "read_ssot",
-      description: "Read the generated Single Source of Truth for this project.",
+      description:
+        "Read the project SSOT as a bounded slice: your role's sections by default, one section with { section }, or the whole file only with { full: true }.",
       // Phases that deny `execute` (intake/contract) must still read the SSOT.
       direct: true,
-      input: empty,
-      run: (_input: any, context?: ToolContextLike) => {
+      input: {
+        type: "object" as const,
+        properties: {
+          section: { type: "string" as const },
+          full: { type: "boolean" as const },
+        },
+        additionalProperties: false,
+      },
+      run: async (input: any, context?: ToolContextLike) => {
         const projectRoot = rootFor(context);
+        const file = ssotFile(projectRoot);
+        const text = readText(file) ?? "";
+        const sections = ssotSectionHeadings(text);
+        if (!text.trim()) {
+          return { file, agent: "none", full: false, bytes: 0, sections: [], markdown: "(not generated)" };
+        }
+        const agent = await toolAgent(context, deps);
+        const fileBytes = Buffer.byteLength(text, "utf8");
+        if (input?.full === true) {
+          return {
+            file,
+            agent: agent || "all",
+            full: true,
+            bytes: fileBytes,
+            sections,
+            markdown: text,
+            hint: "Whole SSOT sent because full:true was requested; use the default role slice for normal turns.",
+          };
+        }
+        const selector = String(input?.section ?? "").trim();
+        if (selector) {
+          const pick = ssotSectionPick(text, selector);
+          if (!pick) {
+            throw new Error(`section "${selector}" not found; available: ${sections.join(" | ")}`);
+          }
+          return {
+            file,
+            agent: agent || "default",
+            full: false,
+            bytes: Buffer.byteLength(pick.body, "utf8"),
+            sections,
+            section: pick.title,
+            truncated: pick.truncated,
+            markdown: pick.body,
+          };
+        }
+        const excerpt = ssotExcerpt(text, agent);
+        const excerptBytes = Buffer.byteLength(excerpt, "utf8");
         return {
-          file: ssotFile(projectRoot),
-          markdown: readText(ssotFile(projectRoot)) ?? "(not generated)",
+          file,
+          agent: agent || "default",
+          full: false,
+          bytes: excerptBytes,
+          fileBytes,
+          omittedBytes: Math.max(0, fileBytes - excerptBytes),
+          sections,
+          markdown: excerpt,
+          hint: `Focused slice for ${agent || "the default role"}: only its SSOT sections. Pass { section: "3" } for one section or { full: true } only when the task needs the whole map.`,
         };
       },
     },

@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-14T19:21:55.874Z",
+  "generated_at": "2026-12-14T19:26:03.575Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "110bb93ecb249709420b29c68aa4c1678f0a59c106a706e5c3418440a6088702",
+  "root_sha256": "6d8f6f22ce49e1514270d61bf76ff55ac983a860bb9375a093e5c85cbbd6c049",
   "file_count": 252,
-  "total_bytes": 2398509,
+  "total_bytes": 2406344,
   "git": {
-    "commit": "c0f9c0e",
+    "commit": "3dce0ad",
     "branch": "main",
     "dirty": true
   },
@@ -708,8 +708,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 133327,
-      "sha256": "74a1a5309b61b58e9e66ef37cbbf47b73a6e1457f7cd9119bd47fab405894964"
+      "bytes": 133516,
+      "sha256": "f8594d8f9cd85172affe107aadec25ec341f57373984caed7632a762fb8fce7f"
     },
     {
       "path": "src/roster.ts",
@@ -738,8 +738,8 @@
     },
     {
       "path": "src/zombie/context.ts",
-      "bytes": 30794,
-      "sha256": "d8487a46a63ea2de37a9dcd2c4a22969cdfc20d04c8c86397a0d247e78da4ff9"
+      "bytes": 32810,
+      "sha256": "d09082812c1cd35e9f4d302b781fa1cfb21f6a33e275e790492c4b2fe386824d"
     },
     {
       "path": "src/zombie/defaults.ts",
@@ -923,8 +923,8 @@
     },
     {
       "path": "src/zombie/server.ts",
-      "bytes": 112338,
-      "sha256": "495a74b3c48527f801528605191819c49c05696477346706b3ed50852147ef0d"
+      "bytes": 114999,
+      "sha256": "a5045d11a4eb8427211b1107695a147a6fca03158976529d86cca6d94442fdef"
     },
     {
       "path": "src/zombie/shellGuard.ts",
@@ -1258,8 +1258,8 @@
     },
     {
       "path": "test/tools.test.ts",
-      "bytes": 7388,
-      "sha256": "8d886d0a5ef05f3b8618ae6fa3ac8c76cc902db4b6454bcb115cd84da1e0795d"
+      "bytes": 10357,
+      "sha256": "70a31ccea8a4055b16d18368bba9122532ad8ad693d865543cd6483bd7274465"
     },
     {
       "path": "test/turn.test.ts",

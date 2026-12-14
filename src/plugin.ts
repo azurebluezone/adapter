@@ -1685,6 +1685,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               "- Substantive work: read_syllabus → inspect focused files → goal_contract open (goal, input, deliverable, scope, expected, check, pass, match, intentChecklist) → work → close → verify/respond. A write before `status: open` is blocked.",
               "- Evidence: path, command, exit code or literal marker. Otherwise say UNVERIFIED / NOT_TESTED; never invent a result.",
               "- Evidence quote: copy the exact substring that appeared in the tool result; do not paraphrase a count. End a long check with one short literal marker and cite only that marker.",
+              "- SSOT access: `read_ssot` returns only your role's SSOT sections by default; ask `{ section }` for one section or `{ full: true }` only when the task needs the whole map.",
               "- Mid-goal input: if the user adds input while a contract is open, call `goal_contract open` with it; it is recorded as an amendment to the same contract, never a second goal.",
               "- Web research: cite the exact URL. A current or rebrand claim needs the official page; report conflicting pages instead of calling a single secondary article verified.",
               "- MCP is optional and environment-owned: only namespaces in `mcpAllow` are reachable, and only in investigate/work/verify. The plugin's own tools need no MCP server.",

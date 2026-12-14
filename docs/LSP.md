@@ -354,8 +354,8 @@ Endpoint Cloudflare-এর পিছনে:
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  110bb93ecb249709420b29c68aa4c1678f0a59c106a706e5c3418440a6088702  ║
-║  files 252 · bytes 2398509 · base c0f9c0e · dirty                        ║
+║  root  6d8f6f22ce49e1514270d61bf76ff55ac983a860bb9375a093e5c85cbbd6c049  ║
+║  files 252 · bytes 2406344 · base 3dce0ad · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -363,7 +363,7 @@ Endpoint Cloudflare-এর পিছনে:
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-14T19:21:55.874Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-14T19:26:03.575Z
 
 </div>
 <!-- INTEGRITY:END -->

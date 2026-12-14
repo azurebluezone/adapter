@@ -29,6 +29,9 @@ export const CONTEXT_LIMITS = {
   // large enough that the standing rules and the project identity are not cut:
   // a 2-7% excerpt made the model answer without ever seeing the matrix.
   ssot: 1600,
+  // An explicitly requested section is bigger than the pack slice but is still
+  // bounded: a deep structure tree is not permission to resend the whole file.
+  ssotSection: 4000,
   syllabus: 1000,
   rules: 1600,
   // The onboarding record is the project's identity, not the newest lesson.
@@ -231,12 +234,55 @@ function section(text: string, prefix: string, limit: number): string {
   return clip(body, limit);
 }
 
-function ssotExcerpt(text: string, agentID: string): string {
+export function ssotExcerpt(text: string, agentID: string): string {
   const focus = SSOT_FOCUS[agentID] ?? DEFAULT_SSOT_FOCUS;
   const parts = focus
     .map((prefix) => section(text, prefix, SSOT_SECTION_BUDGET[prefix] ?? 300))
     .filter(Boolean);
-  return clip(parts.join("\n\n"), CONTEXT_LIMITS.ssot);
+  const joined = clip(parts.join("\n\n"), CONTEXT_LIMITS.ssot);
+  // A hand-edited SSOT without the numbered headings must still give the model
+  // a bounded view: the fallback is the clipped head, never the whole file.
+  return joined || clip(text, CONTEXT_LIMITS.ssot);
+}
+
+/** Section headings in order: the index an agent may request a slice from. */
+export function ssotSectionHeadings(text: string): string[] {
+  return String(text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^##\s+/.test(line));
+}
+
+export type SsotSectionPick = { title: string; body: string; truncated: boolean };
+
+/**
+ * One SSOT section by number ("3"), heading ("## 3. Structure") or title
+ * substring (case-insensitive). Null when nothing matches; the caller reports
+ * the real headings instead of falling back to the whole file.
+ */
+export function ssotSectionPick(
+  text: string,
+  selector: string,
+  limit = CONTEXT_LIMITS.ssotSection,
+): SsotSectionPick | null {
+  const key = String(selector ?? "").trim();
+  if (!key) return null;
+  const lines = String(text ?? "").split(/\r?\n/);
+  const headings = lines
+    .map((line, index) => ({ line: line.trim(), index }))
+    .filter((entry) => /^##\s+/.test(entry.line));
+  const wants = key.replace(/^#+\s*/, "").toLowerCase();
+  const found =
+    headings.find((entry) => {
+      const title = entry.line.replace(/^##\s+/, "").trim().toLowerCase();
+      const number = /^(\d+)\./.exec(title)?.[1] ?? "";
+      return title === wants || number === wants || title.includes(wants);
+    }) ?? null;
+  if (!found) return null;
+  const next = headings.find((entry) => entry.index > found.index);
+  const body = lines.slice(found.index, next ? next.index : lines.length).join("\n").trim();
+  const clipped = clip(body, limit);
+  return { title: found.line, body: clipped, truncated: clipped.length !== body.length };
 }
 
 const ONBOARDING_MARKER = /`onboarding:[a-f0-9]{12}`/;
