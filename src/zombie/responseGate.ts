@@ -17,6 +17,7 @@ import {
   contractCompares,
   isComparativeClaim,
   mutationTouched,
+  numericClaimObserved,
   phraseObserved,
   type ContractScope,
   type TurnEvidence,
@@ -662,7 +663,10 @@ export function evaluateResponse(
     const cited = new Set(resolvedPaths.map((entry) => entry.candidate));
     for (const phrase of matched) {
       if (cited.has(phrase)) continue;
-      if (!phraseObserved(phrase, options.evidence)) {
+      if (
+        !phraseObserved(phrase, options.evidence) &&
+        !numericClaimObserved(phrase, options.evidence)
+      ) {
         return {
           ...base,
           passed: false,

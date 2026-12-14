@@ -21,6 +21,11 @@ import {
   parseResponseBody,
   resolveEvidencePath,
 } from "../src/zombie/responseGate.ts";
+import {
+  contractCompares,
+  isComparativeClaim,
+  numericClaimObserved,
+} from "../src/zombie/claimEvidence.ts";
 
 function tempProject(): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), "zombiecoder-context-"));
@@ -526,6 +531,102 @@ test("response gate still blocks real action claims after narrowing the markers"
     const verdict = evaluateResponse(text, { allowedRoot: root });
     assert.equal(verdict.passed, false, `claim must block: ${text}`);
   }
+});
+
+test("CLAIM_GATE_FALSE_POSITIVE_OK: verbatim proof wording is prose, not a comparison", () => {
+  const root = seedProject();
+  // The previous session ended with "প্রমাণ নিচে হুবহু" (proof quoted below,
+  // verbatim) plus "পুরো ফাইল" (the whole file). Neither is a comparison, yet
+  // the old word list rejected the answer: claim:beyond-contract-scope.
+  assert.equal(isComparativeClaim("প্রমাণ নিচে হুবহু"), false);
+  assert.equal(isComparativeClaim("পুরো ফাইল পড়া লাগেনি"), false);
+  assert.equal(isComparativeClaim("the output is identical to the old one"), true);
+  assert.equal(
+    contractCompares({
+      check: 'test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"',
+      expected: "PUSH_OK",
+    }),
+    true,
+    "a shell equality assertion proves a comparison",
+  );
+
+  const contract = { check: "npm test && printf 'PASS\\n'", expected: "PASS" };
+  const honest = evaluateResponse(
+    "ভাইয়া, কাজ শেষ। প্রমাণ নিচে হুবহু: src/plugin.ts:12 আটকে ছিল, পুরো ফাইল পড়া লাগেনি।",
+    { allowedRoot: root, contract },
+  );
+  assert.equal(honest.passed, true, `verbatim proof wording must pass: ${honest.reason}`);
+  assert.equal(honest.violations.includes("claim:beyond-contract-scope"), false);
+
+  // A real comparison claim still needs a comparison check in the contract.
+  const blocked = evaluateResponse(
+    "I changed the header and the new text is identical to the old one. src/plugin.ts:12.",
+    { allowedRoot: root, contract },
+  );
+  assert.equal(blocked.passed, false, "a real comparison claim still needs a comparison check");
+  assert.ok(blocked.violations.includes("claim:beyond-contract-scope"));
+
+  // ...and a shell equality assertion counts as that comparison check.
+  const compared = evaluateResponse(
+    "I changed the header and the new text is identical to the old one. src/plugin.ts:12.",
+    {
+      allowedRoot: root,
+      contract: {
+        check:
+          'test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)" && printf \'PUSH_OK\\n\'',
+        expected: "PUSH_OK",
+      },
+    },
+  );
+  assert.equal(compared.passed, true, `shell equality is a comparison: ${compared.reason}`);
+});
+
+test("CLAIM_GATE_FALSE_POSITIVE_OK numeric: observed counts pass, invented counts block", () => {
+  const root = seedProject();
+  const evidence = {
+    entries: [
+      {
+        tool: "shell",
+        status: "success",
+        input: {},
+        output: "# tests 431\n# pass 431\n# fail 0\n",
+      },
+    ],
+  };
+
+  // The model reordered the count ("431 tests pass" vs "# tests 431"). The
+  // number is real, so the claim is real. The old literal-substring rule
+  // blocked this and circuit-broke the session.
+  const observed = evaluateResponse("The full test suite finished: 431 tests pass.", {
+    allowedRoot: root,
+    evidence,
+  });
+  assert.equal(observed.passed, true, `observed count must pass: ${observed.reason}`);
+
+  // A number no tool result contains is still rejected.
+  const invented = evaluateResponse("The full test suite finished: 999 tests pass.", {
+    allowedRoot: root,
+    evidence,
+  });
+  assert.equal(invented.passed, false);
+  assert.ok(invented.violations.includes("evidence:not-observed"));
+
+  // The number alone is not enough: "pass" needs a pass line for that count.
+  const wrongOutcome = {
+    entries: [
+      {
+        tool: "shell",
+        status: "success",
+        input: {},
+        output: "# tests 999\n# fail 999\n",
+      },
+    ],
+  };
+  assert.equal(numericClaimObserved("999 tests pass", wrongOutcome), false);
+
+  // A non-result phrase gets no numeric licence: "exit code 1" needs the exact
+  // line, because a stray "1" on a result line is not that exit code.
+  assert.equal(numericClaimObserved("exit code 1", evidence), false);
 });
 
 test("provider-facing pack replaces the OS home directory with ~", () => {

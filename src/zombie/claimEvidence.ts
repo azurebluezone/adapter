@@ -46,14 +46,24 @@ const MUTATION_TOOLS = new Set([
 const SHELL_MUTATION =
   /(?:^|[\s;&|])(?:sed\s+-i|perl\s+-i|tee\b|cp\b|mv\b|rm\b|mkdir\b|touch\b|truncate\b|dd\b)|>>?\s*\S/;
 
-// "same as", "identical", "পুরো ডিজাইন", "হুবহু", "এর মতোই" — a comparison the
-// answer cannot prove with a single file's existence.
+// "same as", "identical to", "হুবহু একই", "পুরো ডিজাইন" — a comparison or global
+// claim the answer cannot prove with a single file's existence.
+//
+// A bare "হুবহু" ("proof below, verbatim") or a bare quantifier ("whole",
+// "পুরো ফাইল") is ordinary prose, not a comparison. Treating it as one blocked
+// honest final answers and circuit-broke several sessions.
 const COMPARATIVE_CLAIM =
-  /(?:\b(?:same|identical|exactly|whole|entire)\b|পুরো|সম্পূর্ণ|হুবহু|একদম\s*সেইম|এর\s*মতো(?:ই)?)/i;
+  /(?:\b(?:same|identical)\s+(?:as|to)\b|\bexactly\s+(?:the\s+)?same\b|\bequals?\b|\bmatches?\b|হুবহু\s*একই|একদম\s*(?:একই|সেইম)|সম্পূর্ণ\s*একই|একই\s*রকম|এর\s*মতো(?:ই)?|পুরো\s*(?:ডিজাইন|আউটপুট|ফলাফল|ফ্লো|প্রবাহ))/i;
 
-// A check that can prove a comparison: a diff, a compare script, a match test.
+// A check that can prove a comparison: a diff, a compare script, a match test,
+// a checksum check, or a shell equality assertion (`test A = B`, `[ A = B ]`).
 const COMPARISON_CHECK =
-  /(?:\bdiff\b|\bcompare\b|\bcomparison\b|\bsame\b|\bmatch(?:es|ed)?\b|তুলনা|মিলিয়ে|মিলাও|পার্থক্য)/i;
+  /(?:\bdiff\b|\bcompare\b|\bcomparison\b|\bsame\b|\bmatch(?:es|ed)?\b|\bcmp\b|\bsha256sum\s+(?:-c|--check)\b|(?:^|[;&|]\s*)test\s+[^\n]{0,200}?=|\[\s+[^\n]{0,200}?=|তুলনা|মিলিয়ে|মিলাও|পার্থক্য)/i;
+
+// A result line: the count lives next to a test/check word on some line of
+// tool output, so an unrelated line number cannot satisfy a count claim.
+const RESULT_LINE =
+  /\b(?:tests?|cases?|pass(?:ed|es|ing)?|fail(?:ed|s|ing|ures?)?|errors?|suites?|ok)\b/i;
 
 export function normalizeToolName(name: unknown): string {
   return String(name ?? "")
@@ -79,6 +89,33 @@ export function phraseObserved(phrase: string, evidence?: TurnEvidence): boolean
     .toLowerCase();
   if (!needle) return false;
   return evidenceText(evidence).toLowerCase().includes(needle);
+}
+
+/**
+ * A test-count claim ("431 tests pass", "tests 431") is observed when every
+ * number in the phrase appears as a whole token on a result line of a
+ * successful tool output, together with the claimed outcome (pass/fail) when
+ * the phrase names one. Reordering or light phrasing is allowed; an invented
+ * number, or a phrase without a result word, still fails.
+ */
+export function numericClaimObserved(phrase: string, evidence?: TurnEvidence): boolean {
+  const text = String(phrase ?? "");
+  if (!RESULT_LINE.test(text)) return false;
+  const numbers = text.match(/\d+/g);
+  if (!numbers || numbers.length === 0) return false;
+  const lines = evidenceText(evidence)
+    .split("\n")
+    .filter((line) => RESULT_LINE.test(line));
+  if (lines.length === 0) return false;
+  const outcome = /\bpass(?:ed|es|ing)?\b/i.test(text)
+    ? /pass/i
+    : /\bfail(?:ed|s|ing|ures?)?\b/i.test(text)
+      ? /fail/i
+      : null;
+  return numbers.every((value) => {
+    const token = new RegExp(`(?:^|[^\\d])${value}(?=$|[^\\d])`);
+    return lines.some((line) => token.test(line) && (!outcome || outcome.test(line)));
+  });
 }
 
 function inputText(entry: ToolEvidence): string {
