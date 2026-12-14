@@ -276,3 +276,69 @@ test("read_ssot returns one requested section or the whole file only on request"
   fs.rmSync(root, { recursive: true, force: true });
   console.log("SSOT_SLICE_OK");
 });
+
+test("read_syllabus sends the lesson index and newest lesson, never the whole file", async () => {
+  const root = tempDir("zc-read-syllabus-slice-");
+  fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
+  const syllabus = [
+    "# ZombieCoder Syllabus",
+    "",
+    "## 5. Lessons (append-only)",
+    "### 2026-12-01 — old onboarding",
+    `OLD_BODY_MARKER ${"x".repeat(4000)}`,
+    "",
+    "### 2026-12-02 — gate evidence note",
+    "GATE_EVIDENCE says quote the exact substring.",
+    "",
+    "### 2026-12-14 — newest lesson",
+    "NEWEST_BODY_MARKER quote the marker.",
+  ].join("\n");
+  fs.writeFileSync(path.join(root, ".zombiecoder", "syllabus.md"), syllabus);
+  const tool = spec("read_syllabus", depsFor(root));
+  const scoped = await tool.run({}, { sessionID: "ses_syllabus" });
+  assert.equal(scoped.full, false);
+  assert.ok(scoped.bytes < scoped.fileBytes, "default slice must be smaller than the file");
+  assert.ok(scoped.omittedBytes > 0, "the omitted bytes must be reported");
+  assert.match(scoped.markdown, /Lesson index \(3; newest last\)/);
+  assert.match(scoped.markdown, /NEWEST_BODY_MARKER/);
+  assert.doesNotMatch(scoped.markdown, /OLD_BODY_MARKER/, "old lesson bodies must not be sent by default");
+  assert.equal(scoped.lessons, 3);
+  fs.rmSync(root, { recursive: true, force: true });
+  console.log("SYLLABUS_SCOPE_OK");
+});
+
+test("read_syllabus returns one lesson, a keyword match or the whole file only on request", async () => {
+  const root = tempDir("zc-read-syllabus-pick-");
+  fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
+  const syllabus = [
+    "# ZombieCoder Syllabus",
+    "",
+    "## 5. Lessons (append-only)",
+    "### 2026-12-01 — old onboarding",
+    "OLD_BODY_MARKER old body.",
+    "",
+    "### 2026-12-02 — gate evidence note",
+    "GATE_EVIDENCE says quote the exact substring.",
+    "",
+    "### 2026-12-14 — newest lesson",
+    "NEWEST_BODY_MARKER quote the marker.",
+  ].join("\n");
+  fs.writeFileSync(path.join(root, ".zombiecoder", "syllabus.md"), syllabus);
+  const tool = spec("read_syllabus", depsFor(root));
+  const one = await tool.run({ lesson: "2" }, { sessionID: "ses_syllabus" });
+  assert.match(one.lesson, /gate evidence note/);
+  assert.match(one.markdown, /GATE_EVIDENCE/);
+  assert.doesNotMatch(one.markdown, /NEWEST_BODY_MARKER/, "one lesson must not drag the others in");
+  const found = await tool.run({ query: "GATE_EVIDENCE" }, { sessionID: "ses_syllabus" });
+  assert.deepEqual(found.matches, ["2026-12-02 — gate evidence note"]);
+  assert.match(found.markdown, /GATE_EVIDENCE/);
+  const full = await tool.run({ full: true }, { sessionID: "ses_syllabus" });
+  assert.equal(full.full, true);
+  assert.equal(full.markdown, syllabus, "full:true returns the whole file");
+  await assert.rejects(
+    () => tool.run({ lesson: "99" }, { sessionID: "ses_syllabus" }),
+    /lesson "99" not found/,
+  );
+  fs.rmSync(root, { recursive: true, force: true });
+  console.log("SYLLABUS_SLICE_OK");
+});

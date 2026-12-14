@@ -166,3 +166,38 @@ test("the persona binding hash is stable and changes with the persona", () => {
   assert.equal(shortHash("rules v1").length, 12);
   console.log("CORE_INTEL_BOUND");
 });
+
+test("the investigate header names mounted MCP tools, gated-empty servers and routed skill cards", () => {
+  const text = coreIntelBlock({
+    agentID: "jarin",
+    persona: "Jarin persona v1",
+    servers: [
+      { name: "code-intel", disabled: false },
+      { name: "cdp", disabled: false },
+      { name: "zombi", disabled: false },
+    ],
+    allow: ["code-intel", "cdp"],
+    phase: "investigate",
+    phaseTools: ["read", "grep", "skill"],
+    phases: { investigate: ["read", "grep", "skill"], work: ["read", "edit"] },
+    surface: {
+      zombiecoder: ["zombiecoder_read_ssot"],
+      all: [
+        "read",
+        "code-intel_where",
+        "code-intel_impact",
+        "zombi_public-api__grep",
+        "zombiecoder_read_ssot",
+      ],
+    },
+    skillCards: ["node", "regex-mastery"],
+  });
+  assert.match(text, /Gated MCP tools mounted: code-intel -> code-intel_where, code-intel_impact/);
+  assert.match(text, /MCP gated but not mounted: cdp/, "a gated server with 0 tools must be named");
+  assert.match(text, /MCP mounted but not gated: zombi_public-api \(1\)/, "mounted ungated tools must be visible");
+  assert.match(text, /Skill cards routed this turn: node, regex-mastery/);
+  assert.match(text, /load with `skill\(id="<slug>"\)`/);
+  assert.match(text, /Investigate playbook: `grep`\/`read`/);
+  assert.match(text, /code-intel MCP \(when mounted above\) adds `index`, `where`, `impact`, `map`/);
+  console.log("INVESTIGATE_INTEL_OK");
+});

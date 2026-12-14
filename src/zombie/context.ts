@@ -37,6 +37,8 @@ export const CONTEXT_LIMITS = {
   // The onboarding record is the project's identity, not the newest lesson.
   // Keep it visible even after later agent notes push it up the append-only file.
   onboarding: 650,
+  // An explicit lesson request is bounded too; the tool reports truncation.
+  syllabusLesson: 2000,
   request: 1100,
   focus: 600,
   memoryPerMessage: 80,
@@ -430,6 +432,74 @@ function syllabusExcerpt(text: string, userMessage: string): string {
     blocks.push(header);
   }
   return blocks.join("\n\n");
+}
+
+export type SyllabusLesson = { index: number; title: string; body: string };
+
+/** Every lesson block in file order. Index is 1-based, the number a reader sees. */
+export function syllabusLessons(text: string): SyllabusLesson[] {
+  const value = String(text ?? "");
+  const at = value.search(/^## \d+\. Lessons[^\n]*$/m);
+  if (at < 0) return [];
+  const body = value.slice(at).replace(/^## \d+\. Lessons[^\n]*\n/, "");
+  return body
+    .split(/^### /m)
+    .slice(1)
+    .map((entry, position) => {
+      const trimmed = entry.trimEnd();
+      const newline = trimmed.indexOf("\n");
+      const title = (newline >= 0 ? trimmed.slice(0, newline) : trimmed).trim();
+      const rest = newline >= 0 ? trimmed.slice(newline + 1).trim() : "";
+      return { index: position + 1, title, body: rest };
+    })
+    .filter((lesson) => lesson.title.length > 0);
+}
+
+export type SyllabusLessonPick = { lesson: SyllabusLesson; markdown: string; truncated: boolean };
+
+function lessonMarkdown(lesson: SyllabusLesson, limit: number): SyllabusLessonPick {
+  const body = `### ${lesson.title}${lesson.body ? `\n${lesson.body}` : ""}`;
+  const clipped = clip(body, limit);
+  return { lesson, markdown: clipped, truncated: clipped.length !== body.length };
+}
+
+/** One lesson by 1-based number or title substring; null when nothing matches. */
+export function syllabusLessonPick(
+  text: string,
+  selector: string,
+  limit = CONTEXT_LIMITS.syllabusLesson,
+): SyllabusLessonPick | null {
+  const key = String(selector ?? "").trim();
+  if (!key) return null;
+  const lessons = syllabusLessons(text);
+  const number = /^#?\s*(\d+)$/.exec(key)?.[1] ?? "";
+  const wanted = key.replace(/^#+\s*/, "").toLowerCase();
+  const found =
+    (number ? lessons.find((lesson) => lesson.index === Number(number)) : undefined) ??
+    lessons.find((lesson) => lesson.title.toLowerCase().includes(wanted)) ??
+    null;
+  return found ? lessonMarkdown(found, limit) : null;
+}
+
+/** Keyword search over lesson titles and bodies, best match first. */
+export function syllabusLessonSearch(
+  text: string,
+  query: string,
+  max = 3,
+  limit = CONTEXT_LIMITS.syllabusLesson,
+): SyllabusLessonPick[] {
+  const terms = extractTerms(query).map((term) => term.toLowerCase());
+  if (terms.length === 0) return [];
+  return syllabusLessons(text)
+    .map((lesson) => {
+      const haystack = `${lesson.title}\n${lesson.body}`.toLowerCase();
+      const score = terms.reduce((total, term) => total + (haystack.includes(term) ? 1 : 0), 0);
+      return { lesson, score };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || b.lesson.index - a.lesson.index)
+    .slice(0, max)
+    .map((entry) => lessonMarkdown(entry.lesson, limit));
 }
 
 /** The newest lesson whose heading starts with `prefix`, bounded for the pack. */

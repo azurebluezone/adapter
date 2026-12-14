@@ -116,6 +116,8 @@ export type CoreIntelInput = {
   phases?: Partial<Record<string, readonly string[]>>;
   /** Live registration snapshot; omitted on hosts without one. */
   surface?: ToolSurface | null;
+  /** Skill-lite slugs routed for this turn's keywords; the model loads them by id. */
+  skillCards?: readonly string[];
 };
 
 /**
@@ -150,6 +152,40 @@ export function coreIntelBlock(input: CoreIntelInput): string {
     const total = all.length || ownCount;
     return `- Live tool surface: ${total} tools; plugin zombiecoder_*: ${ownCount}; MCP namespaces: ${namespaces.length ? namespaces.join(", ") : "none recorded"}.`;
   })();
+  // The count line above reflects the declared servers. These lines say what the
+  // host really mounted: an agent must not call a gated id that registered zero
+  // tools, and must see a mounted-but-ungated namespace before asking why it is blocked.
+  const allIds = (input.surface?.all ?? []).map((id) => String(id));
+  const gatedIds = gated.map((server) => ({
+    name: server.name,
+    ids: allIds.filter((id) => id.startsWith(`${server.name}_`) || id.startsWith(`${server.name}__`)),
+  }));
+  const gatedEmpty = gatedIds.filter((entry) => entry.ids.length === 0);
+  const gatedMounted = gatedIds.filter((entry) => entry.ids.length > 0);
+  const declaredNames = new Set(["zombiecoder", ...servers.map((server) => server.name.toLowerCase())]);
+  // Plain host builtins are not MCP tools; without this set the header would
+  // report "edit"/"grep" as an ungated server and bury the real inventory.
+  const BUILTIN_TOOL_IDS = new Set([
+    "read", "write", "edit", "patch", "grep", "glob", "shell", "bash", "task", "subagent",
+    "webfetch", "websearch", "list", "todowrite", "todoread", "question", "skill",
+    "skill_catalog", "execute", "generate_image", "generate_video", "classify", "tool",
+    "invalid", "batch",
+  ]);
+  const undeclared = new Map<string, string[]>();
+  for (const id of allIds) {
+    if (id.startsWith("zombiecoder_") || BUILTIN_TOOL_IDS.has(id)) continue;
+    const cut = id.indexOf("__");
+    const namespace = cut > 0 ? id.slice(0, cut) : id.includes("_") ? id.slice(0, id.indexOf("_")) : "";
+    if (!namespace || declaredNames.has(namespace.toLowerCase())) continue;
+    undeclared.set(namespace, [...(undeclared.get(namespace) ?? []), id]);
+  }
+  const undeclaredNames = [...undeclared.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  const undeclaredLine = undeclaredNames.length
+    ? `- MCP mounted but not gated: ${undeclaredNames
+        .slice(0, 6)
+        .map(([namespace, ids]) => `${namespace} (${ids.length})`)
+        .join(", ")}${undeclaredNames.length > 6 ? ` (+${undeclaredNames.length - 6} more)` : ""}; add the namespace to mcpAllow to call it in investigate/work/verify.`
+    : "";
 
   // Dry-run manifest: what this phase grants and what a later phase adds. An
   // agent that can see the door does not have to beg for the key.
@@ -187,6 +223,29 @@ export function coreIntelBlock(input: CoreIntelInput): string {
       : []),
     ...(input.phaseTools?.length
       ? [`- Plugin tools this phase (${input.phase ?? "unknown"}): ${input.phaseTools.join(", ")}`]
+      : []),
+    ...(gatedMounted.length
+      ? [
+          `- Gated MCP tools mounted: ${gatedMounted
+            .map((entry) => `${entry.name} -> ${entry.ids.slice(0, 8).join(", ")}${entry.ids.length > 8 ? ` (+${entry.ids.length - 8} more)` : ""}`)
+            .join("; ")}.`,
+        ]
+      : []),
+    ...(gatedEmpty.length
+      ? [
+          `- MCP gated but not mounted: ${names(gatedEmpty.map((entry) => entry.name))}; the gate is set but the server registered 0 tools, so call no id from it until the host mounts it.`,
+        ]
+      : []),
+    ...(undeclaredLine ? [undeclaredLine] : []),
+    ...(input.skillCards?.length
+      ? [
+          `- Skill cards routed this turn: ${input.skillCards.join(", ")}; load with \`skill(id="<slug>")\` before the baseline, then run its check.`,
+        ]
+      : []),
+    ...(input.phase === "investigate"
+      ? [
+          "- Investigate playbook: `grep`/`read` for file:line evidence, then `symbol_overview`/`find_symbols`/`find_references`/`diagnostics_for_file` for structure, `project_investigation` for one bounded package, `tool_result_read` for a truncated result. code-intel MCP (when mounted above) adds `index`, `where`, `impact`, `map`; call the live id you see, never a guessed name.",
+        ]
       : []),
     ...(laterPhases.length ? [`- Later phases: ${laterPhases.join("; ")}.`] : []),
     surfaceLine,

@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-14T19:26:03.575Z",
+  "generated_at": "2026-12-14T19:34:15.638Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "6d8f6f22ce49e1514270d61bf76ff55ac983a860bb9375a093e5c85cbbd6c049",
+  "root_sha256": "a56dc2869ac7da586c09f3bfe403db861cc6508c2c3db4a7e3bbc6a0a9de4898",
   "file_count": 252,
-  "total_bytes": 2406344,
+  "total_bytes": 2421070,
   "git": {
-    "commit": "3dce0ad",
+    "commit": "bf0a523",
     "branch": "main",
     "dirty": true
   },
@@ -708,8 +708,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 133516,
-      "sha256": "f8594d8f9cd85172affe107aadec25ec341f57373984caed7632a762fb8fce7f"
+      "bytes": 133596,
+      "sha256": "c7b6fef7bcbb04284ba4f809296f997fff772d1561cfcebfa6afaa0fc2b466ea"
     },
     {
       "path": "src/roster.ts",
@@ -723,8 +723,8 @@
     },
     {
       "path": "src/zombie/agentBinding.ts",
-      "bytes": 10556,
-      "sha256": "2a422693647ce8b57b268312f1446210fd77b3e55961438faf9b831cf73900b9"
+      "bytes": 14085,
+      "sha256": "6ccc194c87ed477fa232a8711b1c5e3bc198b22a3c6fd6b09a4561ea160424ba"
     },
     {
       "path": "src/zombie/circuitBreaker.ts",
@@ -738,8 +738,8 @@
     },
     {
       "path": "src/zombie/context.ts",
-      "bytes": 32810,
-      "sha256": "d09082812c1cd35e9f4d302b781fa1cfb21f6a33e275e790492c4b2fe386824d"
+      "bytes": 35635,
+      "sha256": "0f20fc60c4a92ec12597fcefb599829e39ec57bcc894ad92131f64950dea1bce"
     },
     {
       "path": "src/zombie/defaults.ts",
@@ -923,8 +923,8 @@
     },
     {
       "path": "src/zombie/server.ts",
-      "bytes": 114999,
-      "sha256": "a5045d11a4eb8427211b1107695a147a6fca03158976529d86cca6d94442fdef"
+      "bytes": 118812,
+      "sha256": "703589c0507cea72670ac7ed636a750365e9431cee60c9559356271daad5dc16"
     },
     {
       "path": "src/zombie/shellGuard.ts",
@@ -1003,8 +1003,8 @@
     },
     {
       "path": "test/agentBinding.test.ts",
-      "bytes": 6677,
-      "sha256": "2698aa1f0a9554b17ff5ee68f80b4ef7ccdce85b2268f50ae6712f1c1cbd6ad0"
+      "bytes": 8142,
+      "sha256": "ceefeb93e444a25bb6e3df43d7f7f13db49f3d99309dce4d6a508c7d0dad365c"
     },
     {
       "path": "test/agents.test.ts",
@@ -1258,8 +1258,8 @@
     },
     {
       "path": "test/tools.test.ts",
-      "bytes": 10357,
-      "sha256": "70a31ccea8a4055b16d18368bba9122532ad8ad693d865543cd6483bd7274465"
+      "bytes": 13371,
+      "sha256": "472ab4f44d15b97927910d4d9c4bd48155ea7988e8e42bcd32a6d6a31171a86e"
     },
     {
       "path": "test/turn.test.ts",

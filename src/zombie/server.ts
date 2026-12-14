@@ -26,6 +26,9 @@ import {
   ssotExcerpt,
   ssotSectionHeadings,
   ssotSectionPick,
+  syllabusLessonPick,
+  syllabusLessonSearch,
+  syllabusLessons,
 } from "./context.ts";
 import { buildSubagentEnvelope, renderEnvelope } from "./subagentEnvelope.ts";
 import { readArchivedResult } from "./toolArchive.ts";
@@ -556,14 +559,103 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
     },
     {
       name: "read_syllabus",
-      description: "Read the append-only syllabus for this project.",
+      description:
+        "Read the append-only syllabus as a bounded slice: the lesson index plus the newest lesson by default, one lesson with { lesson }, a keyword search with { query }, or the whole file only with { full: true }.",
       direct: true,
-      input: empty,
-      run: (_input: any, context?: ToolContextLike) => {
+      input: {
+        type: "object" as const,
+        properties: {
+          lesson: { type: "string" as const },
+          query: { type: "string" as const },
+          full: { type: "boolean" as const },
+        },
+        additionalProperties: false,
+      },
+      run: async (input: any, context?: ToolContextLike) => {
         const projectRoot = rootFor(context);
+        const file = syllabusFile(projectRoot);
+        const text = readSyllabus(projectRoot) ?? "";
+        const lessons = syllabusLessons(text);
+        const fileBytes = Buffer.byteLength(text, "utf8");
+        if (!text.trim()) {
+          return { file, full: false, bytes: 0, lessons: 0, headings: [], markdown: "(not seeded)" };
+        }
+        if (input?.full === true) {
+          return {
+            file,
+            full: true,
+            bytes: fileBytes,
+            lessons: lessons.length,
+            headings: lessons.map((lesson) => lesson.title),
+            markdown: text,
+            hint: "Whole syllabus sent because full:true was requested; use the default slice for normal turns.",
+          };
+        }
+        const headings = lessons.slice(-25).map((lesson) => `${lesson.index}. ${lesson.title}`);
+        const index = [`Lesson index (${lessons.length}; newest last):`, ...headings].join("\n");
+        const selector = String(input?.lesson ?? "").trim();
+        if (selector) {
+          const pick = syllabusLessonPick(text, selector);
+          if (!pick) {
+            throw new Error(
+              `lesson "${selector}" not found; recent: ${headings.slice(-5).join(" | ")}`,
+            );
+          }
+          const markdown = pick.markdown;
+          return {
+            file,
+            full: false,
+            bytes: Buffer.byteLength(markdown, "utf8"),
+            fileBytes,
+            omittedBytes: Math.max(0, fileBytes - Buffer.byteLength(markdown, "utf8")),
+            lessons: lessons.length,
+            lesson: pick.lesson.title,
+            truncated: pick.truncated,
+            headings,
+            markdown,
+            hint: "One lesson only; ask another selector, a query, or full:true when a wider view is needed.",
+          };
+        }
+        const query = String(input?.query ?? "").trim();
+        if (query) {
+          const picks = syllabusLessonSearch(text, query);
+          const markdown = picks.length
+            ? picks.map((pick) => pick.markdown).join("\n\n")
+            : `No lesson matched "${query}".\n\n${index}`;
+          return {
+            file,
+            full: false,
+            bytes: Buffer.byteLength(markdown, "utf8"),
+            fileBytes,
+            omittedBytes: Math.max(0, fileBytes - Buffer.byteLength(markdown, "utf8")),
+            lessons: lessons.length,
+            query,
+            matches: picks.map((pick) => pick.lesson.title),
+            headings,
+            markdown,
+            hint: picks.length
+              ? "Keyword matches only; refine the query or request one lesson by number/title."
+              : "Refine the query or request one lesson by number/title.",
+          };
+        }
+        const newest = lessons[lessons.length - 1];
+        const newestPick = newest ? syllabusLessonPick(text, String(newest.index)) : null;
+        const markdown = [
+          index,
+          "",
+          newestPick ? newestPick.markdown : "No lessons recorded yet.",
+        ].join("\n");
+        const bytes = Buffer.byteLength(markdown, "utf8");
         return {
-          file: syllabusFile(projectRoot),
-          markdown: readSyllabus(projectRoot) ?? "(not seeded)",
+          file,
+          full: false,
+          bytes,
+          fileBytes,
+          omittedBytes: Math.max(0, fileBytes - bytes),
+          lessons: lessons.length,
+          headings,
+          markdown,
+          hint: 'Default slice: lesson index plus the newest lesson. Pass { lesson: "95" }, { query: "keyword" } or { full: true } only when needed.',
         };
       },
     },

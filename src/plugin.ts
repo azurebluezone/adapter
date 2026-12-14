@@ -1669,6 +1669,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           phaseTools: allowedPhaseTools,
           phases: routeAgent?.profile.tools.phases,
           surface: readToolSurface(projectRoot),
+          skillCards: pack.skillLite?.matches.map((match) => match.slug) ?? [],
         });
         if (Array.isArray(event?.system) && typeof event.system.push === "function") {
           event.system.push({
