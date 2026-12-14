@@ -1669,8 +1669,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  73b830c81911d5c795c5e4350cad5bddbc903e65f3e37d550031980fa45a991d  ║
-║  files 252 · bytes 2387450 · base 9c98d98 · dirty                        ║
+║  root  110bb93ecb249709420b29c68aa4c1678f0a59c106a706e5c3418440a6088702  ║
+║  files 252 · bytes 2398509 · base c0f9c0e · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1678,7 +1678,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-14T17:38:37.171Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-14T19:21:55.874Z
 
 </div>
 <!-- INTEGRITY:END -->

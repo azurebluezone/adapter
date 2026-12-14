@@ -10,9 +10,11 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import {
+  contractAmendments,
   contractStatus,
   extractJson,
   failedExpectedRewrite,
+  formatContractAmendment,
   matches,
   normalizeCommand,
   normalizeMatch,
@@ -65,6 +67,39 @@ test("open contracts are scoped to the working-directory ledger, not their openi
   assert.deepEqual(openContracts(text), [
     { id: "gc-first", goal: "finish the checkout flow", session: "ses_a" },
   ]);
+});
+
+test("contract amendment records mid-goal input under the same contract", () => {
+  const block = formatContractAmendment({
+    id: "gc-amend1",
+    input: "also update the invoice footer",
+    goal: "header update",
+    session: "ses_1",
+    at: "2026-12-15T00:00:00.000Z",
+  });
+  const ledger = [
+    "### Goal Contract gc-amend1",
+    "- status: open",
+    "- goal: header update",
+    "- input: initial request",
+    "",
+    "### Contract amendment gc-amend1",
+    block,
+    "",
+  ].join("\n");
+
+  const rows = contractAmendments(ledger, "gc-amend1");
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].input, "also update the invoice footer");
+  assert.equal(rows[0].goal, "header update");
+  assert.equal(rows[0].session, "ses_1");
+  assert.deepEqual(contractAmendments(ledger, "gc-other"), []);
+  assert.deepEqual(
+    openContracts(ledger).map((contract) => contract.id),
+    ["gc-amend1"],
+    "an amendment must not mint a second open contract",
+  );
+  console.log("CONTRACT_AMENDMENT_OK");
 });
 
 test("parseContract reads the open block, not the result block", () => {

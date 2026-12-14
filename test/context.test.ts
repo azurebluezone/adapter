@@ -238,6 +238,33 @@ test("an open contract from another session stays active in the same working dir
   assert.deepEqual(pack.openContractIDs, ["gc-ProjectOpen"]);
 });
 
+test("pre-work gate shows captured amendment input for the open contract", () => {
+  const root = seedProject();
+  const syllabus = path.join(root, ".zombiecoder", "syllabus.md");
+  fs.appendFileSync(
+    syllabus,
+    [
+      "\n### Goal Contract gc-AmendOpen",
+      "",
+      "- status: open",
+      "- goal: finish the checkout flow",
+      "",
+      "### Contract amendment gc-AmendOpen",
+      "",
+      "- contract: gc-AmendOpen",
+      "- at: 2026-12-15T00:00:00.000Z",
+      "- input: also update the invoice footer",
+      "",
+    ].join("\n"),
+  );
+  const pack = buildContextPack(root, "manu", [], "also update the invoice footer", "ses_new");
+  const gate = pack.text.split("### Pre-work gate — goal contract")[1].split("###")[0];
+  assert.match(gate, /input captured since open \(same goal\): also update the invoice footer/);
+  assert.match(gate, /do not open a second goal/);
+  assert.deepEqual(pack.openContractIDs, ["gc-AmendOpen"]);
+  console.log("GATE_AMENDMENT_OK");
+});
+
 test("context carries visible progress from an active contract's opening session", () => {
   const root = seedProject();
   const pack = buildContextPack(root, "manu", [], "হ্যালো ভাইয়া", "ses_new", "", {

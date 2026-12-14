@@ -112,6 +112,8 @@ export type CoreIntelInput = {
   allow?: readonly string[];
   phase?: string;
   phaseTools?: readonly string[];
+  /** Complete phase-to-tool map from the active agent profile: the dry-run manifest. */
+  phases?: Partial<Record<string, readonly string[]>>;
   /** Live registration snapshot; omitted on hosts without one. */
   surface?: ToolSurface | null;
 };
@@ -149,10 +151,28 @@ export function coreIntelBlock(input: CoreIntelInput): string {
     return `- Live tool surface: ${total} tools; plugin zombiecoder_*: ${ownCount}; MCP namespaces: ${namespaces.length ? namespaces.join(", ") : "none recorded"}.`;
   })();
 
+  // Dry-run manifest: what this phase grants and what a later phase adds. An
+  // agent that can see the door does not have to beg for the key.
+  const currentTools = input.phaseTools ?? [];
+  const laterPhases: string[] = [];
+  for (const [name, tools] of Object.entries(input.phases ?? {})) {
+    if (!input.phase || name === input.phase) continue;
+    const extra = (tools ?? []).filter((tool) => !currentTools.includes(tool));
+    if (extra.length) laterPhases.push(`${name} adds [${extra.join(", ")}]`);
+  }
+  const pluginTools = (
+    surface?.zombiecoder?.length
+      ? surface.zombiecoder
+      : (surface?.all ?? []).filter((id) => String(id).startsWith("zombiecoder_"))
+  ).map((id) => String(id));
+
   const lines = [
     "### Core intel (session binding - verify, do not restate)",
     `- Bind: zombiecoder/${input.agentID}; persona sha256:${personaHash}; shared rules bound above.`,
-    "- Anchors: `.zombiecoder/SSOT.md` (project map), `.zombiecoder/syllabus.md` (lessons), `.zombiecoder/memory/` (turns), `docs/skill-map.md` (skills).",
+    "- Knowledge map: goal -> `.zombiecoder/syllabus.md` Goal Contract ledger (one open per working directory; input during open becomes an amendment, never a second goal); SSOT -> `.zombiecoder/SSOT.md`; syllabus -> `.zombiecoder/syllabus.md` (append-only, `append_syllabus`); footprint -> SSOT section 2 plus `project_fingerprint`/`project_onboarding`; memory -> `.zombiecoder/memory/` (RAM newest turns + JSONL archive, `memory_archive`); session memory -> the pack's Session memory section and active-contract continuation.",
+    "- Files and tools: `read`/`grep`/`glob` inside the allowed root (code-intel file:line when gated); the phase tool list is the complete gate for this turn, and a registered tool outside it stays denied until the route reaches its phase.",
+    "- Subagents: call `subagent_context` first; launch only the Delegation targets; the selected agent stays owner and reporter.",
+    "- Evidence gate: quote the exact substring that appeared in the tool result; never paraphrase a count. End a long check with one short literal marker and cite only that marker.",
     `- MCP declared on this host: ${servers.length} (${enabled.length} enabled${
       disabled.length ? `, disabled: ${names(disabled.map((server) => server.name))}` : ""
     }).`,
@@ -168,8 +188,16 @@ export function coreIntelBlock(input: CoreIntelInput): string {
     ...(input.phaseTools?.length
       ? [`- Plugin tools this phase (${input.phase ?? "unknown"}): ${input.phaseTools.join(", ")}`]
       : []),
+    ...(laterPhases.length ? [`- Later phases: ${laterPhases.join("; ")}.`] : []),
     surfaceLine,
-    "- Goal contract open/close: one open contract per working directory across sessions; finish it before opening another.",
+    ...(pluginTools.length
+      ? [
+          `- Live plugin tools: ${pluginTools.slice(0, 40).join(", ")}${
+            pluginTools.length > 40 ? ` (+${pluginTools.length - 40} more)` : ""
+          }`,
+        ]
+      : []),
+    "- Goal contract open/close: one open contract per working directory across sessions; finish it before opening another. Mid-goal input: call `goal_contract open` again with the new input; the plugin appends a Contract amendment to the same id and never mints a second goal.",
     "- Open: `goal_contract open` takes goal, input, deliverable, scope, expected (literal marker), check (runnable command), pass, match and intentChecklist; it previews the goal, asks permission, then runs the check once as a baseline. A baseline that already passes writes no contract; a write before `status: open` is blocked.",
     "- Close: `goal_contract close id` runs the recorded check, stores the real exit code/output, and only a real PASS releases the answer. Never claim PASS from prose or rewrite a failed expected; on FAIL read the real output, fix the behavior, close the same contract.",
     "- Rule: inventory is not permission. The plugin gates every call; read the live schema before use.",

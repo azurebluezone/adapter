@@ -115,6 +115,11 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "evidence_gate",
     "verify_real",
     "project_investigation",
+    // Dry-run reads: a truncated result, the working directory and a read-only
+    // design review are all evidence, never a write.
+    "tool_result_read",
+    "get_working_directory",
+    "design_review",
     "syntax_check",
     "goal_contract",
     "http_probe",
@@ -186,6 +191,8 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "syntax_check",
     "evidence_gate",
     "verify_real",
+    "tool_result_read",
+    "get_working_directory",
     // close runs the recorded check and is the only edge out of work; without
     // it the same turn can never reach verify/respond.
     "goal_contract",
@@ -212,6 +219,8 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "evidence_gate",
     "verify_real",
     "syntax_check",
+    "tool_result_read",
+    "get_working_directory",
     "shell",
     "read",
     "skill",
@@ -238,6 +247,7 @@ export const BASE_PHASE_TOOLS: Readonly<Record<RoutePhase, readonly string[]>> =
     "read_ssot",
     "read_syllabus",
     "context_status",
+    "tool_result_read",
     "append_syllabus",
     "skill",
     "skill_catalog",

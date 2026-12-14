@@ -26,8 +26,10 @@ import { readArchivedResult } from "./toolArchive.ts";
 import { EVIDENCE_LABELS, investigationDigest, validateInvestigation } from "./investigationPackage.ts";
 import { loadRun } from "../agents/runtime.ts";
 import {
+  contractAmendments,
   contractStatus,
   failedExpectedRewrite,
+  formatContractAmendment,
   formatContractBlock,
   matches,
   normalizeCommand,
@@ -681,12 +683,35 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           }
           if (alreadyOpen) {
             const existing = parseContract(currentSyllabus, alreadyOpen);
+            // Mid-goal input: the user can add a request between open and close.
+            // Capture it under the same id instead of minting a second goal; the
+            // syllabus is append-only, so it lands as a Contract amendment lesson.
+            const captured = [
+              String(existing?.input ?? "").trim(),
+              ...contractAmendments(currentSyllabus, alreadyOpen).map((item) => item.input),
+            ].filter(Boolean);
+            const nextInput = String(intentRequest || goal || realInput).trim();
+            const amendment =
+              nextInput && !captured.includes(nextInput)
+                ? appendSyllabus(
+                    projectRoot,
+                    `Contract amendment ${alreadyOpen}`,
+                    formatContractAmendment({
+                      id: alreadyOpen,
+                      input: nextInput,
+                      goal,
+                      session: sessionID,
+                    }),
+                    auditFile(projectRoot),
+                  )
+                : null;
             audit(projectRoot, "goal_contract", {
               kind: "goal_contract.duplicate_open",
               status: "open",
               sessionID,
               open: alreadyOpen,
               reused: true,
+              amended: Boolean(amendment),
               goal,
             });
             // Idempotent open: the route needs the project contract back,
@@ -697,10 +722,16 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
               status: "open",
               approved: true,
               reused: true,
+              amended: Boolean(amendment),
+              ...(amendment
+                ? { amendment: `Contract amendment ${alreadyOpen}`, amendmentFile: amendment.file }
+                : {}),
               check: existing?.check ?? "",
               expected: existing?.expected ?? "",
               match: existing?.match ?? "contains",
-              note: `contract ${alreadyOpen} is already open for this working directory; finish and close it before opening another`,
+              note: amendment
+                ? `contract ${alreadyOpen} is already open; the new input was captured as an amendment to the same goal. Continue and close it before opening another.`
+                : `contract ${alreadyOpen} is already open for this working directory; finish and close it before opening another`,
             };
           }
           const rewrite = failedExpectedRewrite(currentSyllabus, { check, expected, match: mode });

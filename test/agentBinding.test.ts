@@ -103,6 +103,11 @@ test("the session header names the live tool surface and the goal-contract rules
     allow: ["code-intel", "cdp", "image-brand", "public-api"],
     phase: "work",
     phaseTools: ["read", "goal_contract"],
+    phases: {
+      work: ["read", "goal_contract"],
+      verify: ["read", "shell", "goal_contract"],
+      respond: ["read", "goal_contract"],
+    },
     surface: {
       zombiecoder: ["zombiecoder_read_ssot", "zombiecoder_goal_contract"],
       all: [
@@ -120,11 +125,23 @@ test("the session header names the live tool surface and the goal-contract rules
 
   assert.match(text, /Live tool surface: 8 tools; plugin zombiecoder_\*: 2/);
   assert.match(text, /MCP namespaces: cdp \(1\), code-intel \(2\), image-brand \(1\), public-api \(1\)/);
+  assert.match(text, /Knowledge map: goal -> `\.zombiecoder\/syllabus\.md`/);
+  assert.match(text, /SSOT -> `\.zombiecoder\/SSOT\.md`/);
+  assert.match(text, /footprint -> SSOT section 2/);
+  assert.match(text, /memory -> `\.zombiecoder\/memory\/`/);
+  assert.match(text, /session memory -> the pack's Session memory section/);
+  assert.match(text, /Files and tools: `read`\/`grep`\/`glob`/);
+  assert.match(text, /Subagents: call `subagent_context` first/);
+  assert.match(text, /Evidence gate: quote the exact substring that appeared in the tool result/);
+  assert.match(text, /Later phases: verify adds \[shell\]\./);
+  assert.match(text, /Live plugin tools: zombiecoder_read_ssot, zombiecoder_goal_contract/);
   assert.match(text, /Goal contract open\/close: one open contract per working directory/);
+  assert.match(text, /Mid-goal input: call `goal_contract open` again with the new input/);
   assert.match(text, /baseline that already passes writes no contract/);
   assert.match(text, /goal_contract close id/);
   assert.match(text, /rewrite a failed expected/);
   console.log("TOOL_SURFACE_AND_CONTRACT_BOUND");
+  console.log("HEADER_MAP_OK");
 });
 
 test("a host with no tool snapshot says so instead of inventing a surface", () => {

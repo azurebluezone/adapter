@@ -123,13 +123,24 @@ test("each prompt exposes its phase tools and namespaced plugin tools", () => {
 
   assert.match(nilaPrompt, /Tool access \(enforced by plugin\)/);
   assert.match(nilaPrompt, /design_sketch: investigate\/propose\/work/);
-  assert.match(nilaPrompt, /design_review: investigate\/propose\/work\/verify/);
+  assert.match(nilaPrompt, /design_review: propose\/work\/verify/);
   // The shared capability map mentions design_review for every agent, so the
   // ownership check is the phase allowlist, not a raw prompt substring.
   assert.equal(getAgentController("manu")!.profile.tools.phases.investigate.includes("design_sketch"), false);
   assert.equal(getAgentController("manu")!.profile.tools.phases.work.includes("design_review"), false);
   assert.equal(getAgentController("nila")!.allows("zombiecoder_design_sketch", "investigate"), true);
   assert.equal(getAgentController("manu")!.allows("zombiecoder_design_sketch", "investigate"), false);
+});
+
+test("investigation phase grants the read-only dry-run tools", () => {
+  const manu = getAgentController("manu")!;
+  for (const tool of ["tool_result_read", "get_working_directory", "design_review"]) {
+    assert.equal(manu.allows(tool, "investigate"), true, `${tool} must be allowed in investigate`);
+  }
+  // A sketch writes sketch.md/design.json, so it stays a work-phase tool.
+  assert.equal(manu.allows("design_sketch", "investigate"), false);
+  assert.equal(manu.allows("tool_result_read", "respond"), true, "a truncated result must stay readable before the answer");
+  console.log("DRYRUN_TOOLS_OK");
 });
 
 test("shared routing keeps the selected agent as owner without forcing review on simple tasks", () => {

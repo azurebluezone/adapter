@@ -2554,6 +2554,7 @@ test("goal_contract refuses an already-green check and reuses one open", async (
     }, { sessionID: "ses_second_contract_session" })).output;
     assert.equal(reopenedFromAnotherSession.id, opened.id);
     assert.equal(reopenedFromAnotherSession.reused, true);
+    assert.equal(reopenedFromAnotherSession.amended, true, "mid-goal input must be captured as an amendment");
     const second = (await goalTool.execute(
       {
         action: "open",
@@ -2568,12 +2569,16 @@ test("goal_contract refuses an already-green check and reuses one open", async (
     )).output;
     assert.equal(second.id, opened.id, "a second open must reuse the live contract");
     assert.equal(second.reused, true);
+    assert.equal(second.amended, true);
     const ledgerAfterSecond = fs.readFileSync(path.join(root, ".zombiecoder", "syllabus.md"), "utf8");
+    assert.match(ledgerAfterSecond, new RegExp(`### Contract amendment ${opened.id}`));
+    assert.match(ledgerAfterSecond, /- input: parallel goal from a new session/);
     assert.equal(
       (ledgerAfterSecond.match(/### Goal Contract gc-/g) ?? []).length,
       1,
       "a second open must not append a second contract",
     );
+    console.log("AMENDMENT_CAPTURED_OK");
 
     // The first contract is still the only one; close it so the marker clears.
     const closed = (await goalTool.execute({ action: "close", id: opened.id }, { sessionID })).output;

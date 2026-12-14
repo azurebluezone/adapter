@@ -227,6 +227,73 @@ export function formatContractBlock(input: ContractBlockInput): string {
 }
 
 /**
+ * Serialize input captured while a contract is still open. The syllabus is
+ * append-only, so an amendment is its own lesson under the same contract id
+ * rather than an edit of the original block.
+ */
+export function formatContractAmendment(input: {
+  id: string;
+  input: string;
+  goal?: string;
+  session?: string;
+  at?: string;
+}): string {
+  const line = (name: string, value: string) =>
+    `- ${name}: ${String(value ?? "").replace(/\s+/g, " ").trim()}`;
+  return [
+    line("contract", input.id),
+    line("at", input.at ?? new Date().toISOString()),
+    ...(input.session ? [line("session", input.session)] : []),
+    ...(input.goal ? [line("goal", input.goal)] : []),
+    line("input", input.input),
+  ].join("\n");
+}
+
+export type ContractAmendment = {
+  id: string;
+  input: string;
+  goal: string;
+  session: string;
+  at: string;
+};
+
+/**
+ * Inputs captured between open and close for one contract, oldest first.
+ * A contract with no amendment returns an empty list, never a guess.
+ */
+export function contractAmendments(syllabus: string, id: string): ContractAmendment[] {
+  const text = String(syllabus ?? "");
+  const key = String(id ?? "").trim();
+  if (!key) return [];
+  const heading = new RegExp(`^### Contract amendment ${escapeRegex(key)}[ \\t]*$`);
+  const found: Record<string, string>[] = [];
+  let current: Record<string, string> | null = null;
+  for (const line of text.split(/\r?\n/)) {
+    if (heading.test(line)) {
+      if (current) found.push(current);
+      current = {};
+      continue;
+    }
+    if (/^#{1,3} /.test(line)) {
+      if (current) found.push(current);
+      current = null;
+      continue;
+    }
+    if (!current) continue;
+    const field = /^- ([a-z]+): (.*)$/.exec(line);
+    if (field) current[field[1]] = field[2].replace(/\s+/g, " ").trim();
+  }
+  if (current) found.push(current);
+  return found.map((fields) => ({
+    id: key,
+    input: fields.input ?? "",
+    goal: fields.goal ?? "",
+    session: fields.session ?? "",
+    at: fields.at ?? "",
+  }));
+}
+
+/**
  * Verdict already recorded for `id` by a previous close, or null.
  * A PASS is final: closing again must not re-run the check or ask for consent.
  */

@@ -13,7 +13,7 @@ import { KEEP_RECENT, readIndex, type MemoryMessage } from "./memory.ts";
 import { readSyllabus } from "./syllabus.ts";
 import { memoryArchiveFile, memoryCompactFile, memoryDir, memoryIndexFile, ssotFile, syllabusFile } from "./paths.ts";
 import { extractTerms, FOCUS_LIMITS, listProjectFiles, resolveFocus, type FocusPlan } from "./focus.ts";
-import { openContracts } from "./goalContract.ts";
+import { contractAmendments, openContracts } from "./goalContract.ts";
 import { classifyIntent, type Intent } from "./intent.ts";
 import type { JudgeRuntimeState } from "./intentJudge.ts";
 import { discoverTechnologyProfiles } from "./projectProfile.ts";
@@ -466,11 +466,20 @@ export function buildContextPack(
   // An open contract without a result block means work was pre-registered; no
   // open contract means the agent is about to start unregistered.
   const openProjectContracts = openContracts(syllabusText ?? "");
+  const capturedInputs = openProjectContracts.flatMap((contract) =>
+    contractAmendments(syllabusText ?? "", contract.id)
+      .map((item) => clip(item.input, 200))
+      .filter(Boolean),
+  );
   const gate = openProjectContracts.length
     ? [
         `- open for this working directory: ${openProjectContracts
           .map((contract) => `${contract.id} — ${contract.goal || "(no goal recorded)"}`)
           .join("; ")}`,
+        ...(capturedInputs.length
+          ? [`- input captured since open (same goal): ${capturedInputs.join(" | ")}`]
+          : []),
+        "- New user input while this contract is open is an amendment to it; do not open a second goal.",
         "- Finish this contract before starting another project goal. Once its recorded check passes, answer the current user message too.",
         "- close it with the recorded check before claiming success; without that result the claim is UNVERIFIED.",
       ]
