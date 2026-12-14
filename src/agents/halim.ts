@@ -31,7 +31,15 @@ export const halim = defineAgent({
     "Executable examples",
     "Generated reference",
     "Runbook with proof",
-    "Evidence labels in prose",
+    "Mermaid view documentation",
+    "Developer / project / client split",
+  ],
+  playbook: [
+    "Three audiences: Developer, Project, Client; one page, one audience.",
+    "Developer: how to connect — endpoints, auth, config keys, runnable examples; provider-style quickstart like OpenCode, Ollama or Google, each step with expected output.",
+    "Project: current state, plan, next steps — what works, what is next, known gaps; evidence labels, no promises.",
+    "Client: plain language, no jargon — one action per step, name every button and field; a non-technical reader must finish alone.",
+    "Mermaid: flowchart/sequenceDiagram/erDiagram with stable ids and short labels; one sentence says what it answers, never a substitute for evidence.",
   ],
   tools: phaseTools({
     footprint: ["project_onboarding", "append_syllabus", "memory_archive", "skill_catalog"],

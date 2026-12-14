@@ -82,7 +82,7 @@ import { probeMcp } from "./zombie/mcp.ts";
 import { registerSkills } from "./zombie/skills.ts";
 import { ensureSharedSkills, DEFAULT_SKILL_REPO } from "./zombie/skillCatalog.ts";
 import { buildContextPack, resolveAllowedPath } from "./zombie/context.ts";
-import { coreIntelBlock, discoverMcpServers } from "./zombie/agentBinding.ts";
+import { coreIntelBlock, discoverMcpServers, readToolSurface } from "./zombie/agentBinding.ts";
 import { resolveAgentController, subagentGuard } from "./agents/index.ts";
 import { agentProfileMarker, canonicalTool } from "./agents/base.ts";
 import {
@@ -1667,6 +1667,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           allow: mcpAllow,
           phase: routeRun?.phase,
           phaseTools: allowedPhaseTools,
+          surface: readToolSurface(projectRoot),
         });
         if (Array.isArray(event?.system) && typeof event.system.push === "function") {
           event.system.push({

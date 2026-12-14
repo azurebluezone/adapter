@@ -229,17 +229,21 @@ test(".env and config values never reach the graph or the report", () => {
   }
 });
 
-test("a PHP project indexes without TypeScript; JS symbols skip but literal HTTP calls stay", () => {
+test("a PHP or JS project indexes without TypeScript through the dependency-free fallback", () => {
   const phpRoot = laravelFixture({ typescript: false });
   try {
     const result = indexProject({ root: phpRoot, force: true });
     assert.equal(result.ok, true);
     assert.equal(result.files.scanned, 11);
-    assert.equal(result.files.errors, 1);
-    assert.match(result.parser_version, /php-3/);
+    assert.equal(result.files.errors, 0);
+    assert.match(result.parser_version, /js-fallback-1\+php-3/);
     assert.ok(result.nodes >= 20, `expected PHP nodes, got ${result.nodes}`);
     assert.equal(whereSymbol(phpRoot, "UserController").found, true);
-    assert.ok(result.error_samples.some((item) => /PARSER_MISSING/.test(item.error)));
+    assert.equal(whereSymbol(phpRoot, "loadUsers").found, true);
+    assert.equal(
+      result.error_samples.some((item) => /PARSER_MISSING/.test(item.error)),
+      false,
+    );
   } finally {
     cleanup(phpRoot);
   }
@@ -247,15 +251,25 @@ test("a PHP project indexes without TypeScript; JS symbols skip but literal HTTP
   const jsRoot = fs.mkdtempSync(path.join(os.tmpdir(), "code-intel-no-ts-"));
   try {
     fs.writeFileSync(path.join(jsRoot, "package.json"), JSON.stringify({ name: "no-ts", private: true }));
-    fs.writeFileSync(path.join(jsRoot, "a.js"), "export const a = 1;\nfetch('/api/items');\n");
+    fs.mkdirSync(path.join(jsRoot, "public", "admin", "js"), { recursive: true });
+    fs.writeFileSync(
+      path.join(jsRoot, "public", "admin", "js", "image-preview.js"),
+      "export const a = 1;\nexport function previewFile() {\n  return a;\n}\nfetch('/api/items');\n",
+    );
     const result = indexProject({ root: jsRoot, force: true });
     assert.equal(result.ok, true);
     assert.equal(result.files.scanned, 1);
-    assert.equal(result.files.errors, 1);
-    assert.match(result.error_samples[0].error, /PARSER_MISSING/);
-    assert.equal(whereSymbol(jsRoot, "a").found, false);
+    assert.equal(result.files.errors, 0);
+    assert.match(result.parser_version, /js-fallback-1/);
+    assert.equal(whereSymbol(jsRoot, "previewFile").found, true);
+    assert.equal(
+      whereSymbol(jsRoot, "previewFile").definitions[0].file,
+      "public/admin/js/image-preview.js",
+    );
+    assert.equal(whereSymbol(jsRoot, "a").found, true);
     const httpCalls = statusProject(jsRoot).by_type.find((row) => row.type === "http_call");
     assert.equal(httpCalls?.count, 1, "literal fetch was dropped without TypeScript");
+    console.log("JS_FALLBACK_INDEXED");
   } finally {
     cleanup(jsRoot);
   }

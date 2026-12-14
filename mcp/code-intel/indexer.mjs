@@ -40,9 +40,10 @@ import {
   parseBlade,
 } from "./blade.mjs";
 
-export const VERSION = "0.5.0";
+export const VERSION = "0.5.1";
 export const SCHEMA_VERSION = "1";
-export const PARSER_NAME = "typescript+php+blade";
+export const JS_FALLBACK_PARSER_VERSION = "1";
+export const PARSER_NAME = "typescript+js-fallback+php+blade";
 export const PRECISION = "syntactic+convention";
 export const DB_RELATIVE = path.join(".zombiecoder", "code-intel", "graph.sqlite");
 export const MAX_FILES = 5000;
@@ -346,9 +347,10 @@ export function scanCurrent(root, maxFiles = MAX_FILES) {
 
 /**
  * TypeScript is optional in Phase 2. A Laravel or plain PHP project has no
- * node_modules, and refusing to index it would be a dead end. When the parser
- * is absent, JS/TS files are recorded with a PARSER_MISSING error and PHP files
- * are still parsed.
+ * node_modules, and refusing to index it would be a dead end. When the compiler
+ * is absent, the dependency-free JS/TS scanner below records top-level
+ * declarations, class methods and imports; PHP and Blade files keep their
+ * dedicated parsers.
  */
 function tryLoadTypeScript(root) {
   try {
@@ -817,6 +819,354 @@ function parseTypeScriptFile(ts, file) {
   return result;
 }
 
+// Dependency-free JS/TS fallback.
+//
+// The installed code-intel server runs from `npm install --omit=dev`, so the
+// target project usually has no local `typescript` package (a Laravel app is
+// the common case). Refusing to index JS/TS made `where("previewFile")` return
+// "found: false" even when the function existed in the file. This scanner masks
+// comments and strings, then records top-level declarations, class methods,
+// imports and references to names the file declares or imports. It never
+// guesses types, dynamic dispatch or runtime values.
+function maskJsForScan(text) {
+  let out = "";
+  let index = 0;
+  const length = text.length;
+  while (index < length) {
+    const char = text[index];
+    const next = text[index + 1];
+    if (char === "/" && next === "/") {
+      while (index < length && text[index] !== "\n") {
+        out += " ";
+        index += 1;
+      }
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      out += "  ";
+      index += 2;
+      while (index < length && !(text[index] === "*" && text[index + 1] === "/")) {
+        out += text[index] === "\n" ? "\n" : " ";
+        index += 1;
+      }
+      if (index < length) {
+        out += "  ";
+        index += 2;
+      }
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      const quote = char;
+      out += " ";
+      index += 1;
+      while (index < length) {
+        if (text[index] === "\\") {
+          out += "  ";
+          index += 2;
+          continue;
+        }
+        if (text[index] === quote) {
+          out += " ";
+          index += 1;
+          break;
+        }
+        out += text[index] === "\n" ? "\n" : " ";
+        index += 1;
+      }
+      continue;
+    }
+    out += char;
+    index += 1;
+  }
+  return out;
+}
+
+function matchBrace(text, openIndex) {
+  if (openIndex < 0) return -1;
+  let depth = 0;
+  for (let index = openIndex; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return index;
+    }
+  }
+  return -1;
+}
+
+function parseJsImportClause(raw) {
+  const clause = String(raw ?? "").trim();
+  const bindings = [];
+  const defaultMatch = /^([A-Za-z_$][\w$]*)\s*(?:,|$)/.exec(clause);
+  if (defaultMatch) bindings.push({ local: defaultMatch[1], imported: "default", kind: "default" });
+  const namespace = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(clause);
+  if (namespace) bindings.push({ local: namespace[1], imported: "*", kind: "namespace" });
+  const named = /\{([\s\S]*?)\}/.exec(clause);
+  if (named) {
+    for (const part of named[1].split(",")) {
+      const piece = part.trim();
+      if (!piece) continue;
+      const match = /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(piece);
+      if (!match) continue;
+      bindings.push({ local: match[2] || match[1], imported: match[1], kind: "named" });
+    }
+  }
+  return bindings;
+}
+
+function parseJavaScriptFallback(file) {
+  const result = {
+    nodes: [],
+    imports: [],
+    references: [],
+    routes: [],
+    relations: [],
+    httpCalls: [],
+    routeRefs: [],
+    localByName: new Map(),
+    importMap: new Map(),
+    parser: "js-fallback",
+    error: file.error ?? null,
+  };
+  if (file.error) return result;
+  let text;
+  try {
+    text = fs.readFileSync(file.abs, "utf8");
+  } catch {
+    result.error = "READ_ERROR";
+    return result;
+  }
+  const masked = maskJsForScan(text);
+  const lineFor = lineIndexFor(masked);
+  const declarationNames = new Set();
+  const addNode = (name, type, nameIndex, kind, exported, scope = "") => {
+    const brace = masked.indexOf("{", nameIndex);
+    const segment = brace >= 0 ? masked.slice(nameIndex, brace) : "";
+    const close =
+      brace >= 0 && !segment.includes(";") && brace - nameIndex < 4000
+        ? matchBrace(masked, brace)
+        : -1;
+    const node = {
+      type,
+      name,
+      name_path: scope ? `${scope}.${name}` : name,
+      line: lineFor(nameIndex),
+      end_line: close >= 0 ? lineFor(close) : lineFor(nameIndex),
+      extra: { exported: Boolean(exported), kind },
+    };
+    result.nodes.push(node);
+    if (!result.localByName.has(name)) result.localByName.set(name, node);
+    declarationNames.add(nameIndex);
+    return node;
+  };
+
+  const classRanges = [];
+  const classRe = /^[ \t]*(?:export\s+(?:default\s+)?)?(?:abstract\s+)?class\s+([A-Za-z_$][\w$]*)/gm;
+  let match;
+  while ((match = classRe.exec(masked)) !== null) {
+    const name = match[1];
+    const nameIndex = match.index + match[0].lastIndexOf(name);
+    addNode(name, "class", nameIndex, "ClassDeclaration", /export\b/.test(match[0]));
+    const brace = masked.indexOf("{", nameIndex);
+    const close = brace >= 0 ? matchBrace(masked, brace) : -1;
+    if (brace >= 0 && close > brace) classRanges.push({ name, start: brace + 1, end: close });
+  }
+
+  const functionRe = /^[ \t]*(?:export\s+(?:default\s+)?)?(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm;
+  while ((match = functionRe.exec(masked)) !== null) {
+    const name = match[1];
+    addNode(
+      name,
+      "function",
+      match.index + match[0].lastIndexOf(name),
+      "FunctionDeclaration",
+      /export\b/.test(match[0]),
+    );
+  }
+
+  const interfaceRe = /^[ \t]*(?:export\s+)?interface\s+([A-Za-z_$][\w$]*)/gm;
+  while ((match = interfaceRe.exec(masked)) !== null) {
+    const name = match[1];
+    addNode(
+      name,
+      "interface",
+      match.index + match[0].lastIndexOf(name),
+      "InterfaceDeclaration",
+      /export\b/.test(match[0]),
+    );
+  }
+
+  const typeRe = /^[ \t]*(?:export\s+)?type\s+([A-Za-z_$][\w$]*)\s*=/gm;
+  while ((match = typeRe.exec(masked)) !== null) {
+    const name = match[1];
+    addNode(
+      name,
+      "type",
+      match.index + match[0].lastIndexOf(name),
+      "TypeAliasDeclaration",
+      /export\b/.test(match[0]),
+    );
+  }
+
+  const variableRe = /^[ \t]*(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/gm;
+  while ((match = variableRe.exec(masked)) !== null) {
+    const name = match[1];
+    const nameIndex = match.index + match[0].lastIndexOf(name);
+    const tail = masked.slice(variableRe.lastIndex, variableRe.lastIndex + 160);
+    const isFunction =
+      /^\s*(?:async\s+)?(?:function\b|(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>)/.test(tail);
+    addNode(
+      name,
+      isFunction ? "function" : "variable",
+      nameIndex,
+      isFunction ? "FunctionExpression" : "VariableDeclaration",
+      /export\b/.test(match[0]),
+    );
+  }
+
+  const keywordMethods = new Set([
+    "if", "for", "while", "switch", "catch", "function", "return", "typeof",
+    "new", "do", "else", "try", "with", "await", "yield",
+  ]);
+  for (const range of classRanges) {
+    const body = masked.slice(range.start, range.end);
+    const methodRe =
+      /^[ \t]*(?:(?:async|static|get|set|public|private|protected|readonly|override)\s+)*([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*\{/gm;
+    while ((match = methodRe.exec(body)) !== null) {
+      const name = match[1];
+      if (keywordMethods.has(name)) continue;
+      const type = name === "constructor" ? "constructor" : "method";
+      addNode(
+        name,
+        type,
+        range.start + match.index + match[0].lastIndexOf(name),
+        name === "constructor" ? "ConstructorDeclaration" : "MethodDeclaration",
+        false,
+        range.name,
+      );
+    }
+    const propertyFnRe =
+      /^[ \t]*(?:static\s+)?([A-Za-z_$][\w$]*)\s*=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/gm;
+    while ((match = propertyFnRe.exec(body)) !== null) {
+      const name = match[1];
+      addNode(
+        name,
+        "method",
+        range.start + match.index + match[0].lastIndexOf(name),
+        "ArrowFunction",
+        false,
+        range.name,
+      );
+    }
+  }
+
+  const importRanges = [];
+  const importFromRe = /\bimport\s+([^;'"]+?)\s+from\s+(['"])([^'"]+)\2/g;
+  while ((match = importFromRe.exec(text)) !== null) {
+    const line = lineFor(match.index);
+    const bindings = parseJsImportClause(match[1]);
+    result.imports.push({ module: match[3], line, bindings });
+    for (const binding of bindings) {
+      result.importMap.set(binding.local, {
+        module: match[3],
+        imported: binding.imported,
+        kind: binding.kind,
+        line,
+      });
+    }
+    importRanges.push([match.index, match.index + match[0].length]);
+  }
+  const sideEffectRe = /\bimport\s+(['"])([^'"]+)\1/g;
+  while ((match = sideEffectRe.exec(text)) !== null) {
+    const line = lineFor(match.index);
+    result.imports.push({ module: match[2], line, bindings: [] });
+    importRanges.push([match.index, match.index + match[0].length]);
+  }
+  const requireRe = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*require\s*\(\s*(['"])([^'"]+)\2\s*\)/g;
+  while ((match = requireRe.exec(text)) !== null) {
+    const line = lineFor(match.index);
+    const binding = { local: match[1], imported: "default", kind: "default" };
+    result.imports.push({ module: match[3], line, bindings: [binding] });
+    result.importMap.set(binding.local, {
+      module: match[3],
+      imported: "default",
+      kind: "default",
+      line,
+    });
+    importRanges.push([match.index, match.index + match[0].length]);
+  }
+  const requireDestructureRe =
+    /\b(?:const|let|var)\s*\{([^}]*)\}\s*=\s*require\s*\(\s*(['"])([^'"]+)\2\s*\)/g;
+  while ((match = requireDestructureRe.exec(text)) !== null) {
+    const line = lineFor(match.index);
+    const bindings = [];
+    for (const part of match[1].split(",")) {
+      const piece = part.trim();
+      if (!piece) continue;
+      const alias = /^([A-Za-z_$][\w$]*)(?:\s*:\s*([A-Za-z_$][\w$]*))?$/.exec(piece);
+      if (!alias) continue;
+      bindings.push({ local: alias[2] || alias[1], imported: alias[1], kind: "named" });
+    }
+    if (bindings.length) {
+      result.imports.push({ module: match[3], line, bindings });
+      for (const binding of bindings) {
+        result.importMap.set(binding.local, {
+          module: match[3],
+          imported: binding.imported,
+          kind: binding.kind,
+          line,
+        });
+      }
+    }
+    importRanges.push([match.index, match.index + match[0].length]);
+  }
+  const exportFromRe = /\bexport\s+(?:\*|\{([^}]*)\})\s+from\s+(['"])([^'"]+)\2/g;
+  while ((match = exportFromRe.exec(text)) !== null) {
+    const line = lineFor(match.index);
+    const bindings = [];
+    if (match[1]) {
+      for (const part of match[1].split(",")) {
+        const piece = part.trim();
+        if (!piece) continue;
+        const alias = /^([A-Za-z_$][\w$]*)(?:\s+as\s+([A-Za-z_$][\w$]*))?$/.exec(piece);
+        if (!alias) continue;
+        bindings.push({ local: alias[2] || alias[1], imported: alias[1], kind: "reexport" });
+      }
+    }
+    result.imports.push({ module: match[3], line, bindings, reexport: true });
+    importRanges.push([match.index, match.index + match[0].length]);
+  }
+
+  const seen = new Set();
+  const tokenRe = /[A-Za-z_$][\w$]*/g;
+  const inImportRange = (index) => importRanges.some(([start, end]) => index >= start && index < end);
+  while ((match = tokenRe.exec(masked)) !== null) {
+    const name = match[0];
+    if (declarationNames.has(match.index) || inImportRange(match.index)) continue;
+    if (!result.importMap.has(name) && !result.localByName.has(name)) continue;
+    let before = match.index - 1;
+    while (before >= 0 && /\s/.test(masked[before])) before -= 1;
+    if (before >= 0 && masked[before] === ".") continue;
+    let after = tokenRe.lastIndex;
+    while (after < masked.length && /\s/.test(masked[after])) after += 1;
+    if (masked[after] === ":") continue;
+    const call = masked[after] === "(";
+    const line = lineFor(match.index);
+    const key = `${name}:${line}:${call ? "call" : "ref"}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.references.push({ name, line, call, namespace: null });
+    if (result.references.length >= 4000) break;
+  }
+
+  const web = collectWebCalls(text, lineFor);
+  result.httpCalls = web.httpCalls;
+  result.routeRefs = web.routeRefs;
+  result.nodes.sort((a, b) => a.line - b.line || a.name_path.localeCompare(b.name_path));
+  return result;
+}
+
 function emptyParse(parser, error) {
   return {
     nodes: [],
@@ -862,21 +1212,7 @@ function parseFile(ts, file) {
       return emptyParse("blade", `BLADE_PARSE_ERROR: ${String(error?.message ?? error)}`);
     }
   }
-  if (!ts) {
-    const result = emptyParse(
-      file.language,
-      "PARSER_MISSING: TypeScript parser is not resolvable; JS/TS symbols were skipped, PHP and Blade files are still indexed.",
-    );
-    try {
-      const text = fs.readFileSync(file.abs, "utf8");
-      const web = collectWebCalls(text, lineIndexFor(text));
-      result.httpCalls = web.httpCalls;
-      result.routeRefs = web.routeRefs;
-    } catch {
-      // A missing file is already reported by the scanner; keep the empty result.
-    }
-    return result;
-  }
+  if (!ts) return parseJavaScriptFallback(file);
   return parseTypeScriptFile(ts, file);
 }
 
@@ -978,7 +1314,7 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
   const scan = scanCurrent(projectRoot, maxFiles);
   const ts = tryLoadTypeScript(projectRoot);
   const phpInfo = detectPhpProject(projectRoot);
-  const parserVersion = `${ts?.version ?? "none"}+php-${PHP_PARSER_VERSION}+blade-${BLADE_PARSER_VERSION}`;
+  const parserVersion = `${ts?.version ?? `js-fallback-${JS_FALLBACK_PARSER_VERSION}`}+php-${PHP_PARSER_VERSION}+blade-${BLADE_PARSER_VERSION}`;
 
   // A Laravel app can live below the indexed root (monorepo, fixture, package
   // test). Resolve PSR-4 from the nearest composer.json/artisan ancestor so
@@ -1105,13 +1441,15 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
         error = excluded.error
     `);
     for (const file of scan.files) {
-      const parserError =
-        file.error ??
-        (file.language === "php" || file.language === "blade" || ts
-          ? null
-          : "PARSER_MISSING: TypeScript parser is not resolvable; JS/TS symbols were skipped, PHP and Blade files are still indexed.");
+      const parserError = file.error ?? null;
       const parserName =
-        file.language === "php" ? "php" : file.language === "blade" ? "blade" : "typescript";
+        file.language === "php"
+          ? "php"
+          : file.language === "blade"
+            ? "blade"
+            : ts
+              ? "typescript"
+              : "js-fallback";
       upsertFile.run(
         file.rel,
         file.hash,

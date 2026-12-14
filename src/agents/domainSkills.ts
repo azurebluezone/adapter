@@ -47,6 +47,9 @@ export const DOMAIN_SKILLS: Readonly<Record<AgentID, readonly string[]>> = Objec
     "Changelog and migration notes",
     "Docs drift detection",
     "Glossary and terminology control",
+    "Mermaid view documentation",
+    "Developer / project / client doc split",
+    "Button-by-button client walkthrough",
   ],
   majnu: [
     "Independent oracle design",

@@ -90,6 +90,55 @@ test("coreIntelBlock names gated, ungated and unmounted MCP surfaces", () => {
   console.log("MCP_INVENTORY_BOUND");
 });
 
+test("the session header names the live tool surface and the goal-contract rules", () => {
+  const text = coreIntelBlock({
+    agentID: "manu",
+    persona: "Manu persona v3",
+    servers: [
+      { name: "cdp", disabled: false },
+      { name: "code-intel", disabled: false },
+      { name: "image-brand", disabled: false },
+      { name: "public-api", disabled: false },
+    ],
+    allow: ["code-intel", "cdp", "image-brand", "public-api"],
+    phase: "work",
+    phaseTools: ["read", "goal_contract"],
+    surface: {
+      zombiecoder: ["zombiecoder_read_ssot", "zombiecoder_goal_contract"],
+      all: [
+        "read",
+        "cdp_launch",
+        "code-intel_where",
+        "code-intel_what",
+        "image-brand_generate",
+        "public-api_call",
+        "zombiecoder_read_ssot",
+        "zombiecoder_goal_contract",
+      ],
+    },
+  });
+
+  assert.match(text, /Live tool surface: 8 tools; plugin zombiecoder_\*: 2/);
+  assert.match(text, /MCP namespaces: cdp \(1\), code-intel \(2\), image-brand \(1\), public-api \(1\)/);
+  assert.match(text, /Goal contract open\/close: one open contract per working directory/);
+  assert.match(text, /baseline that already passes writes no contract/);
+  assert.match(text, /goal_contract close id/);
+  assert.match(text, /rewrite a failed expected/);
+  console.log("TOOL_SURFACE_AND_CONTRACT_BOUND");
+});
+
+test("a host with no tool snapshot says so instead of inventing a surface", () => {
+  const text = coreIntelBlock({
+    agentID: "halim",
+    persona: "Halim persona v3",
+    servers: [{ name: "code-intel", disabled: false }],
+    allow: [],
+    surface: null,
+  });
+  assert.match(text, /Live tool surface: not recorded yet/);
+  assert.doesNotMatch(text, /Live tool surface: 0 tools/);
+});
+
 test("the persona binding hash is stable and changes with the persona", () => {
   const base = { agentID: "manu", servers: [], allow: [], phaseTools: [] };
   const first = coreIntelBlock({ ...base, persona: "rules v1" });

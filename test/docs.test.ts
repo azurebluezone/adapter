@@ -27,6 +27,22 @@ test("repository documentation no longer promises a cross-agent handoff", () => 
   assert.deepEqual(docsConsistencyProblems(ROOT), []);
 });
 
+test("Halim's documentation playbook keeps the three audiences and mermaid views", () => {
+  const file = path.join(ROOT, "docs", "DOCUMENTATION-PLAYBOOK.md");
+  assert.equal(fs.existsSync(file), true, "docs/DOCUMENTATION-PLAYBOOK.md is missing");
+  const text = fs.readFileSync(file, "utf8");
+  assert.match(text, /### 1\. Developer documentation/);
+  assert.match(text, /### 2\. Project documentation/);
+  assert.match(text, /### 3\. Client documentation/);
+  assert.match(text, /button-by-button/);
+  assert.match(text, /Click \*\*Settings\*\*,/);
+  assert.match(text, /flowchart LR/);
+  assert.match(text, /sequenceDiagram/);
+  assert.match(text, /erDiagram/);
+  assert.match(text, /never a proof/);
+  console.log("DOCUMENTATION_PLAYBOOK_BOUND");
+});
+
 test("a stale roster-agent switch sentence is rejected with its location", () => {
   const root = fixture({
     "README.md": [

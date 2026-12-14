@@ -96,6 +96,8 @@ export type AgentProfile = {
   rule: string;
   voice?: string;
   skillFocus?: string[];
+  /** Concrete delivery playbook rendered into the prompt (e.g. Halim's docs). */
+  playbook?: string[];
   tools: ToolPolicy;
   footprint: FootprintPolicy;
   gates: GatePolicy;

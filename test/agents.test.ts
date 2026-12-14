@@ -449,6 +449,20 @@ test("a fresh syllabus waits for Halim's onboarding footprint", () => {
   assert.equal(halim.profile.footprint.required.includes("onboarding"), true);
 });
 
+test("Halim carries mermaid logic and the developer, project and client categories", () => {
+  const prompt = halim.prompt();
+  assert.match(prompt, /### Documentation playbook/);
+  assert.match(prompt, /Mermaid: flowchart\/sequenceDiagram\/erDiagram/);
+  assert.match(prompt, /Developer: how to connect/);
+  assert.match(prompt, /Project: current state, plan, next steps/);
+  assert.match(prompt, /Client: plain language, no jargon/);
+  assert.match(prompt, /one action per step, name every button and field/);
+  assert.match(prompt, /non-technical reader must finish alone/);
+  assert.equal(halim.profile.playbook?.length, 5);
+  assert.ok(prompt.length < 8200, `Halim prompt grew to ${prompt.length} chars`);
+  console.log("HALIM_DOC_CATEGORIES_BOUND");
+});
+
 test("contract tool results are parsed from the real hook shapes", () => {
   const open = contractFromEvent({ result: { output: { id: "gc_1", status: "open" } } });
   assert.equal(open?.status, "open");

@@ -10,7 +10,7 @@
 //   2. A reinstall removes the retired 100c doc and a manifest-tracked file the
 //      pack installed earlier, but keeps a hand-written doc, tool and skill
 //      byte-identical.
-//   3. The install keeps exactly 23 native skills and one plugin entry — no
+//   3. The install keeps exactly 24 native skills and one plugin entry — no
 //      duplicate skill folders and no duplicate loader.
 //   4. A fresh `git clone` of HEAD installs cleanly and audits clean.
 //
@@ -124,7 +124,7 @@ try {
   const first = install(ROOT, configDir, parent);
   check("first install exits 0", first.status === 0, firstLine(first));
   const beforeSkills = nativeSkills(configDir);
-  check("first install seeds 23 native skills", beforeSkills.length === 23, `${beforeSkills.length}`);
+  check("first install seeds 24 native skills", beforeSkills.length === 24, `${beforeSkills.length}`);
   const assets = path.join(configDir, "zombiecoder");
   const manifestFile = path.join(assets, ".install-assets.json");
   check("first install writes the asset manifest", fs.existsSync(manifestFile));
@@ -185,7 +185,7 @@ try {
     const cloned = install(cloneDir, cloneConfig, parent);
     check("clone install exits 0", cloned.status === 0, firstLine(cloned));
     const cloneSkills = nativeSkills(cloneConfig);
-    check("clone installs 23 native skills", cloneSkills.length === 23 && new Set(cloneSkills).size === 23, `${cloneSkills.length}`);
+    check("clone installs 24 native skills", cloneSkills.length === 24 && new Set(cloneSkills).size === 24, `${cloneSkills.length}`);
     const cloneEntries = pluginEntries(cloneConfig);
     check(
       "clone installs one plugin loader",
