@@ -61,6 +61,22 @@ test("a path outside the project does not leak its folder into focus terms", () 
   assert.ok(!terms.some((term) => term.toLowerCase() === "music"), JSON.stringify(terms));
 });
 
+test("a Bengali request produces searchable terms and a content hit", () => {
+  const root = tempProject(["resources/views/invoice.blade.php", "src/alpha.ts"]);
+  fs.writeFileSync(path.join(root, "resources/views/invoice.blade.php"), "<p>মোট ইনভয়েস</p>\n", "utf8");
+  const message = "ভাঙাচোরা প্রশ্ন: ইনভয়েস কোথায় দেখাবে?";
+  const terms = extractTerms(message);
+  assert.ok(terms.includes("ইনভয়েস"), JSON.stringify(terms));
+  const plan = resolveFocus(listProjectFiles(root), message, root);
+  assert.equal(
+    plan.primary[0]?.path,
+    "resources/views/invoice.blade.php",
+    JSON.stringify(plan.primary),
+  );
+  console.log("BENGALI_TERM_OK");
+  fs.rmSync(root, { recursive: true, force: true });
+});
+
 test("view wording pulls in the whole slice, not the whole repo", () => {
   const files = LARAVEL;
   const plan = resolveFocus(files, "admin users index.blade.php view-এ ডেটা দেখাচ্ছে না");

@@ -275,7 +275,11 @@ export function parseResponseBody(raw: string, contentType = ""): ParsedResponse
   }
 }
 
-const PATH_EXTENSIONS = "ts|tsx|js|jsx|py|java|go|rs|php|rb|json|md|css|html|yml|yaml|sh|sql|toml|ini";
+// Node ESM/CJS and TypeScript module variants are ordinary evidence files.
+// Without them a real `indexer.mjs:45` citation was invisible to the gate, so an
+// honest, fully cited answer was replaced by "claim without evidence".
+const PATH_EXTENSIONS =
+  "ts|tsx|mts|cts|js|jsx|mjs|cjs|py|java|go|rs|php|rb|json|md|css|html|yml|yaml|sh|sql|toml|ini";
 
 function pathCandidates(text: string): string[] {
   // Absolute ("/tmp/x.json"), home ("~/x.json"), relative ("a/b.ts") and parent

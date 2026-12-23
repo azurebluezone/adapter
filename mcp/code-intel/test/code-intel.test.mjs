@@ -236,7 +236,7 @@ test("a PHP or JS project indexes without TypeScript through the dependency-free
     assert.equal(result.ok, true);
     assert.equal(result.files.scanned, 11);
     assert.equal(result.files.errors, 0);
-    assert.match(result.parser_version, /js-fallback-1\+php-3/);
+    assert.match(result.parser_version, /js-fallback-2\+php-3/);
     assert.ok(result.nodes >= 20, `expected PHP nodes, got ${result.nodes}`);
     assert.equal(whereSymbol(phpRoot, "UserController").found, true);
     assert.equal(whereSymbol(phpRoot, "loadUsers").found, true);
@@ -260,7 +260,7 @@ test("a PHP or JS project indexes without TypeScript through the dependency-free
     assert.equal(result.ok, true);
     assert.equal(result.files.scanned, 1);
     assert.equal(result.files.errors, 0);
-    assert.match(result.parser_version, /js-fallback-1/);
+    assert.match(result.parser_version, /js-fallback-2/);
     assert.equal(whereSymbol(jsRoot, "previewFile").found, true);
     assert.equal(
       whereSymbol(jsRoot, "previewFile").definitions[0].file,
@@ -272,6 +272,43 @@ test("a PHP or JS project indexes without TypeScript through the dependency-free
     console.log("JS_FALLBACK_INDEXED");
   } finally {
     cleanup(jsRoot);
+  }
+});
+
+test("js fallback keeps declarations after a regex literal that contains quotes", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "code-intel-regex-"));
+  try {
+    fs.writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "regex-js", private: true }),
+    );
+    fs.writeFileSync(
+      path.join(root, "app.js"),
+      [
+        "class Box {",
+        "  escapeHtml(text) {",
+        '    return text.replace(/[&<>"\']/g, (char) => char);',
+        "  }",
+        "}",
+        "function afterRegex() {",
+        "  return 1;",
+        "}",
+        "export { afterRegex };",
+        "",
+      ].join("\n"),
+    );
+    const result = indexProject({ root, force: true });
+    assert.equal(result.files.errors, 0);
+    assert.equal(whereSymbol(root, "Box").found, true);
+    assert.equal(whereSymbol(root, "escapeHtml").found, true);
+    assert.equal(
+      whereSymbol(root, "afterRegex").found,
+      true,
+      "a quote inside a regex literal must not hide the rest of the file",
+    );
+    console.log("JS_REGEX_MASK_OK");
+  } finally {
+    cleanup(root);
   }
 });
 

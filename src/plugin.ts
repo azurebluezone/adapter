@@ -2811,6 +2811,18 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
         }
         // The write block above is the enforcement; this row keeps the
         // successful tool call in the per-agent footprint.
+        const errorText = failed
+          ? String(
+              typeof event?.error === "string"
+                ? event.error
+                : typeof event?.error?.message === "string"
+                  ? event.error.message
+                  : String(event?.output ?? event?.error ?? ""),
+            )
+              .replace(/\s+/g, " ")
+              .trim()
+              .slice(0, 400)
+          : "";
         audit(projectRoot, String(event?.agent ?? "unknown"), {
           kind: "tool",
           sessionID,
@@ -2818,6 +2830,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           callID: event?.id,
           status: event?.status ?? "unknown",
           consecutiveFailures: count,
+          ...(failed ? { error: errorText } : {}),
         });
 
         // Record what this tool actually returned before anything else. The

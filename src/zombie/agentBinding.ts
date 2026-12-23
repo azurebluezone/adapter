@@ -207,6 +207,7 @@ export function coreIntelBlock(input: CoreIntelInput): string {
     `- Bind: zombiecoder/${input.agentID}; persona sha256:${personaHash}; shared rules bound above.`,
     "- Knowledge map: goal -> `.zombiecoder/syllabus.md` Goal Contract ledger (one open per working directory; input during open becomes an amendment, never a second goal); SSOT -> `.zombiecoder/SSOT.md`; syllabus -> `.zombiecoder/syllabus.md` (append-only, `append_syllabus`); footprint -> SSOT section 2 plus `project_fingerprint`/`project_onboarding`; memory -> `.zombiecoder/memory/` (RAM newest turns + JSONL archive, `memory_archive`); session memory -> the pack's Session memory section and active-contract continuation.",
     "- Files and tools: `read`/`grep`/`glob` inside the allowed root (code-intel file:line when gated); the phase tool list is the complete gate for this turn, and a registered tool outside it stays denied until the route reaches its phase.",
+    "- code-intel: when the `code-intel` namespace is gated, use it before a blind grep — `code-intel_index` once per root, `code-intel_where` for a symbol, `code-intel_impact` before an edit, `code-intel_map` for shape; fall back to `grep`/`read` when it is not mounted.",
     "- Subagents: call `subagent_context` first; launch only the Delegation targets; the selected agent stays owner and reporter.",
     "- Evidence gate: quote the exact substring that appeared in the tool result; never paraphrase a count. End a long check with one short literal marker and cite only that marker.",
     `- MCP declared on this host: ${servers.length} (${enabled.length} enabled${
@@ -259,6 +260,9 @@ export function coreIntelBlock(input: CoreIntelInput): string {
     "- Goal contract open/close: one open contract per working directory across sessions; finish it before opening another. Mid-goal input: call `goal_contract open` again with the new input; the plugin appends a Contract amendment to the same id and never mints a second goal.",
     "- Open: `goal_contract open` takes goal, input, deliverable, scope, expected (literal marker), check (runnable command), pass, match and intentChecklist; it previews the goal, asks permission, then runs the check once as a baseline. A baseline that already passes writes no contract; a write before `status: open` is blocked.",
     "- Close: `goal_contract close id` runs the recorded check, stores the real exit code/output, and only a real PASS releases the answer. Never claim PASS from prose or rewrite a failed expected; on FAIL read the real output, fix the behavior, close the same contract.",
+    "- Traps that block open: a checklist row whose check already passes is refused as `intent-already-passing` (src/zombie/server.ts:1093), and any shell/file write before `status: open` is refused as `shell mutation without open goal contract` (src/plugin.ts:2789). Write every row against behavior that does not exist yet, and open before the first mutating command.",
+    "- Language: the user may write Bengali with typos. Keep `input` in the user's words, but write `goal`, `pass`, `deliverable` and every checklist `requirement`/`check`/`expected` in English; no translation model runs (src/agents/intentJudge.ts:1).",
+    "- Check directory: checks run in the project root by default; pass `path` (must stay inside the allowed root) only when the check needs a subdirectory.",
     "- Rule: inventory is not permission. The plugin gates every call; read the live schema before use.",
   ];
   return lines.join("\n");

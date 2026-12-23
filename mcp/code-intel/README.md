@@ -169,13 +169,16 @@ TypeScript/JavaScript parsing uses the compiler API loaded from the target
 project's own `typescript` package (`createRequire(root/package.json)`) when it
 is present. The pack gains no new runtime dependency, and a Laravel project
 needs no `node_modules`: when TypeScript is absent, a dependency-free scanner
-masks comments and strings, then records top-level declarations, class methods,
-imports and references to names the file declares or imports. It never guesses
-types or dynamic dispatch; literal `fetch`/`axios`/`$.ajax` calls and `route()`
-names are still collected, and PHP and Blade files keep their dedicated parsers.
+masks comments, strings and regex literals, then records top-level declarations,
+class methods, imports and references to names the file declares or imports. It
+never guesses types or dynamic dispatch; literal `fetch`/`axios`/`$.ajax` calls
+and `route()` names are still collected, and PHP and Blade files keep their
+dedicated parsers.
 
 PHP parser version is `3`, Blade parser version is `1`; `parser_version` reports
-`<typescript|js-fallback-1>+php-3+blade-1`.
+`<typescript|js-fallback-2>+php-3+blade-1`. A stored graph whose
+`parser_version` differs from the running parser is reparsed in full once, so a
+parser fix reaches projects that only have unchanged files.
 
 ## Not resolved
 

@@ -85,6 +85,10 @@ const STOPWORDS = new Set([
   "একটা", "এখন", "আমার", "আমরা", "তোমার", "করে", "করা", "হয়", "হয়েছে", "নেই", "কি", "কী", "এই", "ওই",
   "এখানে", "সেখানে", "দেখ", "দেখো", "বলো", "বল", "কিন্তু", "আর", "তার", "তারপর", "জন্য", "সাথে", "একই",
   "সমস্যা", "চেক", "ফাইল", "কোড", "কাজ", "কেন", "কিভাবে", "কোথায়", "হবে", "থেকে", "মধ্যে", "একটি",
+  // Bengali chat glue: a request is allowed to be colloquial without turning
+  // every verb into a search term.
+  "ভাইয়া", "করো", "কর", "করি", "দাও", "দেখাও", "হলো", "আছে", "ছিল", "যায়", "যেন", "নাকি", "এসব",
+  "ওটা", "ওটাকে", "এটা", "এটাকে", "জিনিস", "ব্যাপার", "ধরন", "রকম", "মতো", "আবার", "একদম",
 ]);
 
 const EXT_HINTS: Array<{ re: RegExp; exts: string[] }> = [
@@ -137,6 +141,11 @@ export function extractTerms(message: string): string[] {
     if (/^[a-z]{1,3}$/.test(v)) continue;
     add(v);
   }
+  // Bengali script words. A user who writes "ইনভয়েস কোথায়?" names a real
+  // concept; without these terms the resolver has nothing to search and the
+  // agent guesses. Bengali words are real terms, matched literally against file
+  // content and names, never translated or stemmed.
+  for (const m of withoutPaths.matchAll(/[\u0980-\u09FF]{3,}/g)) add(m[0]);
   return [...found].slice(0, 24);
 }
 

@@ -71,7 +71,7 @@ try {
     assert.equal(index.ok, true);
     assert.equal(index.files.scanned, 11);
     assert.equal(index.files.errors, 0);
-    assert.match(index.parser_version, /js-fallback-1\+php-3/);
+    assert.match(index.parser_version, /js-fallback-2\+php-3/);
     assert.ok(index.nodes >= 20, `expected PHP nodes, got ${index.nodes}`);
     assert.ok(index.edges >= 20, `expected PHP edges, got ${index.edges}`);
     const controller = whereSymbol(root, "UserController");

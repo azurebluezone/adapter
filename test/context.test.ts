@@ -447,6 +447,40 @@ test("response gate blocks an unproven claim and passes real evidence", () => {
   assert.match(explanatory.reason, /explanatory/);
 });
 
+test("response gate accepts a .mjs citation and refuses a missing .mjs path", () => {
+  const root = seedProject();
+  fs.mkdirSync(path.join(root, "mcp", "code-intel"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "mcp", "code-intel", "indexer.mjs"),
+    "// line 1\n// line 2\n// line 3\n",
+  );
+  const proven = evaluateResponse(
+    "I fixed the masker in mcp/code-intel/indexer.mjs:3 so the fallback scans regex literals.",
+    { allowedRoot: root },
+  );
+  assert.equal(proven.passed, true, `a real .mjs:line citation is evidence: ${proven.reason}`);
+  const ghost = evaluateResponse(
+    "I fixed the masker in mcp/code-intel/missing.mjs:3 so the fallback scans regex literals.",
+    { allowedRoot: root },
+  );
+  assert.equal(ghost.passed, false);
+  assert.match(ghost.reason, /does not exist/);
+  console.log("MJS_CITATION_OK");
+});
+
+test("context pack names a cited path outside the allowed root", () => {
+  const root = seedProject();
+  const outside = path.join(os.homedir(), "Desktop", "other-project");
+  const pack = buildContextPack(root, "manu", [], `ওই ${outside} ফাইলগুলো দেখ`, "ses_outside");
+  assert.match(pack.text, /Outside the allowed root in this request/);
+  assert.ok(
+    pack.text.includes(stripHomePath(outside)),
+    "the pack must name the outside path (provider-facing text uses ~ instead of the home directory)",
+  );
+  assert.match(pack.text, /UNVERIFIED/);
+  console.log("OUTSIDE_ROOT_GUARD_OK");
+});
+
 test("response gate keeps authentic test output and rejects a stand-in-only done claim", () => {
   const root = seedProject();
   fs.mkdirSync(path.join(root, "test"), { recursive: true });

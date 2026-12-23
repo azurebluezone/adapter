@@ -42,7 +42,7 @@ import {
 
 export const VERSION = "0.5.1";
 export const SCHEMA_VERSION = "1";
-export const JS_FALLBACK_PARSER_VERSION = "1";
+export const JS_FALLBACK_PARSER_VERSION = "2";
 export const PARSER_NAME = "typescript+js-fallback+php+blade";
 export const PRECISION = "syntactic+convention";
 export const DB_RELATIVE = path.join(".zombiecoder", "code-intel", "graph.sqlite");
@@ -825,9 +825,66 @@ function parseTypeScriptFile(ts, file) {
 // target project usually has no local `typescript` package (a Laravel app is
 // the common case). Refusing to index JS/TS made `where("previewFile")` return
 // "found: false" even when the function existed in the file. This scanner masks
-// comments and strings, then records top-level declarations, class methods,
-// imports and references to names the file declares or imports. It never
-// guesses types, dynamic dispatch or runtime values.
+// comments, strings and regex literals, then records top-level declarations,
+// class methods, imports and references to names the file declares or imports.
+// It never guesses types, dynamic dispatch or runtime values.
+const REGEX_PREFIX_KEYWORDS = new Set([
+  "return",
+  "typeof",
+  "instanceof",
+  "in",
+  "of",
+  "new",
+  "delete",
+  "void",
+  "throw",
+  "case",
+  "do",
+  "else",
+  "yield",
+  "await",
+]);
+
+// A "/" starts a regex literal only where a value can start: after an operator,
+// opening bracket or a keyword. After an identifier, digit, ")" or "]" it is a
+// division, so a normal expression is never masked.
+function regexCanStartAfter(out) {
+  let index = out.length - 1;
+  while (index >= 0 && /\s/.test(out[index])) index -= 1;
+  if (index < 0) return true;
+  const previous = out[index];
+  if (/[\w$]/.test(previous)) {
+    let start = index;
+    while (start >= 0 && /[\w$]/.test(out[start])) start -= 1;
+    return REGEX_PREFIX_KEYWORDS.has(out.slice(start + 1, index + 1));
+  }
+  return /[([{,;:=!&|?~^<>]/.test(previous);
+}
+
+// Returns the index just past the closing "/" and flags, or -1 when the literal
+// does not terminate on the same line (then it was a division, not a regex).
+function regexLiteralEnd(text, start) {
+  let index = start + 1;
+  let inClass = false;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\n" || char === "\r") return -1;
+    if (char === "\\") {
+      index += 2;
+      continue;
+    }
+    if (char === "[") inClass = true;
+    else if (char === "]") inClass = false;
+    else if (char === "/" && !inClass) {
+      index += 1;
+      while (index < text.length && /[a-z]/i.test(text[index])) index += 1;
+      return index;
+    }
+    index += 1;
+  }
+  return -1;
+}
+
 function maskJsForScan(text) {
   let out = "";
   let index = 0;
@@ -855,6 +912,14 @@ function maskJsForScan(text) {
       }
       continue;
     }
+    if (char === "/" && regexCanStartAfter(out)) {
+      const end = regexLiteralEnd(text, index);
+      if (end > index) {
+        for (let cursor = index; cursor < end; cursor += 1) out += " ";
+        index = end;
+        continue;
+      }
+    }
     if (char === '"' || char === "'" || char === "`") {
       const quote = char;
       out += " ";
@@ -870,6 +935,11 @@ function maskJsForScan(text) {
           index += 1;
           break;
         }
+        // A normal string cannot span lines. If it has not closed by the end of
+        // the line, the opening quote was data (for example inside a regex or
+        // a misdetected literal); stop masking at the newline so one stray
+        // quote can never hide the rest of the file.
+        if (quote !== "`" && text[index] === "\n") break;
         out += text[index] === "\n" ? "\n" : " ";
         index += 1;
       }
@@ -1359,6 +1429,12 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
     db.exec("BEGIN");
     const existingRows = db.prepare("SELECT path, hash FROM files").all();
     const existing = new Map(existingRows.map((row) => [row.path, row.hash]));
+    const priorMeta = readMeta(db);
+    // A parser upgrade changes how files are read, so an unchanged hash is not
+    // proof that the stored nodes are current. Reparse everything once when the
+    // recorded parser version differs from the running one.
+    const parserChanged =
+      Boolean(priorMeta.parser_version) && priorMeta.parser_version !== parserVersion;
     const current = new Map(scan.files.map((file) => [file.rel, file]));
     const added = [];
     const changed = [];
@@ -1370,7 +1446,7 @@ export function indexProject({ root, force = false, maxFiles = MAX_FILES } = {})
     for (const rel of existing.keys()) if (!current.has(rel)) removed.push(rel);
 
     let reparse;
-    if (force) {
+    if (force || parserChanged) {
       reparse = [...current.keys()];
     } else {
       const seed = [...new Set([...added, ...changed, ...removed])];

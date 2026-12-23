@@ -60,12 +60,12 @@
     "node": ">=22.6.0"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.0.32",
-    "@opencode/sdk": "^2.2.6"
+    "@opencode/plugin": "^2.6.5",
+    "@opencode/sdk": "^2.6.5"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
-    "typescript": "^5.9.3"
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
   },
   "license": "SEE LICENSE IN LICENSE"
 }

@@ -170,6 +170,37 @@ export function stripHomePath(text: string, home = HOME_DIR): string {
   return out;
 }
 
+// A message may name a directory this session cannot touch. The pack has to say
+// that out loud; otherwise the model treats a folder it cannot read as if it had
+// inspected it, and the error rate climbs with distance from the working tree.
+const CITED_PATH =
+  /(?:~\/|\/)?(?:home|Users)\/[\w.@-]+(?:\/[\w.@-]+)+|\/(?:tmp|var|etc|opt|mnt|media|srv|root)\/[\w.@-]+(?:\/[\w.@-]+)*/g;
+
+function absoluteCitation(token: string): string | null {
+  const raw = token.trim().replace(/[.,:;]+$/, "");
+  if (!raw) return null;
+  if (raw.startsWith("~/")) return HOME_DIR ? path.join(HOME_DIR, raw.slice(2)) : null;
+  // A path pasted without its leading slash ("home/u/project") is still that
+  // absolute path; treating it as relative to the project would hide it.
+  return raw.startsWith("/") ? raw : "/" + raw;
+}
+
+/** Paths from the request that resolve outside the allowed root, in order. */
+export function outsideRootPaths(message: string, projectRoot: string): string[] {
+  const text = String(message ?? "").replace(/https?:\/\/\S+/gi, " ");
+  const root = path.resolve(projectRoot);
+  const out: string[] = [];
+  for (const match of text.matchAll(CITED_PATH)) {
+    const token = match[0];
+    const absolute = absoluteCitation(token);
+    if (!absolute) continue;
+    const rel = path.relative(root, path.resolve(absolute));
+    const inside = rel === "" || (!rel.startsWith("..") && !path.isAbsolute(rel));
+    if (!inside && !out.includes(token)) out.push(token);
+  }
+  return out;
+}
+
 function clip(text: string, limit: number, from: "head" | "tail" = "head"): string {
   const value = String(text ?? "").trim();
   if (value.length <= limit) return value;
@@ -616,6 +647,7 @@ export function buildContextPack(
     }
   }
   const intent = classifyIntent(userMessage, projectFiles);
+  const outsidePaths = String(userMessage ?? "").trim() ? outsideRootPaths(userMessage, projectRoot) : [];
   const technologies = discoverTechnologyProfiles(projectRoot);
   const focusBody = focusPlan ? clip(focusPlan.text, CONTEXT_LIMITS.focus) : "";
   // Per-input skill routing: the skill database stays data on disk; the model
@@ -687,6 +719,11 @@ export function buildContextPack(
     `Agent: ${agentID}`,
     `Allowed root: ${projectRoot}`,
     `Path policy: paths outside the allowed root are denied; a claim with no path/test evidence is UNVERIFIED.`,
+    ...(outsidePaths.length
+      ? [
+          `- Outside the allowed root in this request: ${outsidePaths.slice(0, 3).join(", ")} — writes stay inside ${projectRoot}; a claim about those paths needs a real read (path:line) or it is UNVERIFIED. State the boundary and ask for pasted evidence or a session opened there; never infer what the folder contains.`,
+        ]
+      : []),
     "",
     ...(String(userMessage ?? "").trim()
       ? ["### Current user request (source of truth)", clip(userMessage, CONTEXT_LIMITS.request), ""]
@@ -715,7 +752,7 @@ export function buildContextPack(
     "",
     "### Task slice (act on this)",
     `- Intent: ${intent.kind}; focus: ${
-      focusPlan ? `${focusPlan.primary.length} primary + ${focusPlan.related.length} related files (below)` : "none matched — one bounded grep, then at most five files"
+      focusPlan ? `${focusPlan.primary.length} primary + ${focusPlan.related.length} related files (below)` : "none matched — restate your understanding of the request in one line, then ask one precise question instead of scanning"
     }.`,
     `- Contract: ${
       openProjectContracts.length
@@ -734,7 +771,7 @@ export function buildContextPack(
     "- One request, one contract, the smallest file set; the footprint above is the scan, do not list the tree again.",
     ...(focusPlan
       ? ["- Open the named focus files first; add a file only when the check output or an import line points at it."]
-      : ["- No focus file matched: run one bounded grep for the most distinctive term, then open at most five files."]),
+      : ["- No focus file matched: write the one-line interpretation you are acting on; resolve a named path with one bounded lookup, and ask one precise question before scanning the tree."]),
     "- No plan longer than the next action; one reviewer only for a named slice; after two failed attempts stop and report the blocker.",
     "- Reply shape: result, then evidence (path:line, command exit code or marker), then next action. Quote the marker, not the whole tool transcript.",
     "- Writing duty: a substantive result must leave a syllabus lesson (`append_syllabus`) or close the open contract; a result without a lesson is incomplete.",

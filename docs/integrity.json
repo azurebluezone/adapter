@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-14T19:43:56.525Z",
+  "generated_at": "2026-12-15T01:15:11.910Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "b88e10f4920472cb6017325698f0d9e997bfb2d3b4c79d2c062a8e7028c5bf29",
+  "root_sha256": "e4647052f77fbc50aecf4fb0693f55bbea2a1a0d89e8e5086567b960c0116855",
   "file_count": 252,
-  "total_bytes": 2427298,
+  "total_bytes": 2436655,
   "git": {
-    "commit": "dd773db",
+    "commit": "ea57c29",
     "branch": "main",
     "dirty": true
   },
@@ -213,13 +213,13 @@
     },
     {
       "path": "mcp/code-intel/indexer.mjs",
-      "bytes": 104548,
-      "sha256": "29f76b564e66895b67b24757e3d9cfac9e01872ff6ab9fec54191a6bc9df5d88"
+      "bytes": 107085,
+      "sha256": "08dd4a9c67dc9dff28de3d965dbc7d8352e4511ccf0017afcb3f02cd8ab43ac9"
     },
     {
       "path": "mcp/code-intel/phase2-check.mjs",
       "bytes": 7639,
-      "sha256": "ed3e316fd3ff4ffd23cac159839abe589aa05deddd5d4ba11a503e651852d894"
+      "sha256": "cb3caba776a83ff1ecb53a487c054c70cb59a76f7f5cc26c663993ff32a9b132"
     },
     {
       "path": "mcp/code-intel/phase3-check.mjs",
@@ -243,8 +243,8 @@
     },
     {
       "path": "mcp/code-intel/README.md",
-      "bytes": 12203,
-      "sha256": "a7c24b953cf0df4e545d67df1fcabc6532987a288afc1ba8797fe1d79020fa3c"
+      "bytes": 12380,
+      "sha256": "29c8dd6fc6e9f5cbc29499e2a8bc5c9913488ba6c2c0363075b92b7bc9a41fdd"
     },
     {
       "path": "mcp/code-intel/real-project-check.mjs",
@@ -268,8 +268,8 @@
     },
     {
       "path": "mcp/code-intel/test/code-intel.test.mjs",
-      "bytes": 21747,
-      "sha256": "a0815f6c1d443029b0ab43cfc275dcd1e613547d8c3d716b809da07747d3f2e0"
+      "bytes": 22856,
+      "sha256": "364120437138be5d0510375c6003ac8593e2d68a5b7054c4ef6e8d77b36c1547"
     },
     {
       "path": "mcp/code-intel/test/fixtures/laravel-app/app/Http/Controllers/Controller.php",
@@ -459,7 +459,7 @@
     {
       "path": "scripts/check-release.mjs",
       "bytes": 13098,
-      "sha256": "86423a8f425c0dc93105de5f1d34c5c55b84495fcbd8d41d277384a9e8e9eb82"
+      "sha256": "cb2706c5bd57ef52f69f2b581e16be2801f54d645be0f07b1b5d52feffd91b34"
     },
     {
       "path": "scripts/check-skill-library-yaml.mjs",
@@ -738,8 +738,8 @@
     },
     {
       "path": "src/zombie/context.ts",
-      "bytes": 35635,
-      "sha256": "0f20fc60c4a92ec12597fcefb599829e39ec57bcc894ad92131f64950dea1bce"
+      "bytes": 37754,
+      "sha256": "fdf721c446c3bef1a8f29173fb552c57fdb7cbc691aae41b8532701d0e1b4052"
     },
     {
       "path": "src/zombie/defaults.ts",
@@ -758,8 +758,8 @@
     },
     {
       "path": "src/zombie/focus.ts",
-      "bytes": 17625,
-      "sha256": "beb07ef9053a34c5b57106ed292a27c3fe4085b0e835aee110f0746e3c6a88dc"
+      "bytes": 18498,
+      "sha256": "059f4ae990619768ed74f5a9eba53c8d9b2847213505a94aa89b576555c3de90"
     },
     {
       "path": "src/zombie/frontmatter.ts",
@@ -893,8 +893,8 @@
     },
     {
       "path": "src/zombie/responseGate.ts",
-      "bytes": 43616,
-      "sha256": "849ece25c49c8481478faf8234e7e0fc573ee38793e91a4ed954018a62f2d8f6"
+      "bytes": 43864,
+      "sha256": "41e26ad6ebfbffdcaea478595d1ee0be49df8898aedb019fc5ddb6c2a287904d"
     },
     {
       "path": "src/zombie/roadmap.ts",
@@ -1033,8 +1033,8 @@
     },
     {
       "path": "test/context.test.ts",
-      "bytes": 46676,
-      "sha256": "929fe7604b96d75e445bf310e76195ed00e4ef35cb58b3cda4aed5e0fd50c901"
+      "bytes": 48157,
+      "sha256": "713ea080b8090b3ac90fb873f5e43e0b69f300325c1872b524db884c5ab52522"
     },
     {
       "path": "test/design.test.ts",
@@ -1048,8 +1048,8 @@
     },
     {
       "path": "test/focus.test.ts",
-      "bytes": 5966,
-      "sha256": "742f344a1105fd8d85b2c674daa86755e2c9ad651ad8447e5bc70be00810258e"
+      "bytes": 6779,
+      "sha256": "76f030c2c82976404b5af1b69355e78f1cee99a053c067730d517c0a5f3d4d2d"
     },
     {
       "path": "test/footprint.test.ts",

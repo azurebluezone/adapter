@@ -32,6 +32,7 @@ import {
 } from "./context.ts";
 import { buildSubagentEnvelope, renderEnvelope } from "./subagentEnvelope.ts";
 import { readArchivedResult } from "./toolArchive.ts";
+import { isInsidePath, resolveSessionPath } from "./protectedRoots.ts";
 import { EVIDENCE_LABELS, investigationDigest, validateInvestigation } from "./investigationPackage.ts";
 import { loadRun } from "../agents/runtime.ts";
 import {
@@ -746,6 +747,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           observed: { type: "string", description: "Untrusted claim only. Omit on close; the plugin runs the recorded check and captures real output." },
           exitCode: { type: "number", description: "Untrusted claim only. Omit on close; the plugin captures the real exit code." },
           artifact: { type: "string", description: "Path to the recorded output." },
+          path: { type: "string", description: "Optional working directory for the check; must stay inside the allowed root. Defaults to the project root." },
         },
         required: ["action"],
         additionalProperties: false,
@@ -780,6 +782,15 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           if (missing.length > 0) {
             throw new Error(`goal_contract open is missing: ${missing.join(", ")}`);
           }
+          const checkDir = (() => {
+            const raw = text("path");
+            if (!raw) return projectRoot;
+            const resolved = resolveSessionPath(raw, projectRoot);
+            if (!resolved || !isInsidePath(resolved, projectRoot)) {
+              throw new Error(`goal_contract path must stay inside the project root: ${raw}`);
+            }
+            return resolved;
+          })();
           const timeoutMs = resolveCheckTimeout(
             input?.timeout_ms ?? process.env.ZOMBIECODER_CHECK_TIMEOUT_MS,
           );
@@ -1014,7 +1025,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // could open it after the fact and "close" without doing the work.
           // The baseline runs only after consent, and a passing baseline writes
           // no contract at all.
-          const baseline = await runCheck(projectRoot, check, {
+          const baseline = await runCheck(checkDir, check, {
             timeoutMs: Math.min(timeoutMs, BASELINE_TIMEOUT_MS),
           });
           const baselineOutput = baseline.stdout.trim() || baseline.stderr.trim();
@@ -1070,7 +1081,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // already true. Otherwise an agent could attach a passing checklist
           // to an unrelated contract and claim it verified the request.
           for (const requirement of requirements) {
-            const requirementBaseline = await runCheck(projectRoot, requirement.check, {
+            const requirementBaseline = await runCheck(checkDir, requirement.check, {
               timeoutMs: Math.min(BASELINE_TIMEOUT_MS, 5000),
             });
             const requirementOutput = requirementBaseline.stdout.trim() || requirementBaseline.stderr.trim();
@@ -1139,6 +1150,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             id,
             session: sessionID,
             projectRoot: path.resolve(projectRoot),
+            checkDir,
             goal,
             input: realInput,
             deliverable,
@@ -1278,6 +1290,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             | {
                 session?: string;
                 projectRoot?: string;
+                checkDir?: string;
                 check?: string;
                 guard?: string;
                 openedAt?: string;
@@ -1302,6 +1315,8 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           if (stored?.projectRoot && path.resolve(stored.projectRoot) !== path.resolve(projectRoot)) {
             throw new Error(`goal_contract ${id} belongs to another working directory; close it from its project`);
           }
+          const closeCheckDir =
+            stored?.checkDir && isInsidePath(stored.checkDir, projectRoot) ? stored.checkDir : projectRoot;
           if (stored && !stored.projectRoot && stored.session && sessionID && stored.session !== sessionID) {
             throw new Error(`goal_contract ${id} has no working-directory marker and cannot be adopted by another session`);
           }
@@ -1454,13 +1469,13 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           }
           // The agent's own numbers are a claim, not proof. The verdict comes
           // from running the recorded command in the project root.
-          const run = await runCheck(projectRoot, contract.check, {
+          const run = await runCheck(closeCheckDir, contract.check, {
             timeoutMs,
           });
           const output = run.stdout.trim() || run.stderr.trim();
           const intentResults = [];
           for (const requirement of stored?.intentRequirements ?? []) {
-            const requirementRun = await runCheck(projectRoot, requirement.check, { timeoutMs });
+            const requirementRun = await runCheck(closeCheckDir, requirement.check, { timeoutMs });
             intentResults.push(assessIntentCheck(requirement, requirementRun));
           }
           let status: "PASS" | "FAIL" = "FAIL";

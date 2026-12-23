@@ -152,7 +152,7 @@ async function runRequirementMode(mode) {
       const index = indexProject({ root, force: true });
       assert("JS-only project indexes without node_modules", index.ok === true);
       assert("no files report PARSER_MISSING", index.files?.errors === 0, `${index.files?.errors}`);
-      assert("parser reports the JS fallback", /js-fallback-1/.test(String(index.parser_version)), index.parser_version);
+      assert("parser reports the JS fallback", /js-fallback-2/.test(String(index.parser_version)), index.parser_version);
       const where = whereSymbol(root, "previewFile");
       assert(
         "where() resolves previewFile from the JS file",
