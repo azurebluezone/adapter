@@ -783,8 +783,42 @@ export type GateOutcome = {
   settled: Promise<GateSettlement>;
 };
 
-/** Terminal markers: the only bytes a streamed response may hold back. */
-const STREAM_TERMINAL = /(?:\[DONE\]|"message_stop"|"response\.completed")/;
+/** Event payload types that end an Anthropic or Responses stream. */
+const TERMINAL_EVENT_TYPES = new Set(["message_stop", "response.completed"]);
+
+/**
+ * True only for a complete SSE frame whose payload is a terminal marker.
+ * Matching the raw chunk text held content that merely quoted `[DONE]` or
+ * "message_stop" and reordered the held bytes to the end of the stream.
+ */
+function isTerminalSseFrame(frame: string): boolean {
+  for (const line of frame.split(/\r?\n/)) {
+    if (/^event:\s*/.test(line)) {
+      const eventName = line.replace(/^event:\s*/, "").trim();
+      if (TERMINAL_EVENT_TYPES.has(eventName)) return true;
+      continue;
+    }
+    if (!/^data:\s*/.test(line)) continue;
+    const payload = line.replace(/^data:\s*/, "").trim();
+    if (!payload) continue;
+    if (payload === "[DONE]") return true;
+    if (!payload.startsWith("{")) continue;
+    try {
+      const parsed = JSON.parse(payload);
+      if (TERMINAL_EVENT_TYPES.has(parsed?.type)) return true;
+    } catch {
+      // Partial or non-JSON data lines are not terminal frames.
+    }
+  }
+  return false;
+}
+
+function splitSseFrame(buffer: string): { frame: string; rest: string } | null {
+  const match = /\r?\n\r?\n/.exec(buffer);
+  if (!match || match.index === undefined) return null;
+  const end = match.index + match[0].length;
+  return { frame: buffer.slice(0, end), rest: buffer.slice(end) };
+}
 
 function pendingVerdict(reason: string): ResponseVerdict {
   return {
@@ -832,25 +866,45 @@ function gateStream(response: Response, options: GateOptions): GateOutcome {
   const encoder = new TextEncoder();
   let raw = "";
   let held = "";
+  let buffer = "";
   let settle!: (value: GateSettlement) => void;
   const settled = new Promise<GateSettlement>((resolve) => {
     settle = resolve;
   });
 
+  const keepFrame = (
+    frame: string,
+    controller: TransformStreamDefaultController<Uint8Array>,
+  ) => {
+    raw += frame;
+    if (isTerminalSseFrame(frame)) {
+      held += frame;
+      return;
+    }
+    controller.enqueue(encoder.encode(frame));
+  };
+
   const body = response.body!.pipeThrough(
     new TransformStream<Uint8Array, Uint8Array>({
       transform(chunk, controller) {
-        const text = decoder.decode(chunk, { stream: true });
-        if (STREAM_TERMINAL.test(text)) {
-          held += text;
-          return;
+        buffer += decoder.decode(chunk, { stream: true });
+        for (;;) {
+          const next = splitSseFrame(buffer);
+          if (!next) break;
+          buffer = next.rest;
+          keepFrame(next.frame, controller);
         }
-        raw += text;
-        controller.enqueue(chunk);
       },
       flush(controller) {
-        const tail = held + decoder.decode();
-        raw += tail;
+        const rest = buffer + decoder.decode();
+        buffer = "";
+        if (rest) {
+          // A stream that ends without the blank separator is still ordered
+          // line by line so its terminal line lands after the advisory.
+          for (const line of rest.match(/[^\r\n]*(?:\r?\n|$)/g) ?? [rest]) {
+            if (line) keepFrame(line, controller);
+          }
+        }
         const parsed = parseResponseBody(raw, "text/event-stream");
         const route = parsed.toolCalls ? null : safeRoute(options.route, parsed);
         const verdict = parsed.toolCalls
@@ -861,7 +915,7 @@ function gateStream(response: Response, options: GateOptions): GateOutcome {
         if (!verdict.passed && parsed.protocol === "openai-sse") {
           controller.enqueue(encoder.encode(sseAdvisory(verdict)));
         }
-        if (tail) controller.enqueue(encoder.encode(tail));
+        if (held) controller.enqueue(encoder.encode(held));
         settle({ verdict, parsed });
       },
     }),

@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-15T01:15:11.910Z",
+  "generated_at": "2026-12-23T04:36:54.231Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "e4647052f77fbc50aecf4fb0693f55bbea2a1a0d89e8e5086567b960c0116855",
-  "file_count": 252,
-  "total_bytes": 2436655,
+  "root_sha256": "d9aaf1127b5e3a453f5985ff1721535589f538eae0302badbe4f4faad9a298d1",
+  "file_count": 253,
+  "total_bytes": 2447375,
   "git": {
-    "commit": "ea57c29",
+    "commit": "5418228",
     "branch": "main",
     "dirty": true
   },
@@ -404,7 +404,7 @@
     {
       "path": "package.json",
       "bytes": 4024,
-      "sha256": "cabaf14d7da0ca4f4447fa5b4b5ea50a7680d14b7374c97f8a4cd9803b72db51"
+      "sha256": "c561603822c8365628a29379847339d203988a83f53a18f38fcb9e6c034786b8"
     },
     {
       "path": "scripts/agent-model-sync-probe.mjs",
@@ -663,8 +663,8 @@
     },
     {
       "path": "src/agents/shared.ts",
-      "bytes": 8798,
-      "sha256": "f9ce2c849a4e78af0f8f43e98170e7ee1cf39a428d1c3f6acb2f7e86904d982a"
+      "bytes": 8804,
+      "sha256": "a4c272fdf379f126adc390f57415506e6692019d8b358954c57bf3efc3acdf23"
     },
     {
       "path": "src/agents/tuhin.ts",
@@ -708,8 +708,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 133596,
-      "sha256": "c7b6fef7bcbb04284ba4f809296f997fff772d1561cfcebfa6afaa0fc2b466ea"
+      "bytes": 134059,
+      "sha256": "ae4e40385d2d07bb9e7c62ffcd20c0d6e25647f59e615ff9a86308a8076c20e7"
     },
     {
       "path": "src/roster.ts",
@@ -723,8 +723,8 @@
     },
     {
       "path": "src/zombie/agentBinding.ts",
-      "bytes": 14085,
-      "sha256": "6ccc194c87ed477fa232a8711b1c5e3bc198b22a3c6fd6b09a4561ea160424ba"
+      "bytes": 15146,
+      "sha256": "b5e24878e80686a34705a724b2df132766f4cec3fdbf30e73c622350771dbd0b"
     },
     {
       "path": "src/zombie/circuitBreaker.ts",
@@ -893,8 +893,8 @@
     },
     {
       "path": "src/zombie/responseGate.ts",
-      "bytes": 43864,
-      "sha256": "41e26ad6ebfbffdcaea478595d1ee0be49df8898aedb019fc5ddb6c2a287904d"
+      "bytes": 45730,
+      "sha256": "fe2ee05b448ce5d69dc69dfbb9e9c30b5d8f0fe0b59fd2fba8b6282784cb6ef0"
     },
     {
       "path": "src/zombie/roadmap.ts",
@@ -923,8 +923,8 @@
     },
     {
       "path": "src/zombie/server.ts",
-      "bytes": 118812,
-      "sha256": "703589c0507cea72670ac7ed636a750365e9431cee60c9559356271daad5dc16"
+      "bytes": 119644,
+      "sha256": "22246f7c81de915b8d300fc41742bdd441e595d925e74ca0de5a7e37490c790a"
     },
     {
       "path": "src/zombie/shellGuard.ts",
@@ -1230,6 +1230,11 @@
       "path": "test/skillLibrary.test.ts",
       "bytes": 15737,
       "sha256": "6036d94c39d269b01aacd4678081c1fca443bff45c54a3a175cae8a1a6292efa"
+    },
+    {
+      "path": "test/sse-gate.test.ts",
+      "bytes": 6492,
+      "sha256": "bb2de43f94bf47bcf3c592a81fd8e7b249d13a64e74d56b08943d34133683c01"
     },
     {
       "path": "test/subagentEnvelope.test.ts",
