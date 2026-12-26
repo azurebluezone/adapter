@@ -65,7 +65,7 @@ test("reload calls every door and reports a missing door", async () => {
   assert.match(missing.results[0].error, /not available/);
 });
 
-test("goal_contract opens with malformed optional investigation and exposes its typed schema", async () => {
+test("goal_contract strictly validates investigation and exposes its typed schema", async () => {
   const root = tempDir("zc-contract-investigation-");
   const deps = depsFor(root);
   deps.assertPermission = async () => undefined;
@@ -84,24 +84,50 @@ test("goal_contract opens with malformed optional investigation and exposes its 
     "SELF_AUTHORED_MOCK",
   ]);
 
+  const base = {
+    action: "open",
+    goal: "Fix the reported startup failure",
+    input: "The current user request and focus files",
+    expected: "STARTUP_FIX_OK",
+    check: 'node -e "process.exit(1)"',
+    pass: "The focused startup check emits STARTUP_FIX_OK and exits 0",
+    intentChecklist: [{
+      requirement: "Fix the reported startup failure The current user request and focus files",
+      check: 'node -e "process.exit(1)"',
+      expected: "STARTUP_INTENT_OK",
+    }],
+  };
+  await assert.rejects(
+    () =>
+      contract.run(
+        {
+          ...base,
+          investigation: {
+            version: 1,
+            task: "startup failure",
+            project: "fixture",
+            findings: ["startup check currently fails"],
+            expected: "STARTUP_FIX_OK",
+          },
+        },
+        { sessionID: "ses-contract-investigation" },
+      ),
+    /investigation rejected.*findings\[0\] must be an object/,
+    "malformed investigation must reject the open instead of being ignored",
+  );
+
   const result = await contract.run(
     {
-      action: "open",
-      goal: "Fix the reported startup failure",
-      input: "The current user request and focus files",
-      expected: "STARTUP_FIX_OK",
-      check: 'node -e "process.exit(1)"',
-      pass: "The focused startup check emits STARTUP_FIX_OK and exits 0",
-      intentChecklist: [{
-        requirement: "Fix the reported startup failure The current user request and focus files",
-        check: 'node -e "process.exit(1)"',
-        expected: "STARTUP_INTENT_OK",
-      }],
+      ...base,
       investigation: {
         version: 1,
         task: "startup failure",
         project: "fixture",
-        findings: ["startup check currently fails"],
+        findings: [{
+          claim: "startup check currently fails",
+          evidence: "node -e exits 1 with no startup marker",
+          label: "SOURCE_VERIFIED",
+        }],
         expected: "STARTUP_FIX_OK",
       },
     },
@@ -109,7 +135,7 @@ test("goal_contract opens with malformed optional investigation and exposes its 
   );
 
   assert.equal(result.status, "open");
-  assert.equal(result.investigationStatus, "ignored_invalid");
+  assert.equal(result.investigationStatus, "accepted");
   fs.rmSync(root, { recursive: true, force: true });
 });
 

@@ -10,6 +10,8 @@ const MUTATING_TOOL_NAMES = new Set([
   "bash",
   "command",
   "execute",
+  "design_sketch",
+  "patch_preview",
 ]);
 
 function canonicalName(tool: string): string {

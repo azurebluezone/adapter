@@ -33,7 +33,12 @@ import {
 import { buildSubagentEnvelope, renderEnvelope } from "./subagentEnvelope.ts";
 import { readArchivedResult } from "./toolArchive.ts";
 import { isInsidePath, resolveSessionPath } from "./protectedRoots.ts";
-import { EVIDENCE_LABELS, investigationDigest, validateInvestigation } from "./investigationPackage.ts";
+import {
+  EVIDENCE_LABELS,
+  investigationDigest,
+  reconcileInvestigation,
+  validateInvestigation,
+} from "./investigationPackage.ts";
 import { loadRun } from "../agents/runtime.ts";
 import {
   contractAmendments,
@@ -699,7 +704,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
       // the approved work can never start.
       direct: true,
       description:
-        "Open requires goal, input (short plain text), expected (literal success marker), check and pass. Injected context is the default; `investigation` is optional and should be omitted when SSOT, syllabus, focus and session memory are enough. If included, it must be a version-1 typed package: task, project, findings as {claim,evidence,label} objects, and expected; malformed optional data is ignored and never blocks contract creation. The project syllabus permits one active contract per working directory across sessions; continue it before opening another, then answer the latest user message after close. Open previews the goal, asks permission, then runs a baseline; if the check already passes, no contract is written. Only work after status=open and stay within scope. Close needs the returned id; the plugin runs the recorded check with a per-contract timeout (5–300s, default 120s) and stores real PASS/FAIL evidence. Never claim PASS from prose or rewrite a failed expected.",
+        "Open requires goal, input (short plain text), expected (literal success marker), check and pass. Injected context is the default. On a substantive task, `investigation` is required and strictly reconciled: a version-1 typed package with task, project, at least one finding as a {claim,evidence,label} object, and expected equal to the contract expected; at least one finding must reference the user's request or goal. A malformed or unreconciled package blocks the open instead of being ignored; a non-substantive open may omit it. The project syllabus permits one active contract per working directory across sessions; continue it before opening another, then answer the latest user message after close. Open previews the goal, asks permission, then runs a baseline; if the check already passes, no contract is written. Only work after status=open and stay within scope. Close needs the returned id; the plugin runs the recorded check with a per-contract timeout (5–300s, default 120s) and stores real PASS/FAIL evidence. Never claim PASS from prose or rewrite a failed expected.",
       input: {
         type: "object" as const,
         properties: {
@@ -714,7 +719,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           pass: { type: "string", description: "Required for open: observable pass criteria that the check enforces." },
           investigation: {
             ...investigationInput,
-            description: "Optional. Omit when injected context is sufficient; otherwise pass the actual version-1 project_investigation evidence package. Findings must be objects, never strings.",
+            description: "Required for a substantive goal open. Pass the actual version-1 project_investigation evidence package; findings must be objects, never strings; expected must equal the contract expected and a finding must cite the request or goal.",
           },
           intentChecklist: {
             type: "array",
@@ -834,22 +839,70 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           if (sessionID) {
             await deps.storage.set(`judge/request/${sessionID}`, { text: intentRequest, at: new Date().toISOString() });
           }
+          // A substantive task must reconcile the user's expectation with its
+          // investigation result at open. A malformed or unreconciled package
+          // blocks the open; it is never silently ignored.
+          const substantiveOpen = openRun?.taskKind === "substantive";
           let investigationSummary = "";
-          let investigationStatus: "omitted" | "accepted" | "ignored_invalid" =
-            input?.investigation === undefined ? "omitted" : "accepted";
-          if (input?.investigation !== undefined) {
+          let investigationStatus: "omitted" | "accepted" | "missing" = "omitted";
+          let investigationRecord: Record<string, unknown> | undefined;
+          if (input?.investigation === undefined || input?.investigation === null) {
+            if (substantiveOpen) {
+              investigationStatus = "missing";
+              audit(projectRoot, "goal_contract", {
+                kind: "goal_contract.investigation.missing",
+                status: "rejected",
+                sessionID,
+                contractGoal: goal,
+              });
+              throw new Error(
+                "goal_contract open requires an investigation package for a substantive task: run project_investigation, then pass `investigation` with version 1, task, project, findings as {claim, evidence, label} objects, and expected equal to the contract expected. The goal must reconcile the user's expectation with the investigation result.",
+              );
+            }
+          } else {
             const investigationCheck = validateInvestigation(input.investigation);
             if (!investigationCheck.ok) {
-              investigationStatus = "ignored_invalid";
               audit(projectRoot, "goal_contract", {
                 kind: "goal_contract.investigation.invalid",
-                status: "ignored",
+                status: "rejected",
                 sessionID,
                 errors: investigationCheck.errors.slice(0, 5),
               });
-            } else {
-              investigationSummary = investigationDigest(investigationCheck.value!);
+              throw new Error(
+                `goal_contract investigation rejected: ${investigationCheck.errors.join("; ")}. ` +
+                  "Findings must be objects with claim, evidence and an evidence label; never pass strings or an empty findings list.",
+              );
             }
+            const packageValue = investigationCheck.value!;
+            const reconciled = reconcileInvestigation(packageValue, {
+              expected,
+              goal,
+              request: intentRequest,
+              requirements: requirements.map((item) => item.requirement),
+            });
+            if (!reconciled.ok) {
+              audit(projectRoot, "goal_contract", {
+                kind: "goal_contract.investigation.reconcile_block",
+                status: "rejected",
+                sessionID,
+                errors: reconciled.errors.slice(0, 5),
+                goal,
+                expected,
+              });
+              throw new Error(
+                `goal_contract investigation does not reconcile with the goal: ${reconciled.errors.join("; ")}. ` +
+                  "Set investigation.expected to the contract expected and cite the user request or goal in the findings.",
+              );
+            }
+            investigationStatus = "accepted";
+            investigationSummary = investigationDigest(packageValue);
+            investigationRecord = {
+              status: "accepted",
+              digest: investigationSummary,
+              expected: packageValue.expected,
+              findings: packageValue.findings.length,
+              task: packageValue.task,
+            };
           }
           const currentSyllabus = readSyllabus(projectRoot) ?? "";
           // One open contract per working directory. The syllabus is shared by
@@ -1175,6 +1228,7 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
             intentRequest,
             intentChecklistDigest: checklistValidation.digest,
             intentRequirements: requirements,
+            ...(investigationRecord ? { investigation: investigationRecord } : {}),
           });
           if (sessionID) {
             await deps.storage.set(`goal/active/${sessionID}`, {

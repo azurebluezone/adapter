@@ -1155,12 +1155,16 @@ test("agent tool policies are enforced against the active route", async () => {
   await seedToolRoute(fake, "ses_nila_tools", "nila", "Review the existing UI design");
   await seedToolRoute(fake, "ses_manu_tools", "manu", "Review the existing UI design");
 
-  await before({
-    sessionID: "ses_nila_tools",
-    agent: "nila",
-    tool: "zombiecoder_design_sketch",
-    input: {},
-  });
+  await assert.rejects(
+    before({
+      sessionID: "ses_nila_tools",
+      agent: "nila",
+      tool: "zombiecoder_design_sketch",
+      input: {},
+    }),
+    /goal_contract open is required before this write/,
+    "design_sketch is policy-allowed for Nila but still needs an approved contract",
+  );
   await before({
     sessionID: "ses_nila_tools",
     agent: "nila",
@@ -2403,6 +2407,17 @@ test("route gate blocks a substantive answer until plugin-owned checklist PASS",
         check: "node -e \"const fs=require('fs'); const s=fs.readFileSync('src/agents/route.ts','utf8'); if(!s.includes('export function startRun')) process.exit(1); console.log('ROUTE_INTENT_OK')\"",
         expected: "ROUTE_INTENT_OK",
       }],
+      investigation: {
+        version: 1,
+        task: "Implement src/agents/route.ts and verify the route controller",
+        project: "fixture",
+        findings: [{
+          claim: "src/agents/route.ts has no startRun export yet",
+          evidence: "the file contains only a pending implementation comment",
+          label: "SOURCE_VERIFIED",
+        }],
+        expected: "ROUTE_CONTRACT_OK",
+      },
     }, { sessionID })).output;
     assert.equal(opened.status, "open");
     const id = opened.id;

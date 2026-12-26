@@ -3,6 +3,8 @@
 // schema keeps the claims, their evidence and their uncertainty machine-checkable
 // without adding a database or an embedding index.
 
+import { intentTerms } from "./intentChecklist.ts";
+
 export const EVIDENCE_LABELS = [
   "SOURCE_VERIFIED",
   "CONFIG_VALIDATED",
@@ -111,6 +113,7 @@ export function validateInvestigation(value: unknown): InvestigationCheck {
   if (!Array.isArray(raw.findings)) {
     errors.push("findings must be an array");
   } else {
+    if (raw.findings.length === 0) errors.push("findings must contain at least one evidence finding");
     raw.findings.forEach((finding: any, index: number) => {
       if (!finding || typeof finding !== "object") {
         errors.push(`findings[${index}] must be an object`);
@@ -130,7 +133,7 @@ export function validateInvestigation(value: unknown): InvestigationCheck {
   for (const key of ["errors", "skills", "constraints", "uncertainty"]) {
     if (raw[key] !== undefined && !Array.isArray(raw[key])) errors.push(`${key} must be an array`);
   }
-  if (typeof raw.expected !== "string") errors.push("expected must be a string");
+  if (typeof raw.expected !== "string" || !raw.expected.trim()) errors.push("expected is required");
   const normalized = createInvestigation({
     task: raw.task,
     project: raw.project,
@@ -143,6 +146,54 @@ export function validateInvestigation(value: unknown): InvestigationCheck {
     now: typeof raw.generatedAt === "string" ? new Date(raw.generatedAt) : new Date(),
   });
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [], value: normalized };
+}
+
+export type InvestigationReconcileContext = {
+  expected: string;
+  goal: string;
+  request?: string;
+  requirements?: readonly string[];
+};
+
+/**
+ * Deterministic reconciliation when a goal opens: the investigation's expected
+ * outcome must equal the contract's expected marker, and at least one finding
+ * (claim or evidence) must reference a term from the user's request, goal or
+ * frozen intent requirements. Missing or mismatched evidence blocks the open.
+ */
+export function reconcileInvestigation(
+  value: Investigation,
+  context: InvestigationReconcileContext,
+): InvestigationCheck {
+  const errors: string[] = [];
+  const expected = String(context.expected ?? "").trim();
+  if (!expected || value.expected.trim() !== expected) {
+    errors.push(
+      `investigation.expected (${JSON.stringify(value.expected)}) must match the contract expected (${JSON.stringify(expected)})`,
+    );
+  }
+  const expectationTerms = new Set(
+    intentTerms(
+      [context.goal, context.request ?? "", ...(context.requirements ?? [])].join(" "),
+    ),
+  );
+  const findingTerms = new Set(
+    intentTerms(
+      [
+        value.task,
+        ...value.findings.flatMap((finding) => [finding.claim, finding.evidence]),
+      ].join(" "),
+    ),
+  );
+  const overlap = [...expectationTerms].some((term) => findingTerms.has(term));
+  if (expectationTerms.size > 0 && !overlap) {
+    errors.push(
+      "investigation findings do not reference the user's request or goal; reconcile the evidence with the expectation",
+    );
+  }
+  return errors.length > 0
+    ? { ok: false, errors }
+    : { ok: true, errors: [], value };
 }
 
 /** A one-line summary for dispatch notes; the full package stays in the JSON. */

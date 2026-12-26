@@ -87,6 +87,8 @@ import { resolveAgentController, subagentGuard } from "./agents/index.ts";
 import { agentProfileMarker, canonicalTool } from "./agents/base.ts";
 import {
   MCP_PHASES,
+  canonicalToolId,
+  isMutatingToolCall,
   mcpAllowPatterns,
   mcpToolAllowed,
   mcpToolAllowedInPhase,
@@ -150,9 +152,9 @@ export { DEFAULT_SSOT_REFRESH_MS }; // spec §3.3 — every 5 minutes; one defin
 // the report is updated when the deferred callback actually fires.
 export const TRANSFORM_APPLY_TIMEOUT_MS = 15000;
 
-// Tools that change the project. A read-only investigation may run before a
-// goal contract; a write may not.
-const MUTATING_TOOLS = new Set(["edit", "write", "patch", "multiedit", "apply_patch", "shell", "bash", "command", "execute"]);
+// Tools that change the project are classified by the shared call predicate:
+// read-only investigation stays dry-run, while `design_sketch` and an applying
+// `patch_preview` cannot slip past by tool name or missing target.
 
 // The host starts a batch of children from one call; cap the batch so "a few
 // specialists" cannot become a tree. Cross-turn counting is not claimed.
@@ -2426,7 +2428,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
         const persona = mergeAgentPersona(agentID);
         const personaMissing =
           (agentID === "unknown" || persona.kind === "none") && !isInternalAgent(agentID);
-        if (personaMissing && (launches || MUTATING_TOOLS.has(tool))) {
+        if (personaMissing && (launches || isMutatingToolCall(tool, input))) {
           audit(projectRoot, agentID, {
             kind: "agent.persona.block",
             sessionID,
@@ -2680,17 +2682,31 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           }
         }
 
-        if (!MUTATING_TOOLS.has(tool)) return;
+        if (!isMutatingToolCall(tool, input)) return;
+        const canonical = canonicalToolId(tool);
         const fileTarget = String(input.filePath ?? input.path ?? input.file ?? "").replace(/\\/g, "/");
         const targets = [fileTarget, ...patchTargets(input)]
           .filter((value) => value.length > 0)
           .map((value) => value.replace(/\\/g, "/"));
+        // design_sketch always writes sketch.md/design.json into `output` or
+        // the plugin design directory. Give the contract and scope gates a
+        // target even when the caller passed none.
+        const designTarget =
+          canonical === "design_sketch"
+            ? String(input.output ?? "").trim() || path.join(".zombiecoder", "design")
+            : "";
+        if (designTarget) targets.push(designTarget.replace(/\\/g, "/"));
         // A shell with a redirect, tee, sed -i or an inline write API is a write
         // even with no filePath, so the pre-work contract cannot be avoided by
         // one `echo > file`. Quoted text and /dev/null stay read-only.
         const commandText = String(input.command ?? input.cmd ?? "");
         const shellWrite = analyzeShell(commandText);
-        const shellMutates = (tool === "shell" || tool === "bash" || tool === "command" || tool === "execute") && shellWrite.mutates;
+        const shellTool = canonical === "shell";
+        const shellMutates = shellTool && shellWrite.mutates;
+        // A read-only shell command (ls, grep, node -e) is evidence work and
+        // stays available before a contract. Every other classified call is a
+        // real mutation, even when it names no path.
+        if (shellTool && !shellMutates) return;
 
         // Per-tool scope monitor: the open contract's `scope` bounds every
         // mutating call. A shell write with no resolvable target is out of
@@ -2700,12 +2716,8 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           | null
           | undefined;
         const contractScope = String(activeContract?.scope ?? "");
-        // Read-only shell commands (ls, grep, ffprobe, node -e) have no write
-        // target; keep them usable while a contract is open. Only a real write
-        // is bounded by the contract scope.
-        const hasWriteTarget = fileTarget.length > 0 || shellMutates;
-        if (contractScope && hasWriteTarget) {
-          const scopeTarget = fileTarget || shellWrite.targets[0] || "";
+        const scopeTarget = fileTarget || designTarget || shellWrite.targets[0] || "";
+        if (contractScope) {
           if (!mutationInScope(contractScope, tool, scopeTarget, projectRoot)) {
             audit(projectRoot, agentID, {
               kind: "goal_contract.scope.block",
@@ -2827,7 +2839,6 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
         if (openContracts(syllabus).length > 0) return;
         const active = (await ctx.storage.get(`goal/active/${sessionID}`)) as { id?: string } | null | undefined;
         if (active?.id) return;
-        if (!shellMutates && !targets.length) return;
         audit(projectRoot, agentID, {
           kind: "goal_contract.block",
           sessionID,

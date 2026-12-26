@@ -261,7 +261,45 @@ export const MUTATING_TOOLS: readonly string[] = [
   "multiedit",
   "apply_patch",
   "shell",
+  "design_sketch",
 ];
+
+const TOOL_ALIASES: Readonly<Record<string, string>> = {
+  bash: "shell",
+  command: "shell",
+  execute: "shell",
+  write: "edit",
+  patch: "edit",
+  multiedit: "edit",
+  apply_patch: "edit",
+};
+
+/**
+ * Strip the plugin namespace and fold host aliases to one policy id. The same
+ * canonical id is used by the profile allowlist and the pre-work write gate,
+ * so `zombiecoder_design_sketch`, `bash` and `write` cannot slip past by name.
+ */
+export function canonicalToolId(tool: string): string {
+  const value = String(tool ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^zombiecoder[._:/-]/, "");
+  return TOOL_ALIASES[value] ?? value;
+}
+
+/**
+ * A mutating call changes real project files. `design_sketch` always writes;
+ * `patch_preview` is a dry-run diff unless the caller passes `apply: true`.
+ * Investigation stays dry-run by keeping the write gate on this exact check.
+ */
+export function isMutatingToolCall(
+  tool: string,
+  input?: Record<string, unknown> | null,
+): boolean {
+  const id = canonicalToolId(tool);
+  if (MUTATING_TOOLS.includes(id)) return true;
+  return id === "patch_preview" && input?.apply === true;
+}
 
 export const BASE_FOOTPRINT: FootprintPolicy = {
   required: ["ssot", "syllabus", "memory", "focus"],

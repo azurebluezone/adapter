@@ -244,6 +244,15 @@ export function intentChecklistUnchanged(syllabus: string, contractID: string, e
   return Boolean(current && current.digest === expectedDigest);
 }
 
+/**
+ * Request terms used to reconcile an investigation package with the goal and
+ * the frozen intent checklist. Same tokenizer as checklist coverage, so a
+ * finding cites the request in the same deterministic vocabulary.
+ */
+export function intentTerms(value: string): string[] {
+  return terms(value);
+}
+
 export function assessIntentCheck(
   requirement: IntentRequirement,
   result: { exitCode: number | null; stdout: string; stderr: string; timedOut?: boolean; error?: string },
