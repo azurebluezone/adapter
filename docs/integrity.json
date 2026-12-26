@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-26T08:51:02.251Z",
+  "generated_at": "2026-12-26T09:28:50.421Z",
   "scope": [
     "src",
     "bin",
@@ -12,19 +12,29 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "bee1b8ac6134f9ae02042f4824ed67599e9ff67daf1fb4d753c80c48f585b13c",
-  "file_count": 258,
-  "total_bytes": 2499251,
+  "root_sha256": "5490f25beb54348ba568a8eaf3dbc21e05644327a7efc2bce23b46e5bdba2076",
+  "file_count": 261,
+  "total_bytes": 2512899,
   "git": {
-    "commit": "e5412a5",
+    "commit": "43bc396",
     "branch": "main",
     "dirty": true
   },
   "files": [
     {
+      "path": "bin/fs-permissions.d.mts",
+      "bytes": 339,
+      "sha256": "28bfee48c26c9beaa1cb944360c1a4f9114f1cd926f2802c56be74b960bb6533"
+    },
+    {
+      "path": "bin/fs-permissions.mjs",
+      "bytes": 2917,
+      "sha256": "bf4c7784d0fdd7fdd500f30318d158682f0f5772915da50159a4ff80b0f761c2"
+    },
+    {
       "path": "bin/install.mjs",
-      "bytes": 98000,
-      "sha256": "a672cc83110822e8e253c3c002d91f388e61755d4cb4ed6c6b2d0adf99bfa02d"
+      "bytes": 98668,
+      "sha256": "7faf115b8e81c87bb79d836f71841b156873d22452f1ad0d7d48a2cf3aab40ca"
     },
     {
       "path": "bin/quick-install.mjs",
@@ -43,8 +53,8 @@
     },
     {
       "path": "bin/update-install.mjs",
-      "bytes": 32316,
-      "sha256": "162aaf73c97447c4dca505bd5418fcc420a66750244de80838a3599c28cc4aa5"
+      "bytes": 32940,
+      "sha256": "64b2a33b7bd3291f67d48388857ce9a3887a2c9a8f891d085b1f825281b630ae"
     },
     {
       "path": "docs/skills/bootstrap.md",
@@ -1062,6 +1072,11 @@
       "sha256": "5b20743b544ef7c3be3f77c3d9377f577c31a1f30fadc9462a4ad22760ddadc2"
     },
     {
+      "path": "test/fsPermissions.test.ts",
+      "bytes": 3820,
+      "sha256": "19f52bb825ffa61a142f7e087eef4bab92be23822131bef450a962a46cc4527d"
+    },
+    {
       "path": "test/gapFixes.test.ts",
       "bytes": 6848,
       "sha256": "a18cd979829efb71c07e93e3d4221780cc8dbf6931d3ac1772de96818fa223fe"
@@ -1083,8 +1098,8 @@
     },
     {
       "path": "test/install.test.ts",
-      "bytes": 44625,
-      "sha256": "16c4bed742b5b642c9039d76c35622831d1e6dd0cff4f357f745c9fbe48dfbdb"
+      "bytes": 47403,
+      "sha256": "30472499ef6b46504c28fdbfef58fa379195732ad30f2e2c9e2443588fcdfd42"
     },
     {
       "path": "test/installSpace.test.ts",
@@ -1298,8 +1313,8 @@
     },
     {
       "path": "test/updateInstall.test.ts",
-      "bytes": 7596,
-      "sha256": "ce577839f03041ff02672fb6adc37262b7185539d0d1c90fb608669d099c4299"
+      "bytes": 10098,
+      "sha256": "668f3b1652c5e5002a05e46377411c00429db97fa3816a1c69d9d3e74f2eb6e1"
     },
     {
       "path": "test/watchdog.test.ts",

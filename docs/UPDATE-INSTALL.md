@@ -116,12 +116,25 @@ preflight failure, `3` propagated low-disk stop.
 Artifacts: `install.log` and `report.json` under
 `~/.zombiecoder/install-logs/<timestamp>/`, plus the backup directory.
 
+## Read-only installed root
+
+A copied or unpacked install root can be owned by the current user yet carry
+missing owner write bits (`0555` directories, `0400` files). POSIX then denies
+creating the atomic temp file (`opencode.json.tmp-<pid>`) even though group bits
+look writable. Both `bin/install.mjs` and `bin/update-install.mjs` call
+`ensureOwnerWritable(root)` from `bin/fs-permissions.mjs` before their first
+target write: existing owned files get `u+w`, directories get `u+wx`, symlinks
+are skipped, and existing group/other bits stay. The normal mode normalization
+still runs afterwards (config `0600`, plugin files `0644`, dirs `0755`).
+Root-owned trees still need a one-time `chown`.
+
 ## Useful checks
 
 ```bash
+node --check bin/fs-permissions.mjs
 node --check bin/update-install.mjs
 node --check bin/update-install-lib.mjs
-node --experimental-strip-types --test test/updateInstall.test.ts
+node --experimental-strip-types --test test/fsPermissions.test.ts test/updateInstall.test.ts test/install.test.ts
 node bin/update-install.mjs --dry-run --offline
 ```
 

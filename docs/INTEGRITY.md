@@ -7,21 +7,21 @@
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  bee1b8ac6134f9ae02042f4824ed67599e9ff67daf1fb4d753c80c48f585b13c  ║
-║  files 258 · bytes 2499251 · base e5412a5 · dirty                        ║
+║  root  5490f25beb54348ba568a8eaf3dbc21e05644327a7efc2bce23b46e5bdba2076  ║
+║  files 261 · bytes 2512899 · base 43bc396 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2026-12-26T08:51:02.251Z` |
-| Base commit | `e5412a5` |
+| Generated (UTC) | `2026-12-26T09:28:50.421Z` |
+| Base commit | `43bc396` |
 | Branch | `main` |
 | Code tree | `dirty` |
-| Files | 258 |
-| Bytes | 2499251 |
-| Root SHA-256 | `bee1b8ac6134f9ae02042f4824ed67599e9ff67daf1fb4d753c80c48f585b13c` |
+| Files | 261 |
+| Bytes | 2512899 |
+| Root SHA-256 | `5490f25beb54348ba568a8eaf3dbc21e05644327a7efc2bce23b46e5bdba2076` |
 
 ## Scope
 
@@ -47,11 +47,13 @@ npm run integrity:check
 
 | Path | Bytes | SHA-256 |
 |---|---:|---|
-| `bin/install.mjs` | 98000 | `a672cc83110822e8e253c3c002d91f388e61755d4cb4ed6c6b2d0adf99bfa02d` |
+| `bin/fs-permissions.d.mts` | 339 | `28bfee48c26c9beaa1cb944360c1a4f9114f1cd926f2802c56be74b960bb6533` |
+| `bin/fs-permissions.mjs` | 2917 | `bf4c7784d0fdd7fdd500f30318d158682f0f5772915da50159a4ff80b0f761c2` |
+| `bin/install.mjs` | 98668 | `7faf115b8e81c87bb79d836f71841b156873d22452f1ad0d7d48a2cf3aab40ca` |
 | `bin/quick-install.mjs` | 5641 | `c6847f6d2dae8c70dfb2f03d665784e2f382884585a1f6e140b232dc8432bfcc` |
 | `bin/update-install-lib.d.mts` | 1065 | `009ed29ac700751f64ccfefb3c33e3a5eee2fd3c7a2a101c4d8b63d0f43ba4d4` |
 | `bin/update-install-lib.mjs` | 11609 | `4c4552f41944d8af3ffba93405e51256170386f34a9f45ac5cb63430a61b4a05` |
-| `bin/update-install.mjs` | 32316 | `162aaf73c97447c4dca505bd5418fcc420a66750244de80838a3599c28cc4aa5` |
+| `bin/update-install.mjs` | 32940 | `64b2a33b7bd3291f67d48388857ce9a3887a2c9a8f891d085b1f825281b630ae` |
 | `docs/skills/bootstrap.md` | 574 | `0580d9dff2bf4a466597b5dcb41792ba7bba22175e37ff95dfa716acb057e51c` |
 | `docs/skills/cpanel.md` | 1867 | `f056fa581f9a0fa268556d8769fc2c5389a864fbd552e90b1692efde0c003537` |
 | `docs/skills/evidence-before-confidence.md` | 3140 | `6f05dd0fc50a97fb8d0eaf77be0f68aee5ee4760847e98a7d3ca3ffb51fe21f7` |
@@ -255,11 +257,12 @@ npm run integrity:check
 | `test/focus.test.ts` | 6779 | `76f030c2c82976404b5af1b69355e78f1cee99a053c067730d517c0a5f3d4d2d` |
 | `test/footprint.test.ts` | 7082 | `149acf4517080265e21a42a65b3692bba8ad280d0b49a050f6b3ffb6592d8662` |
 | `test/frontmatter.test.ts` | 3204 | `5b20743b544ef7c3be3f77c3d9377f577c31a1f30fadc9462a4ad22760ddadc2` |
+| `test/fsPermissions.test.ts` | 3820 | `19f52bb825ffa61a142f7e087eef4bab92be23822131bef450a962a46cc4527d` |
 | `test/gapFixes.test.ts` | 6848 | `a18cd979829efb71c07e93e3d4221780cc8dbf6931d3ac1772de96818fa223fe` |
 | `test/gateHardening.test.ts` | 5725 | `48df94e0637ed4b3652287d913a244683cb0ce363f1ef8ee2da93091fdbe4bca` |
 | `test/goalContract.test.ts` | 10416 | `1bf4ba359ae9c3d87ca8803495ba0ba1ca5182b3ab14d85c10b78fa98b3d81d0` |
 | `test/identity.test.ts` | 4637 | `94c80faf27ae8ba14eada05d9cef44875e3b44493ee3056aeabbd948d28e930e` |
-| `test/install.test.ts` | 44625 | `16c4bed742b5b642c9039d76c35622831d1e6dd0cff4f357f745c9fbe48dfbdb` |
+| `test/install.test.ts` | 47403 | `30472499ef6b46504c28fdbfef58fa379195732ad30f2e2c9e2443588fcdfd42` |
 | `test/installSpace.test.ts` | 2234 | `8d589c1d8e2423869c788c11435e0fc23be6abc5145d7b66c9fb54cc09671c71` |
 | `test/intentChecklist.test.ts` | 4001 | `4996a17c6123e6ef488c9cfa0751ec2b3a1596927811263b3b8d2f4a9ab44189` |
 | `test/intentChecklistRuntime.test.ts` | 1618 | `ddc6ac649e52e4308b36b1f7e0bc464a9986df868aefea74c7a29872a923bc7c` |
@@ -302,7 +305,7 @@ npm run integrity:check
 | `test/toolArchive.test.ts` | 2218 | `f8c79a781811f6f7f0813168d34c2607a04747f7a737d0cb114c5e65ffe3842c` |
 | `test/tools.test.ts` | 14028 | `0f37fb92c26d75dc3d6082957a033126ed404c3dfdab3555c66e444269dab8dd` |
 | `test/turn.test.ts` | 6375 | `cade8b537d98f3dcfed0440dfabd0e48ec22c59d7884f9babea1f9aa8448abde` |
-| `test/updateInstall.test.ts` | 7596 | `ce577839f03041ff02672fb6adc37262b7185539d0d1c90fb608669d099c4299` |
+| `test/updateInstall.test.ts` | 10098 | `668f3b1652c5e5002a05e46377411c00429db97fa3816a1c69d9d3e74f2eb6e1` |
 | `test/watchdog.test.ts` | 4197 | `cf522fe217f804c45fc55c1b405a1f7d4cda0d4f3134c7a3388202e9a3ae0b53` |
 | `test/wiring.test.ts` | 10484 | `1ef55ceb4bfa56cf53dc5b91204c47f03f1f40b8a88ef3c086fcd871bceff642` |
 

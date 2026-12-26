@@ -338,6 +338,10 @@ test("installer refuses a stale checkout before it writes anything", () => {
   try {
     fs.mkdirSync(path.join(root, "bin"), { recursive: true });
     fs.copyFileSync(INSTALLER, path.join(root, "bin", "install.mjs"));
+    fs.copyFileSync(
+      path.resolve(INSTALLER, "..", "fs-permissions.mjs"),
+      path.join(root, "bin", "fs-permissions.mjs"),
+    );
     fs.writeFileSync(
       path.join(root, "package.json"),
       `${JSON.stringify({ name: "stale-checkout", version: "0.0.0" }, null, 2)}\n`,
@@ -1073,3 +1077,72 @@ test("installed plugin graph resolves every relative import", async () => {
     },
   );
 });
+
+test(
+  "installer self-heals a read-only existing config root before writing",
+  { skip: process.platform === "win32" },
+  async () => {
+    const parent = fs.mkdtempSync(path.join(os.tmpdir(), "zombiecoder-readonly-root-"));
+    const configDir = path.join(parent, ".opencode");
+    const agentsDir = path.join(configDir, "agents");
+    const configFile = path.join(configDir, "opencode.json");
+    const staleAgent = path.join(agentsDir, "manu.md");
+    try {
+      fs.mkdirSync(agentsDir, { recursive: true });
+      fs.writeFileSync(
+        configFile,
+        `${JSON.stringify({
+          agents: {},
+          mcp: { servers: {} },
+          permissions: [
+            { action: "goal_contract.open", resource: "*", effect: "ask" },
+            { action: "goal_contract.close", resource: "*", effect: "ask" },
+          ],
+        }, null, 2)}\n`,
+        "utf8",
+      );
+      fs.writeFileSync(staleAgent, "# stale generated agent\n", "utf8");
+      fs.chmodSync(configFile, 0o400);
+      fs.chmodSync(staleAgent, 0o444);
+      fs.chmodSync(agentsDir, 0o555);
+      fs.chmodSync(configDir, 0o555);
+
+      const result = await runInstaller([
+        "--config-dir",
+        configDir,
+        "--yes",
+        "--no-install",
+        "--provider-url",
+        "none",
+      ]);
+      assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
+      assert.match(result.stdout, /restored owner write permissions on \d+ entries/);
+      assert.ok(fs.existsSync(path.join(configDir, "plugins", "zombiecoder.ts")));
+      assert.ok(fs.existsSync(path.join(configDir, "zombiecoder", "config.json")));
+      const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
+      assert.ok(Object.keys(config.agents ?? {}).length >= 10, "agent config entries missing");
+      assert.equal(fs.statSync(configDir).mode & 0o700, 0o700, "root dir owner rwx not restored");
+      assert.equal(fs.statSync(agentsDir).mode & 0o700, 0o700, "agents dir owner rwx not restored");
+      assert.equal(fs.statSync(configFile).mode & 0o777, 0o600, "config file mode not 0600");
+      assert.equal(
+        fs.statSync(path.join(configDir, "plugins", "zombiecoder", "plugin.ts")).mode & 0o777,
+        0o644,
+        "installed runtime file mode not 0644",
+      );
+    } finally {
+      for (const dir of [configDir, agentsDir]) {
+        try {
+          fs.chmodSync(dir, 0o755);
+        } catch {
+          // best effort cleanup
+        }
+      }
+      try {
+        fs.chmodSync(configFile, 0o600);
+      } catch {
+        // best effort cleanup
+      }
+      fs.rmSync(parent, { recursive: true, force: true });
+    }
+  },
+);

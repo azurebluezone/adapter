@@ -23,13 +23,14 @@ import {
   resetPluginConfig,
   verifyInstallShape,
 } from './update-install-lib.mjs';
+import { ensureOwnerWritable } from './fs-permissions.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
 const HOME = os.homedir();
 const CACHE_ROOT = path.join(HOME, '.zombiecoder', 'source-cache');
 const LOG_ROOT = path.join(HOME, '.zombiecoder', 'install-logs');
-const SOURCE_FILES = ['package.json', 'bin/install.mjs', 'bin/quick-install.mjs', 'src/roster.ts'];
+const SOURCE_FILES = ['package.json', 'bin/install.mjs', 'bin/fs-permissions.mjs', 'bin/quick-install.mjs', 'src/roster.ts'];
 const INSTALL_TIMEOUT_MS = 15 * 60 * 1000;
 const NETWORK_TIMEOUT_MS = 2 * 60 * 1000;
 
@@ -673,6 +674,17 @@ async function main() {
   report.source = sourceInfo.source;
   report.commit = sourceInfo.commit;
   say(`SOURCE ready ${sourceInfo.source} (${sourceInfo.mode}, ${sourceInfo.commit})`);
+
+  // The owner may have a read-only installed root (0555 dirs, 0400 files). Heal
+  // missing owner permission bits before the config reset or the installer
+  // writes, otherwise the atomic temp file fails with EACCES.
+  const healed = ensureOwnerWritable(target);
+  if (healed.changed > 0) {
+    say(`HEAL owner write permissions restored on ${healed.changed} entries under ${target}`);
+  }
+  if (healed.errors.length > 0) {
+    warn(`could not restore owner write permissions on ${healed.errors.length} entries under ${target}`);
+  }
 
   if (!opts.keepConfig) {
     step('config reset', 'backup + replace plugin-owned entries');

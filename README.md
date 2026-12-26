@@ -528,6 +528,7 @@ foreach ($item in @("opencode.json","agents","zombiecoder","node_modules","packa
 | সমস্যা | কারণ | সমাধান |
 |---|---|---|
 | `EACCES` / `permission denied` | আগে `sudo` দিয়ে ইনস্টল হয়েছে, ফাইল root-owned | `sudo chown -R "$USER" "$HOME/.opencode" "$HOME/.config/opencode"` — তারপর installer normal user হিসেবে চালান। `sudo` দিয়ে installer চালাবেন না (container ছাড়া)। |
+| `EACCES` owner-owned read-only root-এ | কপি/আনপ্যাক করা install root-এ owner write bit নেই (`0555` dir, `0400` file) | installer ও updater লেখার আগে owner write permission (`u+w` / `u+wx`) নিজে restore করে, symlink ছোঁয় না; আবার চালালেই ঠিক হয়। group/root-owned হলে উপরের `chown` লাগবে। |
 | `Node.js ... too old` | Node < 22.6 | [nodejs.org](https://nodejs.org) থেকে LTS ইনস্টল করুন, `node --version` দিয়ে যাচাই করুন। |
 | Windows-এ symlink error | symlink privilege নেই | নতুন installer junction/copy fallback ব্যবহার করে; Developer Mode বাধ্যতামূলক নয়। Copy হলে update-এর পর installer আবার চালান। |
 | `python3: not found` | Python 3 নেই | Python 3 ইনস্টল করুন (`evidence_gate`, `syntax_check` helper ব্যবহার করবে)। |
@@ -542,7 +543,7 @@ Installer প্রতিটি step-এর শেষে `OK`/`FAIL` লাই�
 
 Installer নিচের কাজগুলো ধাপে ধাপে সম্পন্ন করে:
 
-1. Install root তৈরি করে।
+1. Install root তৈরি করে। আগে থেকে থাকা owner-owned read-only root হলে লেখার আগে owner write permission (`u+w` files, `u+wx` dirs) restore করে; symlink অনুসরণ করে না।
 2. Plugin runtime graph copy করে (files `0644`, dirs `0755`; checked-out mode যাই হোক)।
 3. `zombiecoder/{docs,tools,tls,model.mjs,skills-catalog}` runtime asset copy করে।
 5. জায়গা যাচাই করে (base+deps+LSP अनुमान, ১০% headroom); কম হলে শুধু
@@ -1669,8 +1670,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  bee1b8ac6134f9ae02042f4824ed67599e9ff67daf1fb4d753c80c48f585b13c  ║
-║  files 258 · bytes 2499251 · base e5412a5 · dirty                        ║
+║  root  5490f25beb54348ba568a8eaf3dbc21e05644327a7efc2bce23b46e5bdba2076  ║
+║  files 261 · bytes 2512899 · base 43bc396 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1678,7 +1679,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-26T08:51:02.251Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-26T09:28:50.421Z
 
 </div>
 <!-- INTEGRITY:END -->

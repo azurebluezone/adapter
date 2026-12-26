@@ -173,3 +173,80 @@ test('updater dry-run does not create the target or a log', () => {
     fs.rmSync(target, { recursive: true, force: true });
   }
 });
+
+test(
+  'updater self-heals a read-only config root and passes offline',
+  { skip: process.platform === 'win32' },
+  () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'zc-update-readonly-'));
+    const target = path.join(home, '.opencode');
+    const configFile = path.join(target, 'opencode.json');
+    try {
+      fs.mkdirSync(target, { recursive: true });
+      fs.writeFileSync(
+        configFile,
+        `${JSON.stringify({
+          agents: {},
+          mcp: { servers: {} },
+          permissions: [
+            { action: 'goal_contract.open', resource: '*', effect: 'ask' },
+            { action: 'goal_contract.close', resource: '*', effect: 'ask' },
+          ],
+        }, null, 2)}\n`,
+        'utf8',
+      );
+      fs.chmodSync(configFile, 0o400);
+      fs.chmodSync(target, 0o555);
+      const env = {
+        ...process.env,
+        HOME: home,
+        XDG_CONFIG_HOME: path.join(home, '.config'),
+      };
+      const result = spawnSync(
+        process.execPath,
+        [
+          path.join(ROOT, 'bin', 'update-install.mjs'),
+          '--offline',
+          '--dir', ROOT,
+          '--config-dir', target,
+          '--no-opencode',
+          '--no-mcp',
+          '--no-lsp',
+          '--no-install',
+          '--no-verify',
+          '--fast',
+          '--yes',
+        ],
+        { encoding: 'utf8', timeout: 120000, env },
+      );
+      assert.equal(
+        result.status,
+        0,
+        `updater failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}`,
+      );
+      assert.match(result.stdout, /HEAL owner write permissions restored on \d+ entries/);
+      assert.match(result.stdout, /RESULT PASS/);
+      const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+      assert.ok(Object.keys(config.agents ?? {}).length >= 10, 'installed agent entries missing');
+      assert.ok(
+        config.permissions.some(
+          (rule: any) => rule?.action === 'goal_contract.open' && rule?.effect === 'ask',
+        ),
+        'goal_contract permission lost',
+      );
+      assert.ok(
+        fs.existsSync(path.join(target, 'plugins', 'zombiecoder.ts')),
+        'plugin entrypoint missing after heal',
+      );
+      assert.equal(fs.statSync(target).mode & 0o300, 0o300, 'target dir owner wx missing');
+    } finally {
+      try {
+        fs.chmodSync(target, 0o755);
+        fs.chmodSync(configFile, 0o600);
+      } catch {
+        // best effort cleanup
+      }
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  },
+);

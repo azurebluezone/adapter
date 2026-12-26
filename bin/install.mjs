@@ -55,6 +55,7 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
+import { ensureOwnerWritable } from "./fs-permissions.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = path.resolve(HERE, "..");
@@ -396,6 +397,21 @@ if (DO_SPACE_CHECK) {
       });
     }
   }
+}
+
+// A root that was copied or unpacked read-only cannot receive a temp file even
+// though the process owns it. Restore missing owner permission bits before the
+// first write; a missing root is created by the scaffold step as usual.
+const healedRoot = ensureOwnerWritable(CONFIG_DIR);
+if (healedRoot.changed > 0) {
+  console.log(
+    `[zc] restored owner write permissions on ${healedRoot.changed} entries under ${CONFIG_DIR}`,
+  );
+}
+if (healedRoot.errors.length > 0) {
+  console.warn(
+    `[zc] could not restore owner write permissions on ${healedRoot.errors.length} entries under ${CONFIG_DIR}`,
+  );
 }
 
 const FAST_MODE = flag("--fast");
