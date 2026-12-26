@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2026-12-23T04:36:54.231Z",
+  "generated_at": "2026-12-26T08:02:43.606Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "d9aaf1127b5e3a453f5985ff1721535589f538eae0302badbe4f4faad9a298d1",
+  "root_sha256": "4486cf4339c289289e9415e05bf7c81d1717a784eab52b922a38a72d222e9d38",
   "file_count": 253,
-  "total_bytes": 2447375,
+  "total_bytes": 2458481,
   "git": {
-    "commit": "5418228",
+    "commit": "86745a3",
     "branch": "main",
     "dirty": true
   },
@@ -128,8 +128,8 @@
     },
     {
       "path": "docs/skills/scrape-verify.md",
-      "bytes": 3098,
-      "sha256": "2234c0e92c4ee379cf1268d6f2f62fbf12a1443f73f30f0d36a9f1b41671ef8d"
+      "bytes": 3102,
+      "sha256": "8f1fe330a3116ef68ddbf46e7489529026cf1bb652495a6c5205fc29ccbaaa85"
     },
     {
       "path": "docs/skills/server.md",
@@ -573,8 +573,8 @@
     },
     {
       "path": "src/agents/base.ts",
-      "bytes": 9220,
-      "sha256": "699e048a443028d4db65e15205bbc1e86461f9c711abb92999ea9c7ec76ac4d1"
+      "bytes": 9464,
+      "sha256": "c4f9f72081f753c397d4a00fea48ba419117381bd3287d620ce24edc56923da4"
     },
     {
       "path": "src/agents/brishti.ts",
@@ -588,8 +588,8 @@
     },
     {
       "path": "src/agents/defaults.ts",
-      "bytes": 10057,
-      "sha256": "bea460426ad32639988502aebcbedcde2fcfb5315ed808fa4f10f703a3d54891"
+      "bytes": 11165,
+      "sha256": "e1b29508fe17e17ca99ba788f2d772028819b4f4677cc531132068a8285ce57a"
     },
     {
       "path": "src/agents/domainRouting.ts",
@@ -663,8 +663,8 @@
     },
     {
       "path": "src/agents/shared.ts",
-      "bytes": 8804,
-      "sha256": "a4c272fdf379f126adc390f57415506e6692019d8b358954c57bf3efc3acdf23"
+      "bytes": 8811,
+      "sha256": "0ef2f9e10e4beabb87985e24f32a755f961418980876116f95a9a3a2c555c3f5"
     },
     {
       "path": "src/agents/tuhin.ts",
@@ -688,8 +688,8 @@
     },
     {
       "path": "src/ethics.ts",
-      "bytes": 13059,
-      "sha256": "a1ee3fd811e5de699e8f51fb09a96528baa19dc95e51858262cc89e3b3a54c38"
+      "bytes": 13068,
+      "sha256": "654d01da294a6c89f3268d1c692cc64205fae453e2afe9a717a2cfce885f18dc"
     },
     {
       "path": "src/generate.ts",
@@ -708,8 +708,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 134059,
-      "sha256": "ae4e40385d2d07bb9e7c62ffcd20c0d6e25647f59e615ff9a86308a8076c20e7"
+      "bytes": 137072,
+      "sha256": "327045d5e5343caa33b205d834583e66e95529f4d8c59306b64b1fd1f94282f9"
     },
     {
       "path": "src/roster.ts",
@@ -783,8 +783,8 @@
     },
     {
       "path": "src/zombie/intentChecklistRuntime.ts",
-      "bytes": 3908,
-      "sha256": "3a3056955fa6444a8a28354fc0a084779054dba6895002c239d4e0f9105bb61a"
+      "bytes": 5389,
+      "sha256": "14a6059f3a98118c92304ed66a80c253afc8c2fa483d233cca6f7d32da658cd6"
     },
     {
       "path": "src/zombie/intentJudge.ts",
@@ -893,8 +893,8 @@
     },
     {
       "path": "src/zombie/responseGate.ts",
-      "bytes": 45730,
-      "sha256": "fe2ee05b448ce5d69dc69dfbb9e9c30b5d8f0fe0b59fd2fba8b6282784cb6ef0"
+      "bytes": 48008,
+      "sha256": "169076c2d4aef11aecad27fac53a46eeed82633c8cba1e29aef0eb9c8059b688"
     },
     {
       "path": "src/zombie/roadmap.ts",
@@ -908,8 +908,8 @@
     },
     {
       "path": "src/zombie/sanitize.ts",
-      "bytes": 3325,
-      "sha256": "c65236840a4e8b9f460149d3209f995171aa3535840e8882239ca2496d5a9ac5"
+      "bytes": 5877,
+      "sha256": "c7e48d8314ffb2119d9ae64452c11421d6f374b62deb73c4b32e7358197fec03"
     },
     {
       "path": "src/zombie/scan.ts",
@@ -923,13 +923,13 @@
     },
     {
       "path": "src/zombie/server.ts",
-      "bytes": 119644,
-      "sha256": "22246f7c81de915b8d300fc41742bdd441e595d925e74ca0de5a7e37490c790a"
+      "bytes": 120039,
+      "sha256": "0bc1af2a5b20f357fe046ec9fc3bae573df4d1b84af547b23cd4ac6366a093cf"
     },
     {
       "path": "src/zombie/shellGuard.ts",
-      "bytes": 7546,
-      "sha256": "5c77f8a4cb8395c8795dd80411b1553a884fda5c4c3f2c7de0738ce7b4a2687c"
+      "bytes": 7560,
+      "sha256": "dcf7bd2d32fa2606e1aaa18acaab3d6a60dcbdbf1081b9f07c8072c663038ef9"
     },
     {
       "path": "src/zombie/skillCard.ts",
@@ -1008,8 +1008,8 @@
     },
     {
       "path": "test/agents.test.ts",
-      "bytes": 24539,
-      "sha256": "fa0f4e6574b7da00ce3335f530b5db47aad76dc15d2198ec216ab3fc92eae154"
+      "bytes": 24540,
+      "sha256": "c1d5f6e29491c3b1255d2ea0cb64a9ea2afb6452e7be2dfba6823f3873b8d901"
     },
     {
       "path": "test/audit-install.test.ts",

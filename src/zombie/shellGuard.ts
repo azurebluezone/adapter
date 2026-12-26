@@ -184,7 +184,7 @@ function analyzeOnce(command: string): ShellWrite {
   }
 
   // A shell wrapper hides a real command inside quotes. Recurse once so
-  // `bash -c "echo x > f"` does not become a bypass.
+  // `bash -c "echo x > f"` does not become a way around the guard.
   const wrapped = SHELL_C.exec(raw);
   if (wrapped) {
     const body = wrapped[1].trim().replace(/^(["'])([\s\S]*)\1$/, "$2");

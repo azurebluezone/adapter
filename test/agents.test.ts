@@ -1,5 +1,5 @@
 // The controller layer is model-agnostic and parameterized: agent / task-kind /
-// phase. These tests prove the fixed edges, the contract gate and the bypass
+// phase. These tests prove the fixed edges, the contract gate and the evasion
 // attempts, without needing a live model or the OpenCode host.
 
 import test from "node:test";

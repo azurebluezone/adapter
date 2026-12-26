@@ -825,7 +825,11 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           const draftChecklist = renderIntentChecklist({ contractID: "gc-draft", request: intentRequest, requirements });
           const intentValidation = verifyIntentChecklist(intentRequest, draftChecklist, "gc-draft");
           if (!intentValidation.ok) {
-            throw new Error(`goal_contract intentChecklist rejected: ${intentValidation.errors.join("; ")}`);
+            const missing = intentValidation.missingTerms.slice(0, 24);
+            const hint = missing.length > 0
+              ? ` Missing terms: ${missing.join(", ")}. Add every missing request term to the requirement rows, keep each check failing now, then open once; do not retry the same call.`
+              : " Fix the named row errors above once; do not retry the same call.";
+            throw new Error(`goal_contract intentChecklist rejected: ${intentValidation.errors.join("; ")}.${hint}`);
           }
           if (sessionID) {
             await deps.storage.set(`judge/request/${sessionID}`, { text: intentRequest, at: new Date().toISOString() });

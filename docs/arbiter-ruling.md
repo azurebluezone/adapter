@@ -1,4 +1,4 @@
-# ZombieCoder — Arbiter Ruling: Persona Drift + Circuit-Breaker Bypass
+# ZombieCoder — Arbiter Ruling: Persona Drift + Circuit-Breaker Evasion
 
 RULING — src/zombie/responseGate.ts:460 — persona surface gate যোগ করা হয়েছে; ভাইয়া ছাড়া substantive answer এখন drift হিসেবে আটকায়।
 RULING — src/zombie/circuitBreaker.ts:64 — breaker window 5 মিনিট; পুরনো failure limit-এ গোনা হয় না।

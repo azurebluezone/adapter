@@ -113,6 +113,8 @@ import type { GateOptions } from "./zombie/responseGate.ts";
 import { buildRunnerIdentity } from "./zombie/runnerIdentity.ts";
 import { openContracts, parseContract } from "./zombie/goalContract.ts";
 import { applyResponseGate } from "./zombie/responseGate.ts";
+import { parseIntentChecklist } from "./zombie/intentChecklist.ts";
+import { verifyOpenIntentStep } from "./zombie/intentChecklistRuntime.ts";
 import {
   judgeDue,
   judgeGate,
@@ -1684,6 +1686,10 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               `- Working directory: ${projectRoot}. Writes are allowed only inside it.`,
               `- Plugin source/install roots are read-only from this session: ${sessionRoots.join(", ") || "none"}. Edit them only from a session whose working directory is inside them.`,
               "- Substantive work: read_syllabus → inspect focused files → goal_contract open (goal, input, deliverable, scope, expected, check, pass, match, intentChecklist) → work → close → verify/respond. A write before `status: open` is blocked.",
+              "- Opening the contract correctly: include every term of the frozen request in the `intentChecklist` requirements, give each row a real check that fails now with a distinct `expected` marker, and fix a validation error once instead of retrying the same call.",
+              "- Per-step intent check: while a contract is open, every tool step re-verifies the frozen Intent Checklist and request coverage; never edit that checklist.",
+              "- Runtime documentation check: training data is old; for current behavior check official docs at runtime and cite the exact URL instead of trusting memory.",
+              "- Graph-first: map the project with graph/code-intel tools (`graph`, `global_graph`, `code-intel_map`, `symbol_overview`) before reading files one by one; stop hour-long thinking and act on one short plan.",
               "- Evidence: path, command, exit code or literal marker. Otherwise say UNVERIFIED / NOT_TESTED; never invent a result.",
               "- Evidence quote: copy the exact substring that appeared in the tool result; do not paraphrase a count. End a long check with one short literal marker and cite only that marker.",
               "- SSOT access: `read_ssot` returns only your role's SSOT sections by default; ask `{ section }` for one section or `{ full: true }` only when the task needs the whole map.",
@@ -1964,7 +1970,7 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           ...input.extra,
         });
         // Cards go through the surface helper, which records the text before
-        // sending it. A direct session.synthetic call bypassed that record and
+        // sending it. A direct session.synthetic call skipped that record and
         // the next request treated the breaker card as a brand-new user turn.
         const notify = deps.synthetic;
         if (typeof notify !== "function") {
@@ -2632,13 +2638,55 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           }
         }
 
+        // Per-step intent check: while a contract is open, re-verify the frozen
+        // Intent Checklist before every tool call, read or write. Real contracts
+        // always carry a `goal/open/<id>` marker and a checklist; a legacy
+        // hand-written block without both keeps the old tool gate.
+        {
+          const openSyllabus = readSyllabus(projectRoot) ?? "";
+          const openContract = openContracts(openSyllabus)[0];
+          if (openContract) {
+            const marker = (await ctx.storage.get(`goal/open/${openContract.id}`)) as
+              | { intentRequest?: string; intentChecklistDigest?: string }
+              | null
+              | undefined;
+            const hasChecklist = Boolean(parseIntentChecklist(openSyllabus, openContract.id));
+            if (marker || hasChecklist) {
+              const intentStored = (await ctx.storage.get(`judge/intent/${openContract.id}`)) as
+                | { request?: string }
+                | null
+                | undefined;
+              const request = String(marker?.intentRequest ?? intentStored?.request ?? "");
+              const step = verifyOpenIntentStep({
+                syllabus: openSyllabus,
+                contractID: openContract.id,
+                request,
+                ...(marker?.intentChecklistDigest ? { expectedDigest: marker.intentChecklistDigest } : {}),
+              });
+              if (!step.ok) {
+                audit(projectRoot, agentID, {
+                  kind: "goal_contract.intent_step.block",
+                  sessionID,
+                  tool,
+                  contract: openContract.id,
+                  errors: step.errors.slice(0, 5),
+                });
+                throw new Error(
+                  `intent check failed at tool step for contract ${openContract.id}: ${step.errors.join("; ")}. ` +
+                    "Keep the frozen Intent Checklist and request unchanged; fix the cause or reopen the contract.",
+                );
+              }
+            }
+          }
+        }
+
         if (!MUTATING_TOOLS.has(tool)) return;
         const fileTarget = String(input.filePath ?? input.path ?? input.file ?? "").replace(/\\/g, "/");
         const targets = [fileTarget, ...patchTargets(input)]
           .filter((value) => value.length > 0)
           .map((value) => value.replace(/\\/g, "/"));
         // A shell with a redirect, tee, sed -i or an inline write API is a write
-        // even with no filePath, so the pre-work contract cannot be bypassed by
+        // even with no filePath, so the pre-work contract cannot be avoided by
         // one `echo > file`. Quoted text and /dev/null stay read-only.
         const commandText = String(input.command ?? input.cmd ?? "");
         const shellWrite = analyzeShell(commandText);

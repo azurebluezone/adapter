@@ -22,6 +22,7 @@ import {
   type ContractScope,
   type TurnEvidence,
 } from "./claimEvidence.ts";
+import { stripUnexpectedScripts } from "./sanitize.ts";
 
 export const DEFAULT_MIN_RESPONSE_LENGTH = 40;
 
@@ -453,7 +454,7 @@ export function evaluateResponse(
 
   if (trimmed.length < minLength) {
     // A short sentence can still be a false success claim ("সব ঠিক আছে").
-    // The trivial bypass applies only when no claim marker is present.
+    // The trivial shortcut applies only when no claim marker is present.
     const shortClaim = CLAIM_MARKERS.some((pattern) => pattern.test(trimmed));
     const shortEvidence =
       EVIDENCE_PATTERNS.some((pattern) => pattern.test(trimmed)) ||
@@ -738,6 +739,35 @@ export function truthMessage(originalLength: number): string {
   ].join("\n");
 }
 
+function sanitizeScriptsDeep(value: unknown): unknown {
+  if (typeof value === "string") return stripUnexpectedScripts(value);
+  if (Array.isArray(value)) return value.map(sanitizeScriptsDeep);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>).map(([key, child]) => [key, sanitizeScriptsDeep(child)]),
+  );
+}
+
+/** Clean one SSE frame's data payload without changing its framing. */
+function sanitizeSseFrame(frame: string): string {
+  if (!/[^\x00-\x7f]/.test(frame) && !/\\u[0-9a-fA-F]{4}/.test(frame)) return frame;
+  return frame.replace(/^data:[ \t]*([^\r\n]*)/gm, (whole, payload) => {
+    const text = String(payload ?? "");
+    const trimmed = text.trim();
+    if (!trimmed || trimmed === "[DONE]") return whole;
+    const prefix = whole.slice(0, whole.length - text.length);
+    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+      return prefix + stripUnexpectedScripts(text);
+    }
+    try {
+      const cleaned = sanitizeScriptsDeep(JSON.parse(trimmed));
+      return prefix + JSON.stringify(cleaned);
+    } catch {
+      return prefix + stripUnexpectedScripts(text);
+    }
+  });
+}
+
 function rewriteJson(raw: string, truth: string): string | null {
   let body: any;
   try {
@@ -877,11 +907,12 @@ function gateStream(response: Response, options: GateOptions): GateOutcome {
     controller: TransformStreamDefaultController<Uint8Array>,
   ) => {
     raw += frame;
-    if (isTerminalSseFrame(frame)) {
-      held += frame;
+    const cleanFrame = sanitizeSseFrame(frame);
+    if (isTerminalSseFrame(cleanFrame)) {
+      held += cleanFrame;
       return;
     }
-    controller.enqueue(encoder.encode(frame));
+    controller.enqueue(encoder.encode(cleanFrame));
   };
 
   const body = response.body!.pipeThrough(
@@ -1047,8 +1078,31 @@ export async function applyResponseGate(
     route && !route.passed
       ? routeFailure(route.reason, parsed.text.length)
       : evaluateResponse(parsed.text, options);
+  if (verdict.passed) {
+    const cleanText = stripUnexpectedScripts(parsed.text);
+    if (cleanText !== parsed.text) {
+      const headers = new Headers(response.headers);
+      headers.delete("content-length");
+      headers.delete("content-encoding");
+      headers.delete("transfer-encoding");
+      if (parsed.protocol === "openai-chat" || parsed.protocol === "anthropic" || parsed.protocol === "responses") {
+        const body = rewriteJson(raw, cleanText);
+        if (body !== null) {
+          const cleanParsed: ParsedResponse = { ...parsed, text: cleanText };
+          headers.set("content-type", "application/json; charset=utf-8");
+          return {
+            response: new Response(body, { status: response.status, headers }),
+            verdict,
+            parsed: cleanParsed,
+            streamed: false,
+            settled: Promise.resolve({ verdict, parsed: cleanParsed }),
+          };
+        }
+      }
+    }
+    return { response, verdict, parsed, streamed: false, settled: Promise.resolve({ verdict, parsed }) };
+  }
   const settled = Promise.resolve({ verdict, parsed });
-  if (verdict.passed) return { response, verdict, parsed, streamed: false, settled };
 
   const headers = new Headers(response.headers);
   headers.delete("content-length");

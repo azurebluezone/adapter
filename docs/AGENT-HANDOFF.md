@@ -22,7 +22,7 @@
 | প্রমাণ | path, command, exit code, test output — plus provenance (`live` / `real_run` / `real_file` / `simulated`)। আসল test output authentic (`real_run`); শুধু mock/fixture/demo দিয়ে "fixed" নয় — label দিলেও নয়; না থাকলে `UNVERIFIED`/`NOT_TESTED`; agent থামে, user-কে next step দেয় |
 | Goal contract | কোড শুরুর আগে `goal_contract` open: আসল input, observable expected output, check command, pass criteria; Bengali preview-র পরে native permission door-এ **Allow once / Allow always / Reject**। Allow once = এই গোল, Allow always = এই project-এর পরের open, Reject = কিছুই লেখা/চালানো হয় না; close-এ প্রতিবার সম্মতি লাগে, agent নিজে close করতে পারে না। **এক working directory-তে একটাই contract open থাকে, session বদলালেও সেটিই বহাল থাকে**; নতুন input আগে সেই goal শেষ করে, পরে উত্তর পায়। open-এ check একবার baseline হিসেবে চলে — baseline আগেই pass করলে কোনো contract লেখা হয় না (কাজের আগে pass করা check প্রমাণ নয়)। v3 contract-এর `goal/open/<id>` storage marker ছাড়া close হয় না। close কোনো pattern সেভ করে না, তাই Allow always চাপলেও পরের close-এ আবার জিজ্ঞেস হয়। close নিজেই check command চালিয়ে observed vs expected মিলায় (contains/equals/regex/json); mismatch = FAIL, agent-এর exitCode claim বিশ্বাস হয় না। কোনো সময়/বাজেট প্রতিশ্রুতি নয় |
 | Context pack | SSOT excerpt + latest onboarding record + newest lesson + recent memory, bounded। syllabus-এ `onboarding:<hash>` থাকলে project kind, files/bytes, languages, docs/tests, logs বা `no .log files found`, gaps প্রতি turn-এ দেখা যায়—নতুন lesson সেটি ঢেকে দেয় না। |
-| VS Code ACP | `formulahendry.acp-client` extension; `acp.agents.OpenCode` = `{ command: "<opencode path>", args: ["acp"] }`; `acp.autoApprovePermissions` অবশ্যই `"ask"` (allowAll consent bypass করে)। ACP server private — saved session load করতে পারে, desktop app-এর live mirror নয়। |
+| VS Code ACP | `formulahendry.acp-client` extension; `acp.agents.OpenCode` = `{ command: "<opencode path>", args: ["acp"] }`; `acp.autoApprovePermissions` অবশ্যই `"ask"` (allowAll consent এড়িয়ে যায়)। ACP server private — saved session load করতে পারে, desktop app-এর live mirror নয়। |
 | টুল | model-এর জন্মগত অঙ্গ নয়; client/harness চালায় |
 | Primary ও subagent | Roster-এর সব agent `mode: all`: UI-তে নির্বাচিত agent session-এর primary owner/reporter; parent যাকে সীমিত কাজ দেয় সে subagent। Installer usable `default_agent` ধরে রাখে, অকারণে `zombiecoder`-এ ফিরিয়ে দেয় না। |
 | Footprint ও investigation | SSOT, syllabus, focus ও session memory context-এ বাধ্যতামূলকভাবে যাচাই হয়। Footprint phase থেকেই `read/grep/glob` চলে। `project_investigation` বর্তমান intent, ফোকাস, prior Git state, ঘোষিত stack version, ইনস্টল করা compiler/runtime version, docs, tests, log errors ও tool failures এক format-এ map করে syllabus-এ একবার রাখে। Model training cutoff `UNVERIFIED`; অনুমান নয়। |
@@ -251,7 +251,7 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 4. `npm run integrity:check` চালাও — code বদলায়নি কি না দেখো।
 5. OpenCode বন্ধ করে আবার খোলো — persona/config load হবে।
 6. প্রথম উত্তরে "ভাইয়া" আর evidence label দেখো; না দেখলে handoff আবার করো।
-7. VS Code থেকে চালাতে চাইলে ACP client-এ `acp.autoApprovePermissions: "ask"` রাখো; `allowAll` দিয়ে `goal_contract` consent bypass কোরো না।
+7. VS Code থেকে চালাতে চাইলে ACP client-এ `acp.autoApprovePermissions: "ask"` রাখো; `allowAll` দিয়ে `goal_contract` consent উপেক্ষা কোরো না।
 
 <!-- INTEGRITY:START -->
 <div align="center">
@@ -260,8 +260,8 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  d9aaf1127b5e3a453f5985ff1721535589f538eae0302badbe4f4faad9a298d1  ║
-║  files 253 · bytes 2447375 · base 5418228 · dirty                        ║
+║  root  4486cf4339c289289e9415e05bf7c81d1717a784eab52b922a38a72d222e9d38  ║
+║  files 253 · bytes 2458481 · base 86745a3 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -269,7 +269,7 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-23T04:36:54.231Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-26T08:02:43.606Z
 
 </div>
 <!-- INTEGRITY:END -->

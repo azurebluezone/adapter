@@ -11,7 +11,7 @@ import {
   SHARED_EXPERTISE,
   SHARED_RULES,
 } from "./shared.ts";
-import { BASE_PHASE_TOOLS } from "./defaults.ts";
+import { BASE_PHASE_TOOLS, INVESTIGATION_FREEDOM } from "./defaults.ts";
 import { domainSkillsFor } from "./domainSkills.ts";
 import {
   advance,
@@ -231,7 +231,10 @@ export class AgentController {
     const canonical = canonicalTool(tool);
     if (!canonical) return false;
     if (policy.denied.some((entry) => toolMatches(entry, canonical))) return false;
-    return (policy.phases[phase] ?? []).some((entry) => toolMatches(entry, canonical));
+    if ((policy.phases[phase] ?? []).some((entry) => toolMatches(entry, canonical))) return true;
+    // Read-only investigation tools are reachable in every phase for every
+    // agent. Write tools stay out of this list, so the contract gate is intact.
+    return INVESTIGATION_FREEDOM.includes(canonical);
   }
 
   deniedTool(tool: string, phase: RoutePhase): boolean {

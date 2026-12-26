@@ -1,5 +1,10 @@
 // Plugin-owned deterministic intent verification for goal-contract close.
-import { assessIntentCheck, verifyIntentChecklist, type IntentCheckOutcome } from "./intentChecklist.ts";
+import {
+  assessIntentCheck,
+  parseIntentChecklist,
+  verifyIntentChecklist,
+  type IntentCheckOutcome,
+} from "./intentChecklist.ts";
 import { matches, runCheck } from "./goalContract.ts";
 export type JudgeStatus = "PASS" | "FAIL";
 export type JudgeVerdict = {
@@ -30,6 +35,41 @@ export type JudgeGateInput = {
 };
 export type JudgeGateResult = { ok: boolean; blocked: boolean; reason: string };
 export type JudgeRuntimeState = { due: boolean; contractID: string; verdict: JudgeStatus | null };
+
+export type OpenIntentStepInput = {
+  syllabus: string;
+  contractID: string;
+  request?: string;
+  expectedDigest?: string;
+};
+export type OpenIntentStepResult = { ok: boolean; errors: string[]; digest: string | null };
+
+/**
+ * Per-step intent check: while a contract is open, every tool step re-verifies
+ * the frozen Intent Checklist in the syllabus. The checklist must still exist,
+ * still match the exact request recorded at open, and still keep the digest
+ * frozen at open. A missing or edited checklist blocks the step immediately
+ * instead of waiting for close.
+ */
+export function verifyOpenIntentStep(input: OpenIntentStepInput): OpenIntentStepResult {
+  const syllabus = String(input.syllabus ?? "");
+  const contractID = String(input.contractID ?? "").trim();
+  const checklist = parseIntentChecklist(syllabus, contractID);
+  if (!checklist) {
+    return {
+      ok: false,
+      errors: [`no valid Intent Checklist for ${contractID} in the syllabus`],
+      digest: null,
+    };
+  }
+  const request = String(input.request ?? checklist.request ?? "");
+  const validation = verifyIntentChecklist(request, syllabus, contractID);
+  const errors = [...validation.errors];
+  if (validation.digest && input.expectedDigest && validation.digest !== input.expectedDigest) {
+    errors.push("the open checklist digest does not match the checklist frozen at open");
+  }
+  return { ok: errors.length === 0, errors, digest: validation.digest };
+}
 
 export function judgeDue(openedAt: string | number | Date | null | undefined): boolean {
   if (openedAt instanceof Date) return !Number.isNaN(openedAt.getTime());

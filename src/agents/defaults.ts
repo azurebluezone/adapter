@@ -278,6 +278,49 @@ export const BASE_GATES: GatePolicy = {
 };
 
 /**
+ * Read-only investigation tools every agent may use in every phase. The gate
+ * rules are unchanged: write tools (`edit`, `write`, `patch`, ...) still need an
+ * open contract, and the phase-specific denials (for example `plan` denies
+ * `shell`/`edit`) still win. This only widens the read-only freedom so a single
+ * working agent can investigate instead of being blocked for lack of a tool.
+ */
+export const INVESTIGATION_FREEDOM: readonly string[] = [
+  "read",
+  "grep",
+  "glob",
+  "get_working_directory",
+  "read_ssot",
+  "read_syllabus",
+  "context_status",
+  "project_fingerprint",
+  "project_onboarding",
+  "project_investigation",
+  "evidence_gate",
+  "verify_real",
+  "tool_result_read",
+  "syntax_check",
+  "http_probe",
+  "service_probe",
+  "env_get",
+  "memory_archive",
+  "skill_catalog",
+  "skill",
+  "question",
+  "webfetch",
+  "websearch",
+  "subagent",
+  "subagent_context",
+  "goal_contract",
+  "append_syllabus",
+  // Graph/code-intel and bounded read tools are evidence queries, never edits.
+  "graph",
+  "global_graph",
+  "list_directory",
+  "read_file",
+  "investigation",
+];
+
+/**
  * Extend the baseline per phase. Order is preserved and duplicates collapse, so
  * a specialist can add `design_sketch` without re-listing the whole policy.
  */
