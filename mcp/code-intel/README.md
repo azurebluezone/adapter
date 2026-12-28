@@ -271,7 +271,7 @@ outside the server:
 
 ```bash
 opencode mcp list
-# cdp, code-intel, image-brand and public-api all report connected
+# cdp, code-intel, image-brand, pdf-reader, public-api and video-forge all report connected
 ```
 
 The updater's audit also runs the `mcp.code-intel` probe and prints

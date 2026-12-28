@@ -82,10 +82,10 @@ async function runRequirementMode(mode) {
     } catch {
       surface = null;
     }
-    const declared = ["cdp", "code-intel", "image-brand", "public-api"];
+    const declared = ["cdp", "code-intel", "image-brand", "pdf-reader", "public-api", "video-forge"];
     const surfaceIds = Array.isArray(surface?.surface) ? surface.surface.map(String) : [];
     assert(
-      "live tool-surface snapshot lists the four MCP namespaces",
+      "live tool-surface snapshot lists the bundled MCP namespaces",
       declared.every((name) => surfaceIds.some((id) => id.startsWith(`${name}_`))),
       declared.filter((name) => !surfaceIds.some((id) => id.startsWith(`${name}_`))).join(", ") || "all present",
     );

@@ -62,8 +62,8 @@ The reset removes only plugin-owned state:
 
 - agents whose system prompt carries the ZombieCoder marker or whose ID is a
   known roster ID, plus legacy `kobir`; the generated markdown is removed too;
-- the bundled MCP names (`cdp`, `image-brand`, `public-api`) and the remote
-  `zombiecoder` entry;
+- the bundled MCP names (`cdp`, `code-intel`, `image-brand`, `pdf-reader`,
+  `public-api`, `video-forge`) and the remote `zombiecoder` entry;
 - the generated provider id captured from the previous runtime config;
 - `default_agent` / `model` / `small_model` that pointed at removed entries;
 - runtime `config.json`, `models.json`, `install-proof.json` and `mcp.json`.
@@ -99,9 +99,9 @@ report.
 The final check requires:
 
 - at least 11 agent entries;
-- all four bundled MCP servers present as local commands, with their command
+- all six bundled MCP servers present as local commands, with their command
   files present on disk;
-- `mcpAllow` in `zombiecoder/config.json` contains all four;
+- `mcpAllow` in `zombiecoder/config.json` contains all six;
 - both `goal_contract` permissions are `ask`;
 - the generated plugin entrypoint exists;
 - the installer audit passes when LSP was installed.

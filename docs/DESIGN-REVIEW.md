@@ -135,7 +135,8 @@ source and checksum, so the current boundary is deliberate.
 
 Implemented in the installer and updater:
 
-- Four bundled local MCP servers (`cdp`, `code-intel`, `image-brand`, `public-api`) are
+- Six bundled local MCP servers (`cdp`, `code-intel`, `image-brand`, `pdf-reader`,
+  `public-api`, `video-forge`) are
   registered under `mcp.servers` with local commands; `--no-local-mcp` is the
   opt-out. `mcpAllow` is written to the runtime config.
 - The installer's normal config merge is non-destructive. Running it alone can
@@ -143,7 +144,7 @@ Implemented in the installer and updater:
   plugin-owned state after a backup.
 - `bin/update-install.mjs` fetches/merges `origin/main` or uses a clean
   archive, backs up config, resets plugin-owned agents/MCP/provider state,
-  runs the installer with fallbacks, verifies at least 11 agents, all four
+  runs the installer with fallbacks, verifies at least 11 agents, all bundled
   MCP commands/files, `mcpAllow`, goal permissions and the entrypoint, then
   writes `report.json`.
 - `--opencode auto` resolves to `install` when no CLI exists; a failed

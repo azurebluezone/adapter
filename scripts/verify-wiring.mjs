@@ -179,7 +179,7 @@ function checkSource() {
     return;
   }
   const data = JSON.parse(result.stdout.trim().split("\n").pop());
-  must(data.names.length === 29, `source toolSpecs must be 29, got ${data.names.length}`);
+  must(data.names.length === 28, `source toolSpecs must be 28, got ${data.names.length}`);
   for (const name of ["append_syllabus", "read_ssot", "env_get", "symbol_overview", "find_symbols", "find_references", "diagnostics_for_file"]) {
     must(data.names.includes(name), `source surface missing ${name}`);
   }
@@ -203,7 +203,7 @@ function checkSource() {
   must(data.mcp.allowed === true, "mcpAllow did not grant a listed namespace");
   must(data.mcp.denied === false, "mcpAllow granted an unlisted namespace");
   must(data.mcp.pluginNamespace === false, "the plugin namespace leaked into the MCP allowlist");
-  pass(`source: 29 tools, ${data.direct.length} workflow tools outside Code Mode, no hardcoded MCP server name, environment allowlist works`);
+  pass(`source: 28 tools, ${data.direct.length} workflow tools outside Code Mode, no hardcoded MCP server name, environment allowlist works`);
 }
 
 function checkCollision() {
@@ -237,18 +237,18 @@ function checkCollision() {
     return;
   }
   const data = JSON.parse(result.stdout.trim().split("\n").pop());
-  must(data.registered.length === 29, `collision probe registered ${data.registered.length}, expected 29`);
+  must(data.registered.length === 28, `collision probe registered ${data.registered.length}, expected 28`);
   for (const name of ["append_syllabus", "read_ssot", "env_get"]) {
     must(data.registered.includes(`zombiecoder_${name}`), `collision dropped zombiecoder_${name}`);
     must(data.ids.includes(`public-api_${name}`), `MCP ${name} lost from the surface`);
   }
-  must(data.surface.zombiecoder.length === 29, `tool-surface zombiecoder=${data.surface.zombiecoder.length}`);
+  must(data.surface.zombiecoder.length === 28, `tool-surface zombiecoder=${data.surface.zombiecoder.length}`);
   must(data.surface.surface.includes("public-api_append_syllabus"), "tool-surface lost the MCP id");
   const codemode = new Map(data.codemode);
   for (const name of ["append_syllabus", "context_status", "goal_contract", "project_onboarding", "read_ssot"]) {
     must(codemode.get(name) === false, `${name} must be registered as a direct tool (codemode:false), got ${codemode.get(name)}`);
   }
-  pass("collision: 29 ZombieCoder tools coexist with 3 same-named MCP tools; release tools are direct");
+  pass("collision: 28 ZombieCoder tools coexist with 3 same-named MCP tools; release tools are direct");
 }
 
 function checkInstalled() {
@@ -270,7 +270,7 @@ function checkInstalled() {
   }
   const data = JSON.parse(result.stdout.trim().split("\n").pop());
   const names = data.names;
-  must(names.length === 29, `installed toolSpecs must be 29, got ${names.length}`);
+  must(names.length === 28, `installed toolSpecs must be 28, got ${names.length}`);
   for (const name of ["append_syllabus", "read_ssot", "env_get", "symbol_overview", "find_symbols", "find_references", "diagnostics_for_file"]) {
     must(names.includes(name), `installed surface missing ${name}`);
   }
@@ -475,12 +475,12 @@ function checkSurface() {
   }
   const data = readJson(SURFACE_FILE);
   must(data.namespace === "zombiecoder", `surface namespace is ${data.namespace}`);
-  must(data.zombiecoder.length === 29, `live zombiecoder surface is ${data.zombiecoder.length}, expected 29`);
+  must(data.zombiecoder.length === 28, `live zombiecoder surface is ${data.zombiecoder.length}, expected 28`);
   for (const name of ["append_syllabus", "read_ssot", "env_get"]) {
     must(data.zombiecoder.includes(`zombiecoder_${name}`), `live surface missing zombiecoder_${name}`);
   }
   const mcpIds = (data.surface ?? []).filter((id) => /^(?:image-brand|public-api|cdp)_/.test(id));
-  pass(`live surface snapshot: 29 tools; MCP ids: ${mcpIds.join(", ") || "none yet (registration is environment-owned)"}`);
+  pass(`live surface snapshot: 28 tools; MCP ids: ${mcpIds.join(", ") || "none yet (registration is environment-owned)"}`);
 }
 
 function checkProtected() {

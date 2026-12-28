@@ -129,7 +129,7 @@ const requiredRules = [
   "one short Bengali line",
   "No emoji, icon, arrow, check mark or decorative symbol",
   "at most one precise question",
-  "Reasoning budget",
+  "Complexity budget",
 ];
 check("the roster still has twelve agents", prompts.length === 12, `${prompts.length}`);
 for (const rule of requiredRules) {

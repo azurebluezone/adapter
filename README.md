@@ -30,7 +30,7 @@ runtime state তৈরি করে; প্রজেক্টের ভিত�
   থাকলে কোনো pin লেখা হয় না এবং session model-ই থাকে।
 - প্রতিটি প্রজেক্টের জন্য `.zombiecoder/SSOT.md`, `syllabus.md`, memory ও
   audit state তৈরি হয়।
-- চারটি bundled MCP (`cdp`, `code-intel`, `image-brand`, `public-api`) default-এ register হয়;
+- ছয়টি bundled MCP (`cdp`, `code-intel`, `image-brand`, `pdf-reader`, `public-api`, `video-forge`) default-এ register হয়;
   `--no-local-mcp` দিয়ে বন্ধ করা যায়। External `--mcp-url` আলাদা server হিসেবে যোগ হয়।
 - Origin handshake (URL-only): trusted origin থেকে শুধু base URL sync করা যায়;
   API key, cookie বা browser session transfer হয় না।
@@ -413,7 +413,7 @@ npm run update:dry
 - আগের `opencode.json` ও plugin runtime config backup নেয়, তারপর শুধু
   plugin-owned agent/MCP/provider entry replace করে। নিজের agent, MCP,
   permission ও project `.zombiecoder` state রাখে।
-- চারটি bundled MCP (`cdp`, `code-intel`, `image-brand`, `public-api`) এবং `mcpAllow`
+- ছয়টি bundled MCP (`cdp`, `code-intel`, `image-brand`, `pdf-reader`, `public-api`, `video-forge`) এবং `mcpAllow`
   নিজে থেকে লেখে; শেষে নাম ও command file যাচাই করে।
 - MCP tool `investigate`/`work`/`verify` phase-এ চলে; `mcpAllow` live পড়া হয়,
   তাই config বদলালে editor restart ছাড়াই পরের tool call-এ কার্যকর হয়।
@@ -1142,7 +1142,8 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 **সংক্ষেপে:** `patch` কোনো MCP tool নয়। এটি OpenCode V2-এর built-in tool
 (`opencode.tool.patch`; UI/persistence-এ `apply_patch`), আর ইনপুট একটাই—
 `patchText`। `mcp/image-brand` (6 tools), `mcp/public-api` (8 tools), `mcp/cdp`
-(12 tools) ও `mcp/code-intel` (8 tools)-এ কোনো `patch` নেই; সবগুলোই আলাদা কাজের server।
+(12 tools), `mcp/code-intel` (8 tools), `mcp/pdf-reader` (3 tools) ও
+`mcp/video-forge` (7 tools)-এ কোনো `patch` নেই; সবগুলোই আলাদা কাজের server।
 
 **কোন model-এ দেখা যাবে:** OpenCode 2.2.5-এ tool list model-এর উপর নির্ভর করে।
 `model.id`-তে `gpt-` থাকলে (কিন্তু `oss` বা `gpt-4` নয়) `patch` থাকে এবং
@@ -1196,9 +1197,9 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 → apply → `git diff` → targeted check → full check**। `patch` tool execute না
 হলে `৬.৫ Native tool calls` দেখুন।
 
-### MCP — চারটি local server (opt-in)
+### MCP — ছয়টি local server (opt-in)
 
-`mcp/` ফোল্ডারে চারটি আলাদা local stdio MCP server আছে; কোনো LLM বা API key নেই।
+`mcp/` ফোল্ডারে ছয়টি আলাদা local stdio MCP server আছে; কোনো LLM বা API key নেই।
 কোনো server আর shipped default নয়। চাইলে `--with-local-mcp` দিয়ে install করুন;
 তখন এগুলো install root-এ কপি হয় এবং `opencode.json`-এর `mcp.servers`-এ absolute
 path সহ বসে (`node bin/install.mjs --yes --with-local-mcp`)। আগের install থেকে
@@ -1210,6 +1211,8 @@ path সহ বসে (`node bin/install.mjs --yes --with-local-mcp`)। আগ�
 | `code-intel` | 8 | Read-only code graph: `index`, `where` (definition + callers), `impact` (reverse-edge blast radius), `map` (file graph or domain context map), `flow` (route → middleware → controller → model → table → view), `callgraph` (focused symbol graph), `stale`, `status`; TypeScript/JavaScript AST plus convention-aware PHP/Laravel and Blade, JS fetch/axios → route and config/env usage edges, `file:line` evidence, sha256 graph hash; CLI ও static HTML report একই function ব্যবহার করে; stale graph-এ warning এবং CLI `--strict` stale answer refuse করে (exit 3) |
 | `public-api` | 8 | Wikipedia search/page/onthisday/featured, weather, currency, country, QR PNG |
 | `cdp` | 12 | আসল Chromium-এর CDP backend: `status`, `launch`, `targets`, `navigate`, `dom`, `markers` (headings/landmarks/data-*/aria-*/missing-alt/unnamed controls/duplicate ids), `audit` (markers + console + exceptions + network errors এক pass-এ), `screenshot` (exact viewport PNG/JPEG + real pixel size), `console`, `network`, `act` (click/focus/fill), `eval` |
+| `pdf-reader` | 3 | যেকোনো PDF: `pdf_info` (pages/version/encrypted/metadata), `pdf_read` (page range + char cap, OS `pdftotext` আগে, না থাকলে built-in stream fallback), `pdf_search` (page/line/snippet) |
+| `video-forge` | 7 | ভিডিও-অ্যাজ-ডাটা: `video_probe` (নিজের MP4 atom/WAV header বাইনারি পার্সার, ffprobe লাগে না), `audio_read` (RMS + peak envelope), `video_to_audio` (wav/mp3/aac/copy), `video_meta_edit` (lossless `-c copy`), `video_crop`, `video_title` (libass ASS), `video_from_html` (raw CDP deterministic `renderAt(t)` → ffmpeg stdin) |
 
 `cdp` কোনো browser চালু না করেই boot হয় (`status` শুধু পড়ে)। Chromium খোঁজার ক্রম:
 `CDP_ENDPOINT` (আগে থেকে চলা browser), `CDP_BROWSER_PATH`, PATH-এর
@@ -1218,12 +1221,14 @@ wrapper-কে browser ধরা হয় না (real ELF/Mach-O/PE binary ল
 থাকলে tool honest ভাবে `CDP_UNAVAILABLE` + `editor_fallback: "browser"` ফেরত দেয়;
 তখন OpenCode editor-এর নিজস্ব `browser` tools (Chromium-backed) ব্যবহার করতে হয়।
 
-`--with-local-mcp` দিলে `opencode mcp list` → `✓ image-brand connected`, `✓ public-api connected`, `✓ cdp connected`, `✓ code-intel connected`।
+`--with-local-mcp` দিলে `opencode mcp list` → `✓ image-brand connected`, `✓ public-api connected`, `✓ pdf-reader connected`, `✓ video-forge connected`, `✓ cdp connected`, `✓ code-intel connected`।
 Install-এর পরে কনফিগ যাচাই: `node scripts/audit-install.mjs`।
 কোনো MCP server-এ `patch` tool নেই; multi-file edit OpenCode-এর native
 `patch` (উপরে দেখুন), আর `patch_preview` শুধু single-file।
 বিস্তারিত: [`mcp/image-brand/README.md`](mcp/image-brand/README.md),
 [`mcp/public-api/README.md`](mcp/public-api/README.md),
+[`mcp/pdf-reader/README.md`](mcp/pdf-reader/README.md),
+[`mcp/video-forge/README.md`](mcp/video-forge/README.md),
 [`mcp/cdp/README.md`](mcp/cdp/README.md),
 [`mcp/code-intel/README.md`](mcp/code-intel/README.md)।
 
@@ -1670,8 +1675,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  5490f25beb54348ba568a8eaf3dbc21e05644327a7efc2bce23b46e5bdba2076  ║
-║  files 261 · bytes 2512899 · base 43bc396 · dirty                        ║
+║  root  4b9fceefc40d4aa78a6a69f932de64c1a3b5612c87ad18e9fcb4c6cf231f81eb  ║
+║  files 277 · bytes 2682154 · base 5f0b517 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1679,7 +1684,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-26T09:28:50.421Z
+> Base commit is the code tree before this seal commit. Generated: 2026-12-28T18:05:51.131Z
 
 </div>
 <!-- INTEGRITY:END -->

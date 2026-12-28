@@ -41,13 +41,22 @@ const WMO = {
   99: "Thunderstorm with heavy hail",
 };
 
+const RETRY_STATUSES = new Set([429, 503]);
+const RETRY_DELAYS_MS = [500, 1500];
+
 async function fetchWith(url, { timeout = TIMEOUT_MS, headers = {}, accept = "application/json" } = {}) {
-  const response = await fetch(url, {
-    headers: { "User-Agent": UA, Accept: accept, ...headers },
-    signal: AbortSignal.timeout(timeout),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${new URL(url).host}`);
-  return response;
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetch(url, {
+      headers: { "User-Agent": UA, Accept: accept, ...headers },
+      signal: AbortSignal.timeout(timeout),
+    });
+    if (response.ok) return response;
+    if (RETRY_STATUSES.has(response.status) && attempt < RETRY_DELAYS_MS.length) {
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+      continue;
+    }
+    throw new Error(`HTTP ${response.status} for ${new URL(url).host}`);
+  }
 }
 
 export async function fetchJson(url, options) {

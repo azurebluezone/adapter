@@ -55,7 +55,6 @@ import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
-import { ensureOwnerWritable } from "./fs-permissions.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PACKAGE_ROOT = path.resolve(HERE, "..");
@@ -402,6 +401,9 @@ if (DO_SPACE_CHECK) {
 // A root that was copied or unpacked read-only cannot receive a temp file even
 // though the process owns it. Restore missing owner permission bits before the
 // first write; a missing root is created by the scaffold step as usual.
+// Imported lazily so a stale checkout refuses on its missing modules before
+// Node tries to resolve installer helpers this copy does not have yet.
+const { ensureOwnerWritable } = await import("./fs-permissions.mjs");
 const healedRoot = ensureOwnerWritable(CONFIG_DIR);
 if (healedRoot.changed > 0) {
   console.log(
@@ -864,7 +866,9 @@ function retireLegacyDuplicateEntry() {  const installRoot = path.resolve(CONFIG
       ? { root: path.resolve(GLOBAL_DIR), label: "global install" }
       : SELF_MODE && path.resolve(TARGET) === defaultHome
         ? { root: path.resolve(GLOBAL_DIR), label: "global install" }
-        : null;
+        : SELF_MODE && path.resolve(TARGET) === path.resolve(GLOBAL_DIR)
+          ? { root: defaultHome, label: "legacy --home install" }
+          : null;
   if (!other) return "skipped (project or non-default self-contained install)";
   if (other.root === installRoot) return "not needed (same root)";
   const otherEntry = path.join(other.root, "plugins", "zombiecoder.ts");
@@ -2103,6 +2107,12 @@ if (DO_PROVIDER_CONFIG && DO_MCP_CHECK && WITH_LOCAL_MCP) {
         if (names.length === 0) throw new Error(`${server.name}: tools/list returned 0 tools`);
         if (server.name === "image-brand" && !names.includes("web_decorate")) {
           throw new Error("image-brand: web_decorate missing from tools/list");
+        }
+        if (server.name === "pdf-reader" && !names.includes("pdf_read")) {
+          throw new Error("pdf-reader: pdf_read missing from tools/list");
+        }
+        if (server.name === "video-forge" && !names.includes("video_from_html")) {
+          throw new Error("video-forge: video_from_html missing from tools/list");
         }
         if (server.name === "cdp" && !names.includes("markers")) {
           throw new Error("cdp: cdp_markers missing from tools/list");
