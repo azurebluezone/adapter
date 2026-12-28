@@ -118,6 +118,7 @@ import { applyResponseGate } from "./zombie/responseGate.ts";
 import { parseIntentChecklist } from "./zombie/intentChecklist.ts";
 import { verifyOpenIntentStep } from "./zombie/intentChecklistRuntime.ts";
 import {
+  contractJudgeDue,
   judgeDue,
   judgeGate,
   judgeVerdictFromClose,
@@ -125,6 +126,7 @@ import {
   type JudgeRuntimeState,
   type JudgeVerdict,
 } from "./zombie/intentJudge.ts";
+import { deniedToolGuidance } from "./zombie/phaseGuidance.ts";
 import { uiCard } from "./zombie/uiCard.ts";
 import { journeyIntakeText } from "./zombie/journey.ts";
 import {
@@ -311,7 +313,9 @@ async function readJudgeRuntimeState(storage: JudgeStorage, sessionID: string): 
       | undefined;
     const verdict = (await storage.get(`judge/verdict/${contractID}`)) as JudgeVerdict | null | undefined;
     return {
-      due: judgeDue(clock?.openedAt ?? pending?.openedAt),
+      // A recorded verdict means the contract already closed; its old openedAt
+      // clock must not keep later answers blocked.
+      due: !verdict && judgeDue(clock?.openedAt ?? pending?.openedAt),
       contractID,
       verdict: verdict?.status ?? null,
     };
@@ -1572,6 +1576,8 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               audit(projectRoot, agentID, {
                 kind: "agent.route.start",
                 sessionID,
+                requestHash: hashMessage(userMessage),
+                requestPreview: redact(userMessage).slice(0, 240),
                 routeKey: routeRun.routeKey,
                 taskKind: routeRun.taskKind,
                 phase: routeRun.phase,
@@ -2181,10 +2187,14 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             };
             try {
               const pending = (await ctx.storage.get(`judge/pending/${sessionID}`)) as
-                | { contractID?: string; openedAt?: string }
+                | { contractID?: string; openedAt?: string; clearedAt?: string }
                 | null
                 | undefined;
-              const contractID = String(pending?.contractID ?? routeRun?.contract?.id ?? "");
+              const routeContract = routeRun?.contract ?? null;
+              const routeContractOpen =
+                Boolean(routeContract) &&
+                String(routeContract?.status ?? "").toUpperCase() === "OPEN";
+              const contractID = routeContractOpen ? String(routeContract?.id ?? "") : "";
               if (contractID) {
                 const clock = (await ctx.storage.get(`judge/contract/${contractID}`)) as
                   | { openedAt?: string }
@@ -2221,10 +2231,16 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
                   }
                 }
                 judgeState = {
-                  due: judgeDue(clock?.openedAt ?? pending?.openedAt),
+                  due: contractJudgeDue(routeContract, clock?.openedAt ?? pending?.openedAt),
                   verdict: verdict ?? null,
                   contractID,
                 };
+              } else if (pending?.contractID) {
+                // A closed or replaced contract must not keep the response gate
+                // blocked through a stale pending marker.
+                await ctx.storage.set(`judge/pending/${sessionID}`, {
+                  clearedAt: new Date().toISOString(),
+                });
               }
             } catch (error: any) {
               audit(projectRoot, String(event?.agent ?? "unknown"), {
@@ -2628,14 +2644,18 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
               ...(policyPhase === activeAgentRun.phase ? {} : { policyPhase }),
               reason: "tool is not allowed in this agent phase",
             });
-            const next = activeAgentRun.taskKind === "substantive" && policyPhase === "investigate"
-              ? "Investigate with read-only tools, then call goal_contract(action=\"open\") and wait for status=open; after user approval the route advances to work. Do not retry this write."
-              : policyPhase === "work"
-                ? "Use only the tools allowed in work; if this is a different task, finish or hand off the current contract first."
-                : `Allowed next route phase(s): ${nextPhases.join(", ") || "none"}.`;
+            const allowedNow = controller.profile.tools.phases[policyPhase] ?? [];
             const mcpHint = mcpDeniedHint(tool, policyPhase, mcpAllow);
             throw new Error(
-              `tool "${tool}" is not allowed for ${agentID} during ${policyPhase}. ${next}${mcpHint}`,
+              deniedToolGuidance({
+                tool,
+                agentID,
+                phase: policyPhase,
+                phaseTools: allowedNow,
+                phases: controller.profile.tools.phases,
+                nextPhases,
+                ...(mcpHint ? { mcpHint } : {}),
+              }),
             );
           }
         }

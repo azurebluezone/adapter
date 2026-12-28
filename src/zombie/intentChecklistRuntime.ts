@@ -77,6 +77,19 @@ export function judgeDue(openedAt: string | number | Date | null | undefined): b
   return typeof openedAt === "string" && openedAt.trim().length > 0 && !Number.isNaN(Date.parse(openedAt));
 }
 
+/**
+ * The deterministic checklist is due only while a contract is actually open.
+ * A closed FAIL/PASS record still has an `openedAt` clock in storage; using
+ * that clock alone kept every later answer blocked by an old verdict.
+ */
+export function contractJudgeDue(
+  contract: { id?: string; status?: string } | null | undefined,
+  openedAt: string | number | Date | null | undefined,
+): boolean {
+  if (!contract || String(contract.status ?? "").toUpperCase() !== "OPEN") return false;
+  return judgeDue(openedAt);
+}
+
 export function judgeVerdictFromClose(input: CloseVerdictInput): JudgeVerdict {
   const requirements = input.intentResults ?? [];
   const checklistPass = requirements.length > 0 && requirements.every((item) => item.passed) && !input.intentError;

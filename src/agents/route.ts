@@ -194,12 +194,12 @@ export function walk(run: AgentRun, phases: readonly RoutePhase[], now?: Date): 
   return phases.reduce((current, phase) => advance(current, phase, now), run);
 }
 
-// A read-only run has no work edge: its route is intake → footprint →
-// investigate → propose → respond. That is correct for a question, but a goal
-// contract is an explicit statement that the user wants a deliverable. Opening
-// one promotes the run to substantive and walks it to work, so the approved
-// contract can actually be executed instead of leaving the agent at a dead end
-// that only says "allowed next phase: propose".
+// A trivial or read-only run has no work edge: its route is intake → footprint
+// → investigate → propose → respond. That is correct for a greeting or a
+// question, but a goal contract is an explicit statement that the user wants a
+// deliverable. Opening one promotes the run to substantive and walks it to
+// work, so the approved contract can actually be executed instead of leaving
+// the agent at a dead end that only says "allowed next phase: propose".
 const SUBSTANTIVE_FROM: Partial<Record<RoutePhase, readonly RoutePhase[]>> = {
   intake: ["footprint", "investigate", "contract", "work"],
   footprint: ["investigate", "contract", "work"],
@@ -209,7 +209,10 @@ const SUBSTANTIVE_FROM: Partial<Record<RoutePhase, readonly RoutePhase[]>> = {
 };
 
 function promoteReadonly(run: AgentRun, now?: Date): AgentRun {
-  if (run.taskKind !== "readonly") return run;
+  // A user-approved contract is real work even if the first message looked
+  // trivial or read-only. Leaving a trivial run in place keeps edit/shell
+  // denied after the contract opens, which is the exact dead end this fixes.
+  if (run.taskKind !== "readonly" && run.taskKind !== "trivial") return run;
   const path = SUBSTANTIVE_FROM[run.phase] ?? [];
   let next: AgentRun = {
     ...run,
@@ -239,7 +242,7 @@ export function noteContract(run: AgentRun, contract: ContractSnapshot, now?: Da
   };
 
   if (contract.status === "open") {
-    // The user approved real work; a read-only classification no longer holds.
+    // The user approved real work; a trivial/read-only classification no longer holds.
     next = promoteReadonly(next, now);
     if (next.phase === "investigate") next = advance(next, "contract", now);
     if (next.phase === "propose") next = advance(next, "contract", now);

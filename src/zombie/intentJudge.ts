@@ -6,6 +6,7 @@ export {
   judgeGate,
   judgeVerdictFromClose,
   judgeDue,
+  contractJudgeDue,
   matches,
   runCheck,
   verifyIntentChecklist,

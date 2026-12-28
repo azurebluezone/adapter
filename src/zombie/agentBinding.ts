@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { readText } from "./io.ts";
+import { phaseGuidanceLines } from "./phaseGuidance.ts";
 
 export type McpServerInfo = {
   name: string;
@@ -209,6 +210,7 @@ export function coreIntelBlock(input: CoreIntelInput): string {
     "- Files and tools: `read`/`grep`/`glob` inside the allowed root (code-intel file:line when gated); the phase tool list is the complete gate for this turn, and a registered tool outside it stays denied until the route reaches its phase.",
     "- code-intel: when the `code-intel` namespace is gated, use it before a blind grep — `code-intel_index` once per root, `code-intel_where` for a symbol, `code-intel_impact` before an edit, `code-intel_map` for shape; fall back to `grep`/`read` when it is not mounted.",
     "- Subagents: call `subagent_context` first; launch only the Delegation targets; the selected agent stays owner and reporter.",
+    "- Marketplace skills: search with `skill_catalog` action=route before improvising; if the matching skill is missing, run `skill_catalog` action=sync to download the marketplace library, then install/load the match; skip a failing skill instead of forcing it.",
     "- Evidence gate: quote the exact substring that appeared in the tool result; never paraphrase a count. End a long check with one short literal marker and cite only that marker.",
     `- MCP declared on this host: ${servers.length} (${enabled.length} enabled${
       disabled.length ? `, disabled: ${names(disabled.map((server) => server.name))}` : ""
@@ -224,6 +226,13 @@ export function coreIntelBlock(input: CoreIntelInput): string {
       : []),
     ...(input.phaseTools?.length
       ? [`- Plugin tools this phase (${input.phase ?? "unknown"}): ${input.phaseTools.join(", ")}`]
+      : []),
+    ...(input.phase
+      ? phaseGuidanceLines({
+          phase: input.phase,
+          phaseTools: input.phaseTools,
+          phases: input.phases,
+        })
       : []),
     ...(gatedMounted.length
       ? [

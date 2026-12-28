@@ -57,6 +57,77 @@ Every command prints JSON and exits 0 on success, 1 on a code-intel error.
 An unknown symbol is `found:false`, not an error. `--strict` is the one
 exception: a stale graph exits 3 with `STALE_INDEX` (see below).
 
+## HTTP method (call from another local app)
+
+`http.mjs` is a zero-dependency HTTP transport over the same `handleRpc` and
+tool set as the stdio server. Bind defaults to loopback `127.0.0.1:7331`, so
+any other application on this computer can call it while nothing is exposed to
+the network. Requests whose `Host` header is not localhost/127.0.0.1/[::1] are
+refused with 403.
+
+```bash
+# start the HTTP server (loopback only; override with --port, --host, --root)
+node mcp/code-intel/http.mjs --port 7331 --root /path/to/project
+npm run mcp:code-intel:http -- --port 7331 --root /path/to/project
+
+# health: name, version, tool count
+curl -s http://127.0.0.1:7331/health
+
+# MCP handshake + tool list (JSON-RPC 2.0, stateless POST)
+curl -s -X POST http://127.0.0.1:7331/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}'
+
+curl -s -X POST http://127.0.0.1:7331/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
+
+# call a tool: root defaults to --root or ZOMBIECODER_PROJECT_ROOT when omitted
+curl -s -X POST http://127.0.0.1:7331/mcp \
+  -H 'content-type: application/json' \
+  -d '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"where","arguments":{"symbol":"resolveRoot","root":"/path/to/project"}}}'
+```
+
+Endpoint contract:
+
+- `POST /mcp` accepts one JSON-RPC 2.0 request object or a batch array and
+  returns `application/json`; notifications (no `id`) return 202 with an empty
+  body. Parse errors return 400 `-32700`, invalid requests 400 `-32600`,
+  unknown methods 200 `-32601`, and every tool error uses the stdio
+  `isError` content shape.
+- `GET /health` returns `{ ok, name, version, transport: "http", tools,
+  endpoints }`.
+- `GET /mcp` is 405 (this transport is stateless POST JSON-RPC, no SSE stream);
+  unknown paths are 404; bodies over 1,000,000 bytes are 413.
+- `--port 0` picks an ephemeral port and prints the real URL on stderr; the
+  default port can also be set with `CODE_INTEL_HTTP_PORT`.
+- `--root <path>` fills `arguments.root` when a `tools/call` omits it.
+- `--lock-file <path>` sets the running-instance lock (default
+  `CODE_INTEL_HTTP_LOCK` or `<root>/.code-intel/http.lock`). The lock stores
+  `pid`, `token` and `startedAt`; a second instance on the same lock exits 1
+  with `locked: another code-intel HTTP server is already running` instead of
+  fighting over the port, and a dead-pid lock is treated as stale. Closing the
+  server removes it.
+- `--log-dir <path>` sets the log directory (default `CODE_INTEL_HTTP_LOG_DIR`
+  or `<root>/.code-intel/logs`). While running, each request is appended as one
+  JSON line to a separate file: `success.jsonl` for 2xx/3xx and clean RPC
+  results, `failure.jsonl` for 4xx and RPC/tool errors, and `issue.jsonl` for
+  403/404/405/413/429, 5xx and server faults. Logging is best-effort and never
+  fails the HTTP response.
+
+Check the HTTP surface end to end:
+
+```bash
+node mcp/code-intel/http-check.mjs            # prints HTTP_MCP_OK
+node mcp/code-intel/http-check.mjs --mode health
+node mcp/code-intel/http-check.mjs --mode call
+node --test mcp/code-intel/test/http.test.mjs
+```
+
+The HTTP transport keeps only the lock and its three log files beside the
+project state; the database path and read-only write rules are the same as the
+stdio server (`<root>/.zombiecoder/code-intel/`).
+
 ## Stale answers
 
 Every query result carries a `stale` block with changed/added/removed files.

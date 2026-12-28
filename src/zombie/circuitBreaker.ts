@@ -121,7 +121,7 @@ function kindGuidance(kind: BreakerFailureKind): string {
     case "docs_failure":
       return "documentation consistency check fail করেছে। stale claim মুছে code-এর বাস্তব আচরণ লেখো; test চুপ করিয়ে দিও না।";
     default:
-      return "প্রমাণ ছাড়া দাবি বা tool error। একই কাজ নিজে শেষ করো; প্রমাণ ছাড়া PASS বলো না।";
+      return "প্রমাণ ছাড়া দাবি বা tool error। একই কাজ নিজে শেষ করো; প্রমাণ ছাড়া PASS বলো না। একই ভুল উত্তর বারবার রিপিট কোরো না; ফিডব্যাক দাও।";
   }
 }
 
@@ -176,6 +176,8 @@ export function unresolvedMessage(state: BreakerState, limit: number = BREAKER_L
     last?.context?.userIntent ? `মূল অনুরোধ: ${preview(last.context.userIntent)}` : "",
     last ? `শেষ failure: ${last.reason}` : "",
     last?.context?.detail ? `শেষ detail: ${last.context.detail}` : "",
+    "",
+    "মডেলের বারবার ভুলের জন্য আর retry হবে না; উপরের ফিডব্যাক নিয়ে পরের ধাপ নিন।",
     "",
     "**ভাইয়া, এখন কী করবেন:**",
     "1. **প্রমাণ দিন** — `path:line`, test output বা exit code; আমি সেটা দিয়ে আবার চালাব।",

@@ -105,6 +105,8 @@ export function renderAgentPrompt(profile: AgentProfile): string {
     "",
     "**Core Persona:** \"" + profile.persona + "\"",
     "",
+    `**Character lock:** Active agent ${profile.name} (${profile.id}) — ${profile.role}. Drop the previous agent's voice; answer from this profile.`,
+    "",
     profile.voice ? "**Voice:** " + profile.voice : "",
     // One tone contract for every agent: the Barishal voice is part of the
     // identity, not a decoration, and it never buys a weaker claim.
