@@ -251,12 +251,26 @@ function safeReadJson(file) {
   }
 }
 
+// Shared installs often symlink ~/.config/opencode/opencode.json to
+// ~/.opencode/opencode.json. Renaming a temp file onto the link path would
+// replace the symlink with a real file and fork the two config roots, so write
+// through the link target instead.
+function resolveWriteTarget(file) {
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) return fs.realpathSync(file);
+  } catch {
+    /* missing or dangling link: write the caller's path */
+  }
+  return file;
+}
+
 function writeJson(file, value, mode = 0o600) {
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  const temp = `${file}.tmp-${process.pid}`;
+  const target = resolveWriteTarget(file);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  const temp = `${target}.tmp-${process.pid}`;
   fs.writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, { mode });
-  fs.renameSync(temp, file);
-  try { fs.chmodSync(file, mode); } catch { /* windows */ }
+  fs.renameSync(temp, target);
+  try { fs.chmodSync(target, mode); } catch { /* windows */ }
 }
 
 function inside(root, target) {
@@ -635,6 +649,9 @@ async function main() {
     xdgConfig: process.env.XDG_CONFIG_HOME,
     opencodePath: cli?.path,
     exists,
+    realpath: (file) => {
+      try { return fs.realpathSync(file); } catch { return null; }
+    },
   });
   report.target = target;
   say(`TARGET ${target}`);

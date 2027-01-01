@@ -137,6 +137,17 @@ test('chooseTarget follows the active CLI and prefers the canonical root by defa
   assert.equal(chooseTarget({ home, xdgConfig, opencodePath: '/usr/bin/opencode', exists }), canonical);
   const legacyOnly = (file: string) => both.has(file) && file.startsWith(legacy);
   assert.equal(chooseTarget({ home, xdgConfig, opencodePath: '/usr/bin/opencode', exists: legacyOnly }), legacy);
+  const realpath = (file: string) =>
+    file === path.join(canonical, 'opencode.json') ? path.join(legacy, 'opencode.json') : file;
+  assert.equal(
+    chooseTarget({ home, xdgConfig, opencodePath: '/usr/bin/opencode', exists, realpath }),
+    legacy,
+  );
+  const realOther = () => '/home/u/other/opencode.json';
+  assert.equal(
+    chooseTarget({ home, xdgConfig, opencodePath: '/usr/bin/opencode', exists, realpath: realOther }),
+    canonical,
+  );
 });
 
 test('buildInstallArgs degrades only after a failed attempt', () => {
@@ -173,6 +184,71 @@ test('updater dry-run does not create the target or a log', () => {
     fs.rmSync(target, { recursive: true, force: true });
   }
 });
+
+test(
+  'updater writes through a symlinked canonical config and keeps one legacy root',
+  { skip: process.platform === 'win32' },
+  () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'zc-update-symlink-'));
+    const legacy = path.join(home, '.opencode');
+    const canonical = path.join(home, '.config', 'opencode');
+    const legacyConfig = path.join(legacy, 'opencode.json');
+    const canonicalConfig = path.join(canonical, 'opencode.json');
+    try {
+      fs.mkdirSync(legacy, { recursive: true });
+      fs.mkdirSync(canonical, { recursive: true });
+      fs.writeFileSync(
+        legacyConfig,
+        `${JSON.stringify({
+          agents: {},
+          mcp: { servers: {} },
+          permissions: [
+            { action: 'goal_contract.open', resource: '*', effect: 'ask' },
+            { action: 'goal_contract.close', resource: '*', effect: 'ask' },
+          ],
+        }, null, 2)}\n`,
+        'utf8',
+      );
+      fs.symlinkSync(legacyConfig, canonicalConfig);
+      const env = {
+        ...process.env,
+        HOME: home,
+        XDG_CONFIG_HOME: path.join(home, '.config'),
+      };
+      const result = spawnSync(
+        process.execPath,
+        [
+          path.join(ROOT, 'bin', 'update-install.mjs'),
+          '--offline',
+          '--dir', ROOT,
+          '--no-opencode',
+          '--no-mcp',
+          '--no-lsp',
+          '--no-install',
+          '--no-verify',
+          '--fast',
+          '--yes',
+        ],
+        { encoding: 'utf8', timeout: 120000, env },
+      );
+      assert.equal(
+        result.status,
+        0,
+        `updater failed\nSTDOUT:\n${result.stdout}\nSTDERR:\n${result.stderr}`,
+      );
+      assert.match(result.stdout, new RegExp(`TARGET .*${legacy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+      assert.equal(fs.lstatSync(canonicalConfig).isSymbolicLink(), true, 'canonical symlink was replaced');
+      assert.equal(fs.realpathSync(canonicalConfig), legacyConfig);
+      assert.ok(
+        fs.existsSync(path.join(legacy, 'plugins', 'zombiecoder', 'entry.ts')),
+        'nested entrypoint missing at the legacy root',
+      );
+      assert.equal(fs.existsSync(path.join(canonical, 'plugins')), false, 'canonical root was forked');
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  },
+);
 
 test(
   'updater self-heals a read-only config root and passes offline',

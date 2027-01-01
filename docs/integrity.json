@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2027-01-01T23:01:14.812Z",
+  "generated_at": "2027-01-01T23:36:13.223Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "b0ad8ef4e1d839d584d129062dabf9a5c15257ccd715faaf1e1f86090af30f45",
+  "root_sha256": "b1125f9e579173c865b747a8303480002c09e42aa86f2148380182de7d710532",
   "file_count": 290,
-  "total_bytes": 2818215,
+  "total_bytes": 2823601,
   "git": {
-    "commit": "f0d709c",
+    "commit": "641bf4c",
     "branch": "main",
     "dirty": true
   },
@@ -48,13 +48,13 @@
     },
     {
       "path": "bin/update-install-lib.mjs",
-      "bytes": 11653,
-      "sha256": "f0330ebf93d2c7d46cb937c9e351014c1d2bfc7b20e3972fb3920b91e96cf5ff"
+      "bytes": 12326,
+      "sha256": "9475175f7e5fc651b08222b4a73c5a54caaa56251d97ae282b5b8c8e8afd595d"
     },
     {
       "path": "bin/update-install.mjs",
-      "bytes": 33887,
-      "sha256": "36a768ddf795687f21605bd52ab06f0751ca60c2b4d74a2ecff1f18b1ffc6378"
+      "bytes": 34512,
+      "sha256": "d02617310f36c5109917edac78b923b0a8c28d9e1b1d760e833014f1d1a69470"
     },
     {
       "path": "docs/skills/bootstrap.md",
@@ -813,8 +813,8 @@
     },
     {
       "path": "src/plugin.ts",
-      "bytes": 142533,
-      "sha256": "7cb0a98323049f2ba29e432660d0e33906c1ad9d1e4fe357348763c48ac45074"
+      "bytes": 142850,
+      "sha256": "2c20d4224acad71021f9a72eb520a8efb8c152ec84420881efd7a0ab42d130da"
     },
     {
       "path": "src/roster.ts",
@@ -1228,8 +1228,8 @@
     },
     {
       "path": "test/installedCoreSession.test.ts",
-      "bytes": 6006,
-      "sha256": "8bcefc837c86c82ad9ed5bd75d6826a98a0756670e8360df57d6cd9087cd511d"
+      "bytes": 6165,
+      "sha256": "a580ee9eecf8198e0323f84ae1058d923378ef81336c2621ceea3fa6c975385a"
     },
     {
       "path": "test/installSpace.test.ts",
@@ -1343,8 +1343,8 @@
     },
     {
       "path": "test/plugin.test.ts",
-      "bytes": 130394,
-      "sha256": "93c5ccd941c980a300ad2995688720b1e5bb59aaa81017fcf0eb85d5c4452526"
+      "bytes": 131248,
+      "sha256": "a9ae86a9dacccface6b18fbdcc31d4a6d492d8462ccebd832ad182335c1ab06c"
     },
     {
       "path": "test/pluginHarness.ts",
@@ -1458,8 +1458,8 @@
     },
     {
       "path": "test/updateInstall.test.ts",
-      "bytes": 10284,
-      "sha256": "9480b92267265cf9470a39ec1ccdba9d3c5b10f666df5420f687401a08693d71"
+      "bytes": 13042,
+      "sha256": "fc825fd67c76f34e3eda8eb495f66782cc5523e279b156968f0d73b1212e3963"
     },
     {
       "path": "test/watchdog.test.ts",

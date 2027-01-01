@@ -260,7 +260,19 @@ export function chooseTarget(input = {}) {
   // OpenCode 2.x resolves the global config from the canonical root even when
   // the binary lives under the legacy ~/.opencode tree. The legacy root is a
   // compatibility fallback only when no canonical install exists.
-  if (marker(canonical)) return canonical;
+  if (marker(canonical)) {
+    // A canonical opencode.json that is a symlink into the legacy root is a
+    // shared-install view (agents/skills/plugins live under ~/.opencode), not a
+    // separate install. Writing a new root at the view would fork the config
+    // into two drifting trees, so keep the real legacy root as the target.
+    const canonicalConfig = path.join(canonical, "opencode.json");
+    const real = typeof input.realpath === "function" ? input.realpath(canonicalConfig) : null;
+    const legacyRoot = path.resolve(legacy);
+    if (real && (real === path.join(legacyRoot, "opencode.json") || real.startsWith(`${legacyRoot}${path.sep}`))) {
+      return legacy;
+    }
+    return canonical;
+  }
   if (marker(legacy)) return legacy;
   return canonical;
 }

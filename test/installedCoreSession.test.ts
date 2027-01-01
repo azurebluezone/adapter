@@ -115,10 +115,12 @@ test("real opencode run session in a separate directory sees the local modes and
   ]) {
     assert.ok(output.includes(literal), `reply did not quote installed guidance literal: ${literal}`);
   }
-  assert.match(output, /build[\s`\/]*plan[`\s]*primary/i, "reply did not report build/plan primary mode map");
+  // A markdown reply may escape the inner backticks (`\`build\`/\`plan\``),
+  // so the gaps between tokens accept backslashes as well as whitespace.
+  assert.match(output, /build[\\\s`\/]*plan[\\`\s]*primary/i, "reply did not report build/plan primary mode map");
   assert.match(
     output,
-    /explore[\s`\/]*general[`\s]*subagent/i,
+    /explore[\\\s`\/]*general[\\`\s]*subagent/i,
     "reply did not report explore/general subagent mode map",
   );
   assert.ok(fs.existsSync(path.join(SESSION_DIR, ".zombiecoder", "syllabus.md")), "installed plugin did not create syllabus in the separate directory");

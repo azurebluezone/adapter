@@ -346,9 +346,14 @@ export function detectInstallLayout(locationRoot: string): InstallLayout {
   const forced = process.env.ZOMBIECODER_INSTALL_PARENT;
   const candidate = forced ? path.resolve(forced) : PLUGIN_PARENT;
   const entry = path.join(candidate, "plugins", "zombiecoder.ts");
+  // The current single-entry layout keeps the generated loader at
+  // plugins/zombiecoder/entry.ts, so a self-contained root such as
+  // ~/.config/opencode has no legacy top-level loader to detect.
+  const nestedEntry = path.join(candidate, "plugins", "zombiecoder", "entry.ts");
   const looksLikeInstall =
     Boolean(forced) ||
     fs.existsSync(entry) ||
+    fs.existsSync(nestedEntry) ||
     (path.basename(candidate) === ".opencode" && fs.existsSync(path.join(candidate, "plugins")));
   if (looksLikeInstall) {
     // Self-contained install (--config-dir): the config lives inside the same

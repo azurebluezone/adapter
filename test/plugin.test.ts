@@ -2248,6 +2248,24 @@ test("detectInstallLayout treats a .opencode root with its own config as self-co
   }
 });
 
+test("detectInstallLayout treats a canonical root with only the nested entrypoint as a global install", () => {
+  const root = tempProject();
+  const configDir = path.join(root, "config-root");
+  fs.mkdirSync(path.join(configDir, "plugins", "zombiecoder"), { recursive: true });
+  fs.writeFileSync(path.join(configDir, "plugins", "zombiecoder", "entry.ts"), "export default {};\n");
+  fs.writeFileSync(path.join(configDir, "opencode.json"), "{}");
+  process.env.ZOMBIECODER_INSTALL_PARENT = configDir;
+  try {
+    const layout = pluginModule.detectInstallLayout(root);
+    assert.equal(layout.dir, configDir);
+    assert.equal(layout.global, true);
+    assert.equal(layout.configFile, path.join(configDir, "opencode.json"));
+  } finally {
+    delete process.env.ZOMBIECODER_INSTALL_PARENT;
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("origin handshake persistence changes only the URL and keeps the key + mode", () => {
   const root = tempProject();
   const file = path.join(root, "zombiecoder", "config.json");
