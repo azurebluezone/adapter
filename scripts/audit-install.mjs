@@ -122,13 +122,26 @@ const mcp = [...mcpEntries].map(([name, entry]) => {
   };
 });
 
-const pluginLoader = path.join(installDir, "plugins", "zombiecoder.ts");
+const pluginDirPath = path.join(installDir, "plugins");
+const pluginLoader = path.join(pluginDirPath, "zombiecoder", "entry.ts");
 const pluginLoaderExists = has(pluginLoader);
+// An earlier installer wrote a top-level plugins/zombiecoder.ts. OpenCode's
+// native plugins/ scan picks that up alongside the configured plugins/
+// directory, loading the same plugin twice.
+const legacyLoaderExists = has(path.join(pluginDirPath, "zombiecoder.ts"));
 
-// Documented local plugin registration: a `plugins` entry whose path resolves
-// to a directory inside this install whose package server part is this loader.
-// A path to a single file is skipped by OpenCode, so only a directory counts.
-function resolveLocalPluginDir(entry) {
+function canonicalPath(target) {
+  try {
+    return fs.realpathSync(target);
+  } catch {
+    return path.resolve(target);
+  }
+}
+
+// A local `plugins` entry pointing at this plugin's directory or loader is the
+// single registration path; the nested loader is invisible to native plugins/
+// scanning. Count matches so duplicates fail the audit.
+function resolveLocalPluginTarget(entry) {
   let raw = null;
   if (typeof entry === "string") raw = entry;
   else if (entry && typeof entry === "object" && typeof entry.package === "string") raw = entry.package;
@@ -142,7 +155,7 @@ function resolveLocalPluginDir(entry) {
       return null;
     }
   } else if (!raw.startsWith(".") && !path.isAbsolute(raw)) {
-    return null; // published package name, not a local directory
+    return null; // published package name, not a local path
   }
   return path.resolve(path.dirname(configFile), raw);
 }
@@ -184,31 +197,36 @@ function packageServerEntry(dir) {
   return null;
 }
 
-let registeredPluginDir = null;
+const loaderReal = canonicalPath(pluginLoader);
+const pluginDirReal = canonicalPath(pluginDirPath);
+let ownRegistrations = 0;
 for (const entry of Array.isArray(config.plugins) ? config.plugins : []) {
-  const dir = resolveLocalPluginDir(entry);
-  if (!dir) continue;
-  let stat = null;
-  try {
-    stat = fs.statSync(dir);
-  } catch {
-    continue;
+  const target = resolveLocalPluginTarget(entry);
+  if (!target) continue;
+  const targetReal = canonicalPath(target);
+  let same = targetReal === loaderReal || targetReal === pluginDirReal;
+  if (!same) {
+    let isDir = false;
+    try {
+      isDir = fs.statSync(target).isDirectory();
+    } catch {
+      isDir = false;
+    }
+    if (isDir) {
+      const server = packageServerEntry(target);
+      if (server) same = canonicalPath(server) === loaderReal;
+    }
   }
-  if (!stat.isDirectory()) continue;
-  const server = packageServerEntry(dir);
-  if (!server) continue;
-  let same = false;
-  try {
-    same = fs.realpathSync(server) === fs.realpathSync(pluginLoader);
-  } catch {
-    same = path.resolve(server) === path.resolve(pluginLoader);
-  }
-  if (same) {
-    registeredPluginDir = dir;
-    break;
-  }
+  if (same) ownRegistrations += 1;
 }
-const entrypoint = pluginLoaderExists && Boolean(registeredPluginDir);
+const entrypointState = !pluginLoaderExists
+  ? "missing"
+  : legacyLoaderExists || ownRegistrations > 1
+    ? "duplicate"
+    : ownRegistrations === 0
+      ? "unregistered"
+      : "ok";
+const entrypoint = entrypointState === "ok";
 const skillsDir = path.join(installDir, "zombiecoder", "skills");
 const catalogDir = path.join(installDir, "zombiecoder", "skills-catalog");
 const countMd = (dir) => (has(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".md")).length : 0);
@@ -284,7 +302,7 @@ const summary = [
   `agents=${agents.length}`,
   `lsp=${lspOk}/${lsp.length}`,
   `mcp=${mcp.length}`,
-  `entrypoint=${entrypoint ? "ok" : "missing"}`,
+  `entrypoint=${entrypointState}`,
   `skills=${nativeSkills} native`,
   `legacy=${skills}`,
   `model=${model}`,
@@ -312,8 +330,13 @@ if (options.requireMcp && mcp.length === 0) problems.push("no MCP servers config
 for (const server of mcp) {
   if (!server.ok) problems.push(`mcp.${server.name} ${server.type === "local" ? "command" : "url"} missing`);
 }
-if (!pluginLoaderExists) problems.push("plugin entrypoint missing");
-if (!registeredPluginDir) problems.push("plugin not registered under the documented plugins key");
+if (entrypointState === "missing") problems.push("plugin entrypoint missing");
+if (entrypointState === "unregistered") {
+  problems.push("plugin not registered under opencode.json plugins (needed outside $HOME)");
+}
+if (entrypointState === "duplicate") {
+  problems.push("plugin has more than one discovery path (legacy plugins/zombiecoder.ts or repeated plugins entry)");
+}
 problems.push(...shippedProblems);
 
 if (problems.length > 0) {

@@ -489,10 +489,16 @@ Self-contained `.opencode` install ব্যবহার করলে OpenCode-�
 জন্য pointer প্রয়োজন। `--config-dir "$HOME/.opencode"` installer এখন এই পাঁচটি
 entry নিজেই link করে: Linux/macOS-এ symlink, Windows-এ junction (admin/Developer
 Mode ছাড়াই), আর সেটাও না পারলে copy করে দেয় যাতে install আটকে না যায়। `plugins`
-link করা হয় না: OpenCode দুই config root-ই scan করে, তাই plugins link করলে একই
-entry দুইবার load হয়ে `Duplicate plugin ID` দেয়। Plugin entry শুধু self-contained
-root-এ থাকে। Copy হলে পরের update-এর পর installer আবার চালাতে হবে। নিচের manual
-command শুধু repair-এর জন্য।
+link করা হয় না: OpenCode প্রতিটি config root-এর `<config>/plugins/` auto-discover
+করে, তাই plugins link করলে একই entry দুইবার load হয়ে `Duplicate plugin ID` দেয়।
+তাই plugin entry কখনো top-level `plugins/zombiecoder.ts` নয়—generated entrypoint
+থাকে `plugins/zombiecoder/entry.ts`-এ, আর installer plugin directory-টা
+`opencode.json`-এর `plugins` key-তে একবার register করে। এতে global config সব
+working directory (এমনকি `$HOME`-এর বাইরের `/tmp` থেকেও) থেকে plugin load করে,
+আর native `<config>/plugins/` scan-এ কোনো টপ-লেভেল `.ts` না থাকায় second load
+হয় না। পুরনো installer-এর লেখা top-level `plugins/zombiecoder.ts` থাকলে সেটা
+backup করে retire করা হয়। Copy হলে পরের update-এর পর installer আবার চালাতে হবে।
+নিচের manual command শুধু repair-এর জন্য।
 
 Linux:
 
@@ -534,7 +540,7 @@ foreach ($item in @("opencode.json","agents","zombiecoder","node_modules","packa
 | `python3: not found` | Python 3 নেই | Python 3 ইনস্টল করুন (`evidence_gate`, `syntax_check` helper ব্যবহার করবে)। |
 | `npm: not found` | Node-এর bundled npm PATH-এ নেই | Node LTS ইনস্টল/repair করুন, নতুন terminal খুলুন। |
 | `space` / exit code `3` | live USB-এ জায়গা কম | `--no-lsp` (≈180 MB বাঁচে), `--config-dir` দিয়ে বেশি জায়গার path, অথবা npm cache পরিষ্কার হতে দিন (`--keep-cache` দিলে হবে না)। installer কিছু লেখার আগেই থামে। |
-| `Duplicate plugin ID: zombiecoder` | দুই config root-এ একই plugin loader | installer আবার চালান; generated legacy/symlink entry `~/.opencode/.backups/duplicate-plugin-*`-এ backup হয়ে retire হয়। `~/.config/opencode/plugins` হাতে symlink করবেন না। |
+| `Duplicate plugin ID: zombiecoder` | দুই config root-এ একই plugin loader, অথবা configured plugin directory-র পাশে top-level `<config>/plugins/zombiecoder.ts` থাকা | installer আবার চালান; নিজের সব `plugins` entry একটাই `plugins/` directory entry-তে collapse হয়, আর generated top-level/legacy/symlink entry `~/.opencode/.backups/`-এ backup হয়ে retire হয়। `<config>/plugins/` directory বা `zombiecoder.ts` ফাইল হাতে `plugins` key-তে যোগ করবেন না। |
 
 Installer প্রতিটি step-এর শেষে `OK`/`FAIL` লাইন দেখায় এবং `installed: N/M steps ok`
 প্রিন্ট করে; কোনো FAIL থাকলে exit code `1`।
@@ -559,8 +565,11 @@ Installer নিচের কাজগুলো ধাপে ধাপে সম
 9. Provider-এর `/v1/models` probe করে, তারপর `/v1/chat/completions`-এ chat ও
    tool-call probe চালায়। Chat/tool fail বা prompt throughput `<20 tok/s` হলে
    provider config-এ থাকলেও OpenCode-এর shared free model নির্বাচন করে; fallback না থাকলে UI selection থাকে।
-10. `opencode.json`-এ provider, models, agents, permissions, MCP merge করে এবং
-    plugin directory documented `plugins` key-তে স্পষ্ট register করে।
+10. `opencode.json`-এ provider, models, agents, permissions, MCP merge করে;
+    Own plugin directory-টা `plugins` key-তে একবার register করে (পুরনো installer-এর
+    সব own entry একটাই directory entry-তে collapse হয়), আর generated entrypoint
+    `plugins/zombiecoder/entry.ts`-এ লেখে যাতে native `<config>/plugins/` scan-এ
+    দ্বিতীয় loader না পড়ে।
 11. Resolve হওয়া LSP binary থেকে `opencode.json`-এর `lsp` block স্বয়ংক্রিয়ভাবে
     লেখে (`syncLspConfig`); আগের entry অক্ষত থাকে।
 12. ১০টি agent markdown লেখে এবং পুরনো legacy agent prune করে।
@@ -569,10 +578,12 @@ Installer নিচের কাজগুলো ধাপে ধাপে সম
     একটি self-contained root-এ link করে (symlink; Windows-এ junction, না পারলে
     copy); পুরনো regular file/directory `~/.config/opencode/.backups/`-এ সরিয়ে রাখে।
     `plugins` link করা হয় না; duplicate loader থাকলে generated entry
-    `<root>/.backups/duplicate-plugin-*`-এ সরিয়ে একটাই loader রাখে।
+    `<root>/.backups/duplicate-plugin-*`-এ সরিয়ে একটাই nested entry রাখে, আর
+    নিজের root-এ পড়ে থাকা পুরনো generated top-level `plugins/zombiecoder.ts`
+    `<root>/.backups/legacy-top-level-*`-এ backup হয়ে retire হয়।
 15. শেষে `scripts/audit-install.mjs` দিয়ে নিজের কাজ যাচাই করে (agents, LSP,
-    MCP, documented `plugins` registration, entrypoint, permissions); audit
-    fail হলে install FAIL ও exit code `1`।
+    MCP, একটাই configured `plugins/` registration, top-level legacy loader নেই,
+    nested entrypoint, permissions); audit fail হলে install FAIL ও exit code `1`।
 
 Install শেষ হলে কোথায় কী থাকবে (`<config>` = detected OpenCode config root —
 সাধারণত `~/.config/opencode`; canonical root না থাকলে legacy `~/.opencode`):
@@ -581,8 +592,8 @@ Install শেষ হলে কোথায় কী থাকবে (`<config>
 |---|---|
 | `<config>/opencode.json` | Provider, model, agent, permission ও LSP config (mode `600`) |
 | `<config>/agents/*.md` | ১০টি agent persona |
-| `<config>/plugins/zombiecoder.ts` | Plugin entrypoint (`package.json` exports ".") |
-| `<config>/plugins/package.json` | Local plugin package manifest; directory documented `plugins` key-তে register থাকে |
+| `<config>/plugins/zombiecoder/entry.ts` | Plugin entrypoint (`package.json` exports "."), native top-level scan-এর বাইরে nested |
+| `<config>/plugins/package.json` | Local plugin package manifest; `opencode.json`-এর `plugins` key-তে directory-টা একবার register থাকে, তাই যেকোনো working directory থেকে load হয় |
 | `<config>/lsp/` | ৭টি language-server binary |
 | `<config>/zombiecoder/config.json` | Runtime configuration |
 | `<config>/zombiecoder/models.json` | Model plan, chat/tool probe ও slow evidence |
@@ -1685,8 +1696,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  e08518a917633962ea9bd08eef9b74236acaa37ca858adfa567622f847a6a866  ║
-║  files 289 · bytes 2799254 · base dfc1660 · dirty                        ║
+║  root  b0ad8ef4e1d839d584d129062dabf9a5c15257ccd715faaf1e1f86090af30f45  ║
+║  files 290 · bytes 2818215 · base f0d709c · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1694,7 +1705,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2027-01-01T03:32:41.253Z
+> Base commit is the code tree before this seal commit. Generated: 2027-01-01T23:01:14.812Z
 
 </div>
 <!-- INTEGRITY:END -->

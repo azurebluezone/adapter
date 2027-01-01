@@ -79,9 +79,12 @@ function assertInstall(root, label, options = {}) {
   const configFile = path.join(root, "opencode.json");
   const plugin = path.join(root, "plugins", "zombiecoder", "plugin.ts");
   const onboarding = path.join(root, "plugins", "zombiecoder", "zombie", "onboarding.ts");
-  const entry = path.join(root, "plugins", "zombiecoder.ts");
+  const entry = path.join(root, "plugins", "zombiecoder", "entry.ts");
   const missing = [configFile, plugin, onboarding, entry].filter((file) => !fs.existsSync(file));
   if (missing.length > 0) return fail(`${label}: files`, missing.join(", "));
+  if (fs.existsSync(path.join(root, "plugins", "zombiecoder.ts"))) {
+    return fail(`${label}: legacy entry`, "top-level plugins/zombiecoder.ts would load the plugin twice");
+  }
   let config;
   try {
     config = readJson(configFile);
@@ -286,7 +289,7 @@ function duplicateLegacyPlugin() {
   const legacyDir = path.join(legacyPlugins, "zombiecoder");
   const canonicalRoot = path.join(home, ".config", "opencode");
   const canonicalPlugins = path.join(canonicalRoot, "plugins");
-  const globalEntry = path.join(canonicalPlugins, "zombiecoder.ts");
+  const globalEntry = path.join(canonicalPlugins, "zombiecoder", "entry.ts");
   try {
     fs.mkdirSync(legacyDir, { recursive: true });
     fs.writeFileSync(
@@ -319,7 +322,10 @@ function duplicateLegacyPlugin() {
       );
     }
     if (!fs.existsSync(globalEntry)) {
-      return fail("legacy duplicate cleanup", "the global entrypoint was not written");
+      return fail("legacy duplicate cleanup", "the global nested entrypoint was not written");
+    }
+    if (fs.existsSync(path.join(canonicalPlugins, "zombiecoder.ts"))) {
+      return fail("legacy duplicate cleanup", "a top-level canonical entrypoint would load the plugin twice");
     }
     if (fs.lstatSync(canonicalPlugins).isSymbolicLink()) {
       return fail("legacy duplicate cleanup", "the canonical plugins path is still a symlink");

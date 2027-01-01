@@ -235,9 +235,11 @@ test(
         'goal_contract permission lost',
       );
       assert.ok(
-        fs.existsSync(path.join(target, 'plugins', 'zombiecoder.ts')),
+        fs.existsSync(path.join(target, 'plugins', 'zombiecoder', 'entry.ts')),
         'plugin entrypoint missing after heal',
       );
+      const manifest = JSON.parse(fs.readFileSync(path.join(target, 'plugins', 'package.json'), 'utf8'));
+      assert.equal(manifest.exports?.['.'], './zombiecoder/entry.ts');
       assert.equal(fs.statSync(target).mode & 0o300, 0o300, 'target dir owner wx missing');
     } finally {
       try {

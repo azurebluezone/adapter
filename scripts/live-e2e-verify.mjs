@@ -35,11 +35,14 @@ const row = String(listed.stdout ?? "")
   .find((line) => line.startsWith("zombiecoder"));
 check(Boolean(row), `opencode plugin list does not name zombiecoder:\n${String(listed.stdout ?? "")}`);
 const source = row ? row.split(/\s+/).pop() : "";
-check(Boolean(source) && source.endsWith("plugins/zombiecoder.ts"), `unexpected plugin loader path: ${source || "(none)"}`);
+check(
+  Boolean(source) && /\/plugins(?:\/zombiecoder\.ts)?$/.test(source),
+  `unexpected plugin loader path: ${source || "(none)"}`,
+);
 if (source) {
-  // The loader entry plugins/zombiecoder.ts imports ./zombiecoder/plugin.ts, so
-  // the installed graph root is the entry without its .ts suffix.
-  const graph = source.replace(/\.ts$/, "");
+  // The configured entry is the plugins/ package directory (or the nested
+  // plugins/zombiecoder/entry.ts); the graph root is plugins/zombiecoder.
+  const graph = source.replace(/\/plugins(?:\/zombiecoder\.ts|\/zombiecoder\/entry\.ts)?$/, "/plugins/zombiecoder");
   check(/BREAKER_LIMIT = 2/.test(read(path.join(graph, "zombie", "circuitBreaker.ts"))), "installed breaker limit is not 2");
   check(
     /After two failures/.test(read(path.join(graph, "agents", "shared.ts"))),

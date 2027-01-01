@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2027-01-01T03:32:41.253Z",
+  "generated_at": "2027-01-01T23:01:14.812Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "e08518a917633962ea9bd08eef9b74236acaa37ca858adfa567622f847a6a866",
-  "file_count": 289,
-  "total_bytes": 2799254,
+  "root_sha256": "b0ad8ef4e1d839d584d129062dabf9a5c15257ccd715faaf1e1f86090af30f45",
+  "file_count": 290,
+  "total_bytes": 2818215,
   "git": {
-    "commit": "dfc1660",
+    "commit": "f0d709c",
     "branch": "main",
     "dirty": true
   },
@@ -33,8 +33,8 @@
     },
     {
       "path": "bin/install.mjs",
-      "bytes": 101863,
-      "sha256": "d97c08ccab42302d3383a9260b072265c337ade3feb3320a5cfc8a81922a985d"
+      "bytes": 105097,
+      "sha256": "d2d488ffed7d99b7c85fd50fe24f085c52fb9bb26afddf19e88b94f93b1d38a0"
     },
     {
       "path": "bin/quick-install.mjs",
@@ -53,8 +53,8 @@
     },
     {
       "path": "bin/update-install.mjs",
-      "bytes": 32990,
-      "sha256": "4e686a0bcfabeffa3844714c0ae01755df9e7065c12b2a40a528a31a907df90e"
+      "bytes": 33887,
+      "sha256": "36a768ddf795687f21605bd52ab06f0751ca60c2b4d74a2ecff1f18b1ffc6378"
     },
     {
       "path": "docs/skills/bootstrap.md",
@@ -503,8 +503,8 @@
     },
     {
       "path": "scripts/audit-install.mjs",
-      "bytes": 12233,
-      "sha256": "c58b2aaac401a1998a8db7608b71091feb08c3b68d4595876715acbc9ef76ec9"
+      "bytes": 13124,
+      "sha256": "df30d9a12b60601208cdcd1cb1653e5fc7c880c359c613a177f29a201f46ad47"
     },
     {
       "path": "scripts/check-claim-gate.mjs",
@@ -513,8 +513,8 @@
     },
     {
       "path": "scripts/check-clone-install.mjs",
-      "bytes": 8713,
-      "sha256": "a7605e46031030c7458f22460f7c542e312efa01c07815cce03075c8e9055034"
+      "bytes": 8970,
+      "sha256": "5a99ce11bd051fc682c66e0e9c80d8e6f67a02addcd08dd63bae1019d44ad3c8"
     },
     {
       "path": "scripts/check-install-assets.mjs",
@@ -568,8 +568,8 @@
     },
     {
       "path": "scripts/e2e-install.mjs",
-      "bytes": 16435,
-      "sha256": "a64cf370024bb4e8f32e46d71eea4d2718a67e74d63d6e9cf1c441a8b387ca02"
+      "bytes": 16829,
+      "sha256": "74eb2d010aedc995ac3f2cd0edc99fcbdbcc3581d348e25fbeea0a22774dff20"
     },
     {
       "path": "scripts/e2e-modules.mjs",
@@ -603,8 +603,8 @@
     },
     {
       "path": "scripts/live-e2e-verify.mjs",
-      "bytes": 4816,
-      "sha256": "448ea91499967ed43e41151d8341d971c7e4182dd0bf7a06a74c1c1f9961c456"
+      "bytes": 4903,
+      "sha256": "972be24c45aa5ac073276c788e0a1ecbbb3b70e482501416f667a47e5a475bfd"
     },
     {
       "path": "scripts/lsp-diagnostics.mjs",
@@ -1133,8 +1133,8 @@
     },
     {
       "path": "test/audit-install.test.ts",
-      "bytes": 8441,
-      "sha256": "1fe83100ba36b845838490b329462a119c1346a2a6198fc714e1d53f7961ee3f"
+      "bytes": 9908,
+      "sha256": "5cae60160ff3945cd17705fdf06184bb6aec3eb02e57780e7c44fa6fa14a24a8"
     },
     {
       "path": "test/auditFixes.test.ts",
@@ -1223,8 +1223,8 @@
     },
     {
       "path": "test/install.test.ts",
-      "bytes": 50962,
-      "sha256": "310147a99d0c27e9775042ef67e0a105c3f067ddbd94dcfab37db6446c07747e"
+      "bytes": 51657,
+      "sha256": "51eb818a1b3d2303f5d27a1181c80d1d47c2f732da58b6ba3692e9baea04977d"
     },
     {
       "path": "test/installedCoreSession.test.ts",
@@ -1352,6 +1352,11 @@
       "sha256": "ae4ae8d97f28cff650d3509ef3def08139b12ce6bad87d560592e8021d7c6e31"
     },
     {
+      "path": "test/pluginSingleEntry.test.ts",
+      "bytes": 10853,
+      "sha256": "f92db5eee96a5ba5198dcb09604864ab1571ab74a6afcd9982b71b05b49a2865"
+    },
+    {
       "path": "test/promptBudget.test.ts",
       "bytes": 1018,
       "sha256": "d9f7941676e2f5f9b361210ea15dfb35db1200e64cdd851e643595d10db4533c"
@@ -1453,8 +1458,8 @@
     },
     {
       "path": "test/updateInstall.test.ts",
-      "bytes": 10098,
-      "sha256": "668f3b1652c5e5002a05e46377411c00429db97fa3816a1c69d9d3e74f2eb6e1"
+      "bytes": 10284,
+      "sha256": "9480b92267265cf9470a39ec1ccdba9d3c5b10f666df5420f687401a08693d71"
     },
     {
       "path": "test/watchdog.test.ts",

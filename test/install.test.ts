@@ -252,7 +252,8 @@ test("installer --config-dir creates a complete self-contained config root", asy
         assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
         assert.ok(fs.existsSync(path.join(configDir, "opencode.json")));
         assert.ok(fs.existsSync(path.join(configDir, "agents", "manu.md")));
-        assert.ok(fs.existsSync(path.join(configDir, "plugins", "zombiecoder.ts")));
+        assert.ok(fs.existsSync(path.join(configDir, "plugins", "zombiecoder", "entry.ts")));
+        assert.equal(fs.existsSync(path.join(configDir, "plugins", "zombiecoder.ts")), false);
         assert.ok(fs.existsSync(path.join(configDir, "zombiecoder", "config.json")));
         assert.ok(fs.existsSync(path.join(configDir, "zombiecoder", "tools", "evidence_gate.py")));
         assert.ok(fs.existsSync(path.join(configDir, "zombiecoder", "tls", "nginx.conf.template")));
@@ -286,7 +287,7 @@ test("installer --config-dir creates a complete self-contained config root", asy
   );
 });
 
-test("installer registers the plugin directory under the documented plugins key", async () => {
+test("installer registers the plugins package directory once and nests the entrypoint", async () => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), "zombiecoder-plugin-register-"));
   const configDir = path.join(parent, ".opencode");
   const env = {
@@ -311,14 +312,21 @@ test("installer registers the plugin directory under the documented plugins key"
     assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
     const config = JSON.parse(fs.readFileSync(path.join(configDir, "opencode.json"), "utf8"));
     const pluginDir = path.resolve(configDir, "plugins");
-    assert.ok(Array.isArray(config.plugins), "opencode.json plugins must be an array");
-    assert.ok(config.plugins.includes(pluginDir), `plugins must register ${pluginDir}`);
-    assert.ok(fs.statSync(pluginDir).isDirectory(), "registered plugin path must be a directory");
+    assert.deepEqual(
+      config.plugins,
+      [pluginDir],
+      "opencode.json must register the plugins directory once so the plugin loads outside $HOME",
+    );
     const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, "package.json"), "utf8"));
-    assert.equal(manifest.name, "zombiecoder-local-plugin");
+    assert.equal(manifest.name, "zombiecoder-local-plugin-next");
     assert.equal(manifest.type, "module");
-    assert.equal(manifest.exports["."], "./zombiecoder.ts");
-    assert.ok(fs.existsSync(path.join(pluginDir, "zombiecoder.ts")));
+    assert.equal(manifest.exports["."], "./zombiecoder/entry.ts");
+    assert.ok(fs.existsSync(path.join(pluginDir, "zombiecoder", "entry.ts")));
+    assert.equal(
+      fs.existsSync(path.join(pluginDir, "zombiecoder.ts")),
+      false,
+      "top-level entry would be native-discovered alongside the configured package directory",
+    );
     assert.ok(fs.existsSync(path.join(pluginDir, "zombiecoder", "plugin.ts")));
   } finally {
     fs.rmSync(parent, { recursive: true, force: true });
@@ -435,7 +443,8 @@ test("installer links a self-contained home to OpenCode's canonical loader", asy
     // Both config roots are scanned; linking plugins would register the same
     // entry twice ("Duplicate plugin ID"). The self-contained root keeps it.
     assert.equal(fs.existsSync(path.join(canonical, "plugins")), false, "plugins must not be linked");
-    assert.ok(fs.existsSync(path.join(selfRoot, "plugins", "zombiecoder.ts")));
+    assert.ok(fs.existsSync(path.join(selfRoot, "plugins", "zombiecoder", "entry.ts")));
+    assert.equal(fs.existsSync(path.join(selfRoot, "plugins", "zombiecoder.ts")), false);
     assert.match(result.stdout, /link self-contained root to global loader/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
@@ -463,8 +472,13 @@ test("installer retires a generated legacy home plugin entry instead of loading 
   );
   try {
     assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
-    const globalEntry = path.join(home, ".config", "opencode", "plugins", "zombiecoder.ts");
-    assert.ok(fs.existsSync(globalEntry), "the global entrypoint must exist");
+    const globalEntry = path.join(home, ".config", "opencode", "plugins", "zombiecoder", "entry.ts");
+    assert.ok(fs.existsSync(globalEntry), "the global nested entrypoint must exist");
+    assert.equal(
+      fs.existsSync(path.join(home, ".config", "opencode", "plugins", "zombiecoder.ts")),
+      false,
+      "the global root must not carry a native-discovered top-level entry",
+    );
     assert.equal(fs.existsSync(legacyEntry), false, "the legacy entrypoint must not register a second plugin");
     const backupRoot = path.join(legacyRoot, ".backups");
     const backups = fs.existsSync(backupRoot) ? fs.readdirSync(backupRoot) : [];
@@ -507,8 +521,8 @@ test("installer canonical config-dir retires a generated legacy home plugin entr
   );
   try {
     assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
-    const canonicalEntry = path.join(canonicalRoot, "plugins", "zombiecoder.ts");
-    assert.ok(fs.existsSync(canonicalEntry), "the canonical entrypoint must exist");
+    const canonicalEntry = path.join(canonicalRoot, "plugins", "zombiecoder", "entry.ts");
+    assert.ok(fs.existsSync(canonicalEntry), "the canonical nested entrypoint must exist");
     assert.equal(fs.existsSync(legacyEntry), false, "the legacy entrypoint must not register a second plugin");
     const backupRoot = path.join(legacyRoot, ".backups");
     const backups = fs.existsSync(backupRoot) ? fs.readdirSync(backupRoot) : [];
@@ -546,7 +560,8 @@ test("installer replaces a symlinked legacy plugin directory with one real canon
   try {
     assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
     assert.equal(fs.lstatSync(canonicalPlugins).isSymbolicLink(), false, "the canonical plugins path must become real");
-    assert.ok(fs.existsSync(path.join(canonicalPlugins, "zombiecoder.ts")));
+    assert.ok(fs.existsSync(path.join(canonicalPlugins, "zombiecoder", "entry.ts")));
+    assert.equal(fs.existsSync(path.join(canonicalPlugins, "zombiecoder.ts")), false);
     assert.ok(fs.existsSync(path.join(canonicalPlugins, "zombiecoder", "plugin.ts")));
     assert.equal(fs.existsSync(path.join(legacyPlugins, "zombiecoder.ts")), false);
     const backupRoot = path.join(legacyRoot, ".backups");
@@ -1106,11 +1121,12 @@ test("installer keeps an owner-installed MCP server when bundled servers are dis
   }
 });
 
-// OpenCode follows plugins/zombiecoder.ts into plugins/zombiecoder/, so every
-// relative import in that graph must exist. The stale-prune step once deleted
-// agents/ (still imported by plugin.ts and roster.ts) and broke plugin load.
+// The configured plugins/ package directory exports the nested
+// plugins/zombiecoder/entry.ts, so every relative import in that graph must
+// exist. The stale-prune step once deleted agents/ (still imported by plugin.ts
+// and roster.ts) and broke plugin load.
 function assertPluginGraphResolves(pluginFolder: string): void {
-  const queue = ["plugin.ts", "roster.ts"].map((file) => path.join(pluginFolder, file));
+  const queue = ["entry.ts", "plugin.ts", "roster.ts"].map((file) => path.join(pluginFolder, file));
   const seen = new Set<string>();
   while (queue.length > 0) {
     const file = queue.pop() as string;
@@ -1200,7 +1216,7 @@ test(
       ]);
       assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
       assert.match(result.stdout, /restored owner write permissions on \d+ entries/);
-      assert.ok(fs.existsSync(path.join(configDir, "plugins", "zombiecoder.ts")));
+      assert.ok(fs.existsSync(path.join(configDir, "plugins", "zombiecoder", "entry.ts")));
       assert.ok(fs.existsSync(path.join(configDir, "zombiecoder", "config.json")));
       const config = JSON.parse(fs.readFileSync(configFile, "utf8"));
       assert.ok(Object.keys(config.agents ?? {}).length >= 10, "agent config entries missing");

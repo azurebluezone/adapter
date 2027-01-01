@@ -166,7 +166,10 @@ try {
   const entries = pluginEntries(configDir);
   check(
     "one plugin loader, no duplicate entry",
-    entries.length === 2 && entries.includes("zombiecoder.ts") && entries.includes("zombiecoder"),
+    entries.length === 1 &&
+      entries.includes("zombiecoder") &&
+      fs.existsSync(path.join(configDir, "plugins", "zombiecoder", "entry.ts")) &&
+      !fs.existsSync(path.join(configDir, "plugins", "zombiecoder.ts")),
     entries.join(", "),
   );
   const cleanAudit = audit(configDir, parent);
@@ -189,7 +192,10 @@ try {
     const cloneEntries = pluginEntries(cloneConfig);
     check(
       "clone installs one plugin loader",
-      cloneEntries.length === 2 && cloneEntries.includes("zombiecoder.ts") && cloneEntries.includes("zombiecoder"),
+      cloneEntries.length === 1 &&
+        cloneEntries.includes("zombiecoder") &&
+        fs.existsSync(path.join(cloneConfig, "plugins", "zombiecoder", "entry.ts")) &&
+        !fs.existsSync(path.join(cloneConfig, "plugins", "zombiecoder.ts")),
       cloneEntries.join(", "),
     );
     const cloneAudit = audit(cloneConfig, parent);
