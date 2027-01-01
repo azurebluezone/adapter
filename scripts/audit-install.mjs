@@ -21,6 +21,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const USAGE = `Usage: node scripts/audit-install.mjs [options]
 
@@ -121,7 +122,93 @@ const mcp = [...mcpEntries].map(([name, entry]) => {
   };
 });
 
-const entrypoint = has(path.join(installDir, "plugins", "zombiecoder.ts"));
+const pluginLoader = path.join(installDir, "plugins", "zombiecoder.ts");
+const pluginLoaderExists = has(pluginLoader);
+
+// Documented local plugin registration: a `plugins` entry whose path resolves
+// to a directory inside this install whose package server part is this loader.
+// A path to a single file is skipped by OpenCode, so only a directory counts.
+function resolveLocalPluginDir(entry) {
+  let raw = null;
+  if (typeof entry === "string") raw = entry;
+  else if (entry && typeof entry === "object" && typeof entry.package === "string") raw = entry.package;
+  if (typeof raw !== "string") return null;
+  raw = raw.trim();
+  if (!raw || raw.startsWith("-") || raw === "*") return null;
+  if (raw.startsWith("file://")) {
+    try {
+      raw = fileURLToPath(raw);
+    } catch {
+      return null;
+    }
+  } else if (!raw.startsWith(".") && !path.isAbsolute(raw)) {
+    return null; // published package name, not a local directory
+  }
+  return path.resolve(path.dirname(configFile), raw);
+}
+
+function packageServerEntry(dir) {
+  const manifestFile = path.join(dir, "package.json");
+  if (has(manifestFile)) {
+    let pkg = null;
+    try {
+      pkg = JSON.parse(fs.readFileSync(manifestFile, "utf8"));
+    } catch {
+      pkg = null;
+    }
+    const exp = pkg?.exports;
+    let target = null;
+    if (typeof exp === "string") target = exp;
+    else if (exp && typeof exp === "object") {
+      const dot = exp["."] ?? exp;
+      if (typeof dot === "string") target = dot;
+      else if (dot && typeof dot === "object") {
+        for (const key of ["import", "default", "node", "bun"]) {
+          if (typeof dot[key] === "string") {
+            target = dot[key];
+            break;
+          }
+        }
+        if (!target) target = Object.values(dot).find((value) => typeof value === "string") ?? null;
+      }
+    }
+    if (typeof target === "string") {
+      const resolved = path.resolve(dir, target);
+      if (has(resolved)) return resolved;
+    }
+  }
+  for (const name of ["server.ts", "server.tsx", "server.js", "index.ts", "index.tsx", "index.js"]) {
+    const full = path.join(dir, name);
+    if (has(full)) return full;
+  }
+  return null;
+}
+
+let registeredPluginDir = null;
+for (const entry of Array.isArray(config.plugins) ? config.plugins : []) {
+  const dir = resolveLocalPluginDir(entry);
+  if (!dir) continue;
+  let stat = null;
+  try {
+    stat = fs.statSync(dir);
+  } catch {
+    continue;
+  }
+  if (!stat.isDirectory()) continue;
+  const server = packageServerEntry(dir);
+  if (!server) continue;
+  let same = false;
+  try {
+    same = fs.realpathSync(server) === fs.realpathSync(pluginLoader);
+  } catch {
+    same = path.resolve(server) === path.resolve(pluginLoader);
+  }
+  if (same) {
+    registeredPluginDir = dir;
+    break;
+  }
+}
+const entrypoint = pluginLoaderExists && Boolean(registeredPluginDir);
 const skillsDir = path.join(installDir, "zombiecoder", "skills");
 const catalogDir = path.join(installDir, "zombiecoder", "skills-catalog");
 const countMd = (dir) => (has(dir) ? fs.readdirSync(dir).filter((name) => name.endsWith(".md")).length : 0);
@@ -225,7 +312,8 @@ if (options.requireMcp && mcp.length === 0) problems.push("no MCP servers config
 for (const server of mcp) {
   if (!server.ok) problems.push(`mcp.${server.name} ${server.type === "local" ? "command" : "url"} missing`);
 }
-if (!entrypoint) problems.push("plugin entrypoint missing");
+if (!pluginLoaderExists) problems.push("plugin entrypoint missing");
+if (!registeredPluginDir) problems.push("plugin not registered under the documented plugins key");
 problems.push(...shippedProblems);
 
 if (problems.length > 0) {

@@ -5,7 +5,7 @@
 **Owner:** Sahon Srabon (Developer Zone), Dhaka, Bangladesh<br>
 **License:** Local Freedom, Non-Commercial (see §18)
 
-[![OpenCode](https://img.shields.io/badge/OpenCode-2.0.32%2B-111111)](https://opencode.ai)
+[![OpenCode](https://img.shields.io/badge/OpenCode-V2-111111)](https://opencode.ai)
 [![Node](https://img.shields.io/badge/Node-22.6%2B-339933)](https://nodejs.org)
 
 ---
@@ -259,7 +259,7 @@ free model catalog-ই ব্যবহার হয়।
 | Node.js | 22.6 বা তার বেশি |
 | npm | Node-এর সাথে bundled |
 | Git | যেকোনো সাম্প্রতিক version |
-| OpenCode | 2.0.32 বা তার বেশি |
+| OpenCode | V2; একক baseline: [docs/OPENCODE-VERSION.md](docs/OPENCODE-VERSION.md) |
 | Python 3 | `evidence_gate` ও `syntax_check` helper-এর জন্য (core chat এর জন্য নয়) |
 | Internet | Provider/MCP probe-এর সময়; না থাকলে free fallback |
 
@@ -559,7 +559,8 @@ Installer নিচের কাজগুলো ধাপে ধাপে সম
 9. Provider-এর `/v1/models` probe করে, তারপর `/v1/chat/completions`-এ chat ও
    tool-call probe চালায়। Chat/tool fail বা prompt throughput `<20 tok/s` হলে
    provider config-এ থাকলেও OpenCode-এর shared free model নির্বাচন করে; fallback না থাকলে UI selection থাকে।
-10. `opencode.json`-এ provider, models, agents, permissions ও MCP merge করে।
+10. `opencode.json`-এ provider, models, agents, permissions, MCP merge করে এবং
+    plugin directory documented `plugins` key-তে স্পষ্ট register করে।
 11. Resolve হওয়া LSP binary থেকে `opencode.json`-এর `lsp` block স্বয়ংক্রিয়ভাবে
     লেখে (`syncLspConfig`); আগের entry অক্ষত থাকে।
 12. ১০টি agent markdown লেখে এবং পুরনো legacy agent prune করে।
@@ -570,7 +571,8 @@ Installer নিচের কাজগুলো ধাপে ধাপে সম
     `plugins` link করা হয় না; duplicate loader থাকলে generated entry
     `<root>/.backups/duplicate-plugin-*`-এ সরিয়ে একটাই loader রাখে।
 15. শেষে `scripts/audit-install.mjs` দিয়ে নিজের কাজ যাচাই করে (agents, LSP,
-    MCP, entrypoint, permissions); audit fail হলে install FAIL ও exit code `1`।
+    MCP, documented `plugins` registration, entrypoint, permissions); audit
+    fail হলে install FAIL ও exit code `1`।
 
 Install শেষ হলে কোথায় কী থাকবে (`<config>` = detected OpenCode config root —
 সাধারণত `~/.config/opencode`; canonical root না থাকলে legacy `~/.opencode`):
@@ -579,7 +581,8 @@ Install শেষ হলে কোথায় কী থাকবে (`<config>
 |---|---|
 | `<config>/opencode.json` | Provider, model, agent, permission ও LSP config (mode `600`) |
 | `<config>/agents/*.md` | ১০টি agent persona |
-| `<config>/plugins/zombiecoder.ts` | Plugin entrypoint |
+| `<config>/plugins/zombiecoder.ts` | Plugin entrypoint (`package.json` exports ".") |
+| `<config>/plugins/package.json` | Local plugin package manifest; directory documented `plugins` key-তে register থাকে |
 | `<config>/lsp/` | ৭টি language-server binary |
 | `<config>/zombiecoder/config.json` | Runtime configuration |
 | `<config>/zombiecoder/models.json` | Model plan, chat/tool probe ও slow evidence |
@@ -950,6 +953,7 @@ src/roster.ts
 - `mode` — `all` (প্রতিটি agent primary হিসেবে selectable, আবার parent চাইলে subagent-ও)
 - `model` — installer/runtime resolve করে
 - `mission`, `persona`, `duties`, `rule`
+- `traits` — `method`, `outputFormat`, `collaboration`, `ethics`, `mischief`; প্রতিটি agent-এর আলাদা structured persona trait, আর prompt-এ ব্যবহৃত tool নাম শুধু real allowed tool
 
 সব agent-এর concise shared rules, short execution loop ও project-specific baseline:
 
@@ -959,17 +963,22 @@ SHARED_RULES + SHARED_EXECUTION
 
 `SHARED_RULES`, `SHARED_EXECUTION` বা `SHARED_EXPERTISE` পরিবর্তন করলে সব agent-এর prompt পরিবর্তিত হয়। এগুলো current request, project business purpose, focused tools, real checks, concise reporting ও Barishal tone-এ সীমিত; unrelated domain checklist প্রতিটি call-এ পাঠানো হয় না।
 
+**Tool independence ও handshake:** প্রতিটি agent-এর tool policy আলাদাভাবে frozen; এক agent-এর policy বদলালেও অন্য agent-এর tool list বদলায় না। Investigation project state-এর জন্য dry-run, কিন্তু `websearch`/`webfetch` authentic read-only research; execution শুধু open contract-এর পরে authentic। Prompt-এ যে tool নেই সেটি কল করা নিষেধ। Agent-ID handshake হলো `<!-- zombiecoder-agent-profile:<id>:<digest> -->`; এই marker markdown আর `opencode.json` দুই জায়গাতেই থাকে এবং যেকোনো OS folder থেকে load করলেও একই থাকে।
+
 ### ৮.২ Persona পরিবর্তনের ধাপ
 
-1. `src/roster.ts` খুলুন।
-2. নির্দিষ্ট agent-এর `mission`, `persona`, `duties` অথবা `rule` edit করুন।
+1. `src/agents/<agent-id>.ts` খুলুন (registry: `src/agents/index.ts`)।
+2. নির্দিষ্ট agent-এর `mission`, `persona`, `duties`, `rule` অথবা `traits` (`method`, `outputFormat`, `collaboration`, `ethics`, `mischief`) edit করুন।
 3. `mode: "all"` রাখুন (roster-এর সব agent `all`; `primary` শুধু নির্বাচনযোগ্যতার জন্য, subagent হিসেবে ডাকা যাবে না)।
 4. Validation চালান:
 
 ```bash
 npm run typecheck
+node --experimental-strip-types scripts/agent-handshake-check.mjs
 npm test
 ```
+
+`agent-handshake-check.mjs` প্রতিটি agent ID-র trait, arbitrary folder থেকে markdown/config handshake, tool independence, investigation dry-run + real web, আর phantom tool absence যাচাই করে। শুধু একটা slice চালাতে `--only traits`, `--only handshake` বা `--only tools` দিন।
 
 5. Documentation regenerate করুন:
 
@@ -1145,7 +1154,7 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
 (12 tools), `mcp/code-intel` (8 tools), `mcp/pdf-reader` (3 tools) ও
 `mcp/video-forge` (7 tools)-এ কোনো `patch` নেই; সবগুলোই আলাদা কাজের server।
 
-**কোন model-এ দেখা যাবে:** OpenCode 2.2.5-এ tool list model-এর উপর নির্ভর করে।
+**কোন model-এ দেখা যাবে:** OpenCode V2-এ (observed 2.2.5; [version baseline](docs/OPENCODE-VERSION.md)) tool list model-এর উপর নির্ভর করে।
 `model.id`-তে `gpt-` থাকলে (কিন্তু `oss` বা `gpt-4` নয়) `patch` থাকে এবং
 `edit`/`write` বাদ পড়ে; অন্য model-এ `patch` বাদ পড়ে, `edit`/`write` থাকে।
 তাই patch না দেখলে model বদলান—MCP config দিয়ে এটি যোগ করা যায় না। যাচাই:
@@ -1180,8 +1189,9 @@ VS Code-এ OpenCode session দেখতে [`formulahendry.acp-client`](https:
   real patch tool) `a.txt` বদলানোর পরে read-only `readonly.txt`-এ EACCES হলে
   error ছিল `Failed to write readonly.txt: EACCES ... Completed before failure:
   a.txt`; `a.txt` বদলেছিল, `readonly.txt` বদলায়নি।
-- `*** Move to:`-এর সঙ্গে অন্তত একটি non-empty hunk লাগে (2.2.5-এ শুধু
-  `*** Move to:` দিলে `Update file hunk ... is empty` error হয়)।
+- `*** Move to:`-এর সঙ্গে অন্তত একটি non-empty hunk লাগে (observed 2.2.5;
+  [version baseline](docs/OPENCODE-VERSION.md): শুধু `*** Move to:` দিলে
+  `Update file hunk ... is empty` error হয়)।
 - Automatic backup বা rollback নেই। Apply-এর আগে `git status` দেখুন, দরকারে
   backup/copy নিন; apply-এর পরে `git diff` ও targeted test চালান।
 - Plugin-এর ledger guard `patchText`-এর ভিতরের target scan করে। কোনো
@@ -1443,7 +1453,7 @@ Backup-এ API key থাকতে পারে; permission restrict করু�
 
 ### ১৪.১ LSP — installer auto-generate করে
 
-OpenCode V2.3.2-এ LSP runtime আছে। `No LSP servers configured`-এর মানে `lsp`
+OpenCode V2-এ LSP runtime আছে (observed 2.3.2; [version baseline](docs/OPENCODE-VERSION.md))। `No LSP servers configured`-এর মানে `lsp`
 config বা language-server binary নেই। এখন installer নিজেই `<install>/lsp`-এ ৭টি
 server install করে এবং resolve হওয়া binary path দিয়ে `opencode.json`-এর `lsp`
 block লেখে (`syncLspConfig`; পুরনো entry অক্ষত থাকে)। এই machine-এ
@@ -1675,8 +1685,8 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  4b9fceefc40d4aa78a6a69f932de64c1a3b5612c87ad18e9fcb4c6cf231f81eb  ║
-║  files 277 · bytes 2682154 · base 5f0b517 · dirty                        ║
+║  root  e08518a917633962ea9bd08eef9b74236acaa37ca858adfa567622f847a6a866  ║
+║  files 289 · bytes 2799254 · base dfc1660 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -1684,7 +1694,7 @@ commercial অনুমতি বা আইনি পরামর্শের �
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-28T18:05:51.131Z
+> Base commit is the code tree before this seal commit. Generated: 2027-01-01T03:32:41.253Z
 
 </div>
 <!-- INTEGRITY:END -->

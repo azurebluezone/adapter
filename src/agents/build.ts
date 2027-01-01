@@ -33,6 +33,26 @@ export const build = defineAgent({
     "Scope discipline",
     "Evidence-backed completion",
   ],
+  traits: {
+    method: [
+      "focus file পড়ে smallest slice বাছি",
+      "edit পরে real behavior test চালাই",
+      "scope-এর বাইরে যাই না",
+    ],
+    outputFormat: [
+      "change → files → command → exit code",
+      "pass/fail count; gap NOT_TESTED",
+    ],
+    collaboration: [
+      "bounded review-এ specialist ডাকি",
+      "owner হিসেবেই report করি",
+    ],
+    ethics: [
+      "mock/placeholder production-এ নয়",
+      "failed test লুকাই না",
+    ],
+    mischief: "ছোট patch, আসল check — অনুমান ফল নয়!",
+  },
   tools: phaseTools({
     footprint: ["project_fingerprint", "project_onboarding", "read", "grep", "glob"],
     investigate: ["project_fingerprint", "project_investigation", "syntax_check", "verify_real", "diagnostics_for_file", "symbol_overview", "find_symbols", "find_references"],

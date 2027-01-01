@@ -6,11 +6,15 @@ import assert from "node:assert/strict";
 import {
   BREAKER_LIMIT,
   breakerContext,
+  breakerStoppedFor,
+  breakerWindowFailures,
   decideBreaker,
   readBreakerState,
   retryPrompt,
   statusMessage,
   unresolvedMessage,
+  type BreakerFailure,
+  type BreakerState,
 } from "../src/zombie/circuitBreaker.ts";
 
 function failure(agent: string, reason = "claim without evidence") {
@@ -108,4 +112,79 @@ test("contract and documentation failures use the same-agent breaker", () => {
     { action: "retry", attempt: 1, limit: BREAKER_LIMIT },
   );
   assert.match(docsStatus, /documentation consistency/);
+});
+
+test("failures from different user requests do not share one breaker window", () => {
+  const now = Date.now();
+  const failureFor = (hash: string): BreakerFailure => ({
+    agent: "manu",
+    kind: "response_gate",
+    reason: "claim without evidence",
+    at: new Date(now).toISOString(),
+    context: { userIntentHash: hash },
+  });
+
+  const one = decideBreaker(
+    readBreakerState(undefined, "ses_scope"),
+    failureFor("hash-a"),
+    BREAKER_LIMIT,
+  );
+  assert.equal(one.decision.action, "retry");
+
+  const two = decideBreaker(one.state, failureFor("hash-b"), BREAKER_LIMIT);
+  assert.equal(
+    two.decision.action,
+    "retry",
+    "another request's failure must not open this request's breaker",
+  );
+  assert.equal(two.decision.action === "retry" && two.decision.attempt, 1);
+
+  const three = decideBreaker(two.state, failureFor("hash-b"), BREAKER_LIMIT);
+  assert.equal(three.decision.action, "stop", "two failures for the same request still stop");
+  assert.equal(
+    breakerWindowFailures(three.state, { intentHash: "hash-b" }).length,
+    2,
+    "the window counts only the current request",
+  );
+});
+
+test("the breaker window drops failures older than five minutes", () => {
+  const now = Date.now();
+  const old = new Date(now - 6 * 60 * 1000).toISOString();
+  const fresh = new Date(now).toISOString();
+  const failure = (at: string): BreakerFailure => ({
+    agent: "manu",
+    kind: "contract_failure",
+    reason: "old",
+    at,
+    context: { userIntentHash: "hash-a" },
+  });
+  const state: BreakerState = {
+    sessionID: "ses_window",
+    agents: ["manu"],
+    failures: [failure(old), failure(old)],
+  };
+
+  assert.equal(breakerWindowFailures(state, { now, intentHash: "hash-a" }).length, 0);
+  assert.equal(
+    breakerStoppedFor(state, { agent: "manu", intentHash: "hash-a", now }),
+    false,
+    "failures outside the window must not block tools",
+  );
+
+  const oneFresh: BreakerState = { ...state, failures: [failure(old), failure(fresh)] };
+  assert.equal(breakerWindowFailures(oneFresh, { now, intentHash: "hash-a" }).length, 1);
+  assert.equal(
+    breakerStoppedFor(oneFresh, { agent: "manu", intentHash: "hash-a", now }),
+    false,
+    "one in-window failure is a retry, not a stop",
+  );
+
+  const twoFresh: BreakerState = { ...state, failures: [failure(fresh), failure(fresh)] };
+  assert.equal(breakerStoppedFor(twoFresh, { agent: "manu", intentHash: "hash-a", now }), true);
+  assert.equal(
+    breakerStoppedFor(twoFresh, { agent: "manu", intentHash: "hash-other", now }),
+    false,
+    "another request's intent does not inherit the open breaker",
+  );
 });

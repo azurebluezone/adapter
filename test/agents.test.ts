@@ -470,7 +470,9 @@ test("Halim carries mermaid logic and the developer, project and client categori
   assert.match(prompt, /one action per step, name every button and field/);
   assert.match(prompt, /non-technical reader must finish alone/);
   assert.equal(halim.profile.playbook?.length, 5);
-  assert.ok(prompt.length < 8200, `Halim prompt grew to ${prompt.length} chars`);
+  // Structured persona traits add the attached method/output/collaboration/
+  // ethics/mischief lines; the ceiling includes that deliberate trait block.
+  assert.ok(prompt.length < 10000, `Halim prompt grew to ${prompt.length} chars`);
   console.log("HALIM_DOC_CATEGORIES_BOUND");
 });
 
@@ -545,6 +547,6 @@ test("every persona keeps the friendly, playful Barishal tone and its own identi
     assert.match(prompt, /Finish your own slice/);
     assert.match(prompt, /selected agent as task owner\/reporter/);
     assert.match(prompt, /Majnu cannot delegate/);
-    assert.ok(prompt.length < 8200, `${agent.id} shared prompt should stay concise`);
+    assert.ok(prompt.length < 10000, `${agent.id} shared prompt should stay concise`);
   }
 });

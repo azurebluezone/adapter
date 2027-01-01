@@ -68,8 +68,11 @@
     "node": ">=22.6.0"
   },
   "dependencies": {
-    "@opencode/plugin": "^2.6.5",
-    "@opencode/sdk": "^2.6.5"
+    "@effect/platform-node": "4.0.1",
+    "@opencode/client": "^2.7.0",
+    "@opencode/plugin": "^2.7.0",
+    "@opencode/sdk": "^2.6.5",
+    "effect": "4.0.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

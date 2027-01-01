@@ -53,6 +53,46 @@ export function shortHash(text: string): string {
   return createHash("sha256").update(String(text ?? "")).digest("hex").slice(0, 12);
 }
 
+export type AgentProfileMarker = {
+  agentID: string;
+  digest: string;
+  marker: string;
+};
+
+const AGENT_PROFILE_MARKER_RE =
+  /<!--\s*zombiecoder-agent-profile:([a-z0-9-]+):([a-f0-9]{16})\s*-->/g;
+
+/**
+ * List every agent-ID handshake marker in a loaded prompt or config system
+ * string. The marker is path-independent, so the same text works from any
+ * working directory or OS folder.
+ */
+export function listAgentProfileMarkers(text: string): AgentProfileMarker[] {
+  return [...String(text ?? "").matchAll(AGENT_PROFILE_MARKER_RE)].map((match) => ({
+    agentID: match[1],
+    digest: match[2],
+    marker: match[0],
+  }));
+}
+
+/**
+ * True only when the text carries exactly one marker, for the expected agent
+ * ID, and (when given) the exact expected marker string. A stale digest or a
+ * duplicated marker fails closed.
+ */
+export function agentHandshakeMatches(
+  text: string,
+  expectedID: string,
+  expectedMarker?: string,
+): boolean {
+  const markers = listAgentProfileMarkers(text);
+  if (markers.length !== 1) return false;
+  const found = markers[0];
+  if (found.agentID !== String(expectedID ?? "").trim()) return false;
+  if (expectedMarker && found.marker !== expectedMarker) return false;
+  return true;
+}
+
 /**
  * Read the MCP entries from one `opencode.json` `mcp` value.
  * V2 keeps servers under `mcp.servers`; an older config put names directly

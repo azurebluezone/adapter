@@ -99,8 +99,9 @@ import { ROSTER } from "../roster.ts";
 import { AGENT_MODES, MODE_REGISTRY, applyModeOverrides, planModeSwitch, type AgentMode } from "./modes.ts";
 
 export const RPC_ID = "zombiecoder";
-/** The baseline is a quick "does this already pass?" probe, not a work budget. */
-const BASELINE_TIMEOUT_MS = 60_000;
+// The baseline runs with the contract's own recorded timeout, so a slow
+// already-passing check cannot hide behind a short probe cap and skip the
+// refusal guard. A timed-out baseline is audited instead of fading silently.
 export const TOOL_NAMESPACE = { name: "zombiecoder", description: "ZombieCoder project control surface" };
 
 /** One line for the append-only ledger; a newline would break field parsing. */
@@ -1083,8 +1084,18 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // The baseline runs only after consent, and a passing baseline writes
           // no contract at all.
           const baseline = await runCheck(checkDir, check, {
-            timeoutMs: Math.min(timeoutMs, BASELINE_TIMEOUT_MS),
+            timeoutMs,
           });
+          if (baseline.timedOut) {
+            audit(projectRoot, "goal_contract", {
+              kind: "goal_contract.baseline_timeout",
+              scope: "main",
+              ...(sessionID ? { sessionID } : {}),
+              goal,
+              check,
+              timeoutMs,
+            });
+          }
           const baselineOutput = baseline.stdout.trim() || baseline.stderr.trim();
           const baselinePasses =
             !baseline.timedOut &&
@@ -1138,9 +1149,22 @@ export function toolSpecs(deps: SurfaceDeps): ToolSpec[] {
           // already true. Otherwise an agent could attach a passing checklist
           // to an unrelated contract and claim it verified the request.
           for (const requirement of requirements) {
+            // A checklist row baseline gets the same recorded budget as the
+            // close run, so a slow check cannot time out at open and skip the
+            // already-passing refusal.
             const requirementBaseline = await runCheck(checkDir, requirement.check, {
-              timeoutMs: Math.min(BASELINE_TIMEOUT_MS, 5000),
+              timeoutMs,
             });
+            if (requirementBaseline.timedOut) {
+              audit(projectRoot, "goal_contract", {
+                kind: "goal_contract.baseline_timeout",
+                scope: "row",
+                ...(sessionID ? { sessionID } : {}),
+                requirement: requirement.id,
+                check: requirement.check,
+                timeoutMs,
+              });
+            }
             const requirementOutput = requirementBaseline.stdout.trim() || requirementBaseline.stderr.trim();
             const requirementAlreadyPasses = !requirementBaseline.timedOut &&
               !requirementBaseline.error &&

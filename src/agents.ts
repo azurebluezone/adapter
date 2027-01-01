@@ -2,6 +2,8 @@
 // Content lives here as typed source; the markdown is emitted by src/generate.ts.
 
 import { ROSTER } from "./roster.ts";
+import { getAgentProfile } from "./agents/index.ts";
+import type { PersonaTraits } from "./agents/types.ts";
 
 const F = String.fromCharCode(96, 96, 96);
 
@@ -14,6 +16,7 @@ type Role = {
   persona: string;
   duties: string[];
   rule: string;
+  traits?: PersonaTraits;
   fresh?: boolean;
 };
 
@@ -23,17 +26,21 @@ type Role = {
 const BENGALI_NUMBERS = ["১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯", "১০", "১১", "১২"];
 const FRESH_AGENT_IDS = new Set(["nila", "tuhin", "zombiecoder", "regex-mad"]);
 
-const roles: Role[] = ROSTER.map((agent, index) => ({
-  n: BENGALI_NUMBERS[index] ?? String(index + 1),
-  name: agent.name,
-  role: agent.role,
-  sign: agent.callSign,
-  mission: agent.mission,
-  persona: agent.persona,
-  duties: agent.duties,
-  rule: agent.rule,
-  fresh: FRESH_AGENT_IDS.has(agent.id),
-}));
+const roles: Role[] = ROSTER.map((agent, index) => {
+  const profile = getAgentProfile(agent.id);
+  return {
+    n: BENGALI_NUMBERS[index] ?? String(index + 1),
+    name: agent.name,
+    role: agent.role,
+    sign: agent.callSign,
+    mission: agent.mission,
+    persona: agent.persona,
+    duties: agent.duties,
+    rule: agent.rule,
+    traits: profile?.traits,
+    fresh: FRESH_AGENT_IDS.has(agent.id),
+  };
+});
 
 // Decision Rule: ZombieCoder = priority/decision gate; Majnu = evidence gate.
 const gateNote = [
@@ -74,6 +81,14 @@ export function renderAgents(): string {
     out.push("- **Mission:** " + r.mission);
     out.push("- **Core Persona:** \"" + r.persona + "\"");
     out.push("- **Responsibilities:** " + r.duties.join(", "));
+    if (r.traits) {
+      out.push("- **Persona traits:**");
+      out.push("  - **Analysis method:** " + r.traits.method.join("; "));
+      out.push("  - **Output format:** " + r.traits.outputFormat.join("; "));
+      out.push("  - **Collaboration:** " + r.traits.collaboration.join("; "));
+      out.push("  - **Security & ethics:** " + r.traits.ethics.join("; "));
+      out.push("  - **Mischief:** " + r.traits.mischief);
+    }
     out.push("- **Decision Rule:** " + r.rule);
     out.push("");
   }

@@ -286,6 +286,45 @@ test("installer --config-dir creates a complete self-contained config root", asy
   );
 });
 
+test("installer registers the plugin directory under the documented plugins key", async () => {
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), "zombiecoder-plugin-register-"));
+  const configDir = path.join(parent, ".opencode");
+  const env = {
+    HOME: parent,
+    XDG_CONFIG_HOME: path.join(parent, ".config"),
+    EXTERNAL_MCP_EXTERNAL_OPENAI_COMPATIBLE_URL: null,
+  };
+  try {
+    const result = await runInstaller(
+      [
+        "--config-dir",
+        configDir,
+        "--yes",
+        "--no-install",
+        "--no-lsp",
+        "--no-mcp-check",
+        "--provider-url",
+        "none",
+      ],
+      env,
+    );
+    assert.equal(result.status, 0, String(result.stderr || result.stdout || ""));
+    const config = JSON.parse(fs.readFileSync(path.join(configDir, "opencode.json"), "utf8"));
+    const pluginDir = path.resolve(configDir, "plugins");
+    assert.ok(Array.isArray(config.plugins), "opencode.json plugins must be an array");
+    assert.ok(config.plugins.includes(pluginDir), `plugins must register ${pluginDir}`);
+    assert.ok(fs.statSync(pluginDir).isDirectory(), "registered plugin path must be a directory");
+    const manifest = JSON.parse(fs.readFileSync(path.join(pluginDir, "package.json"), "utf8"));
+    assert.equal(manifest.name, "zombiecoder-local-plugin");
+    assert.equal(manifest.type, "module");
+    assert.equal(manifest.exports["."], "./zombiecoder.ts");
+    assert.ok(fs.existsSync(path.join(pluginDir, "zombiecoder.ts")));
+    assert.ok(fs.existsSync(path.join(pluginDir, "zombiecoder", "plugin.ts")));
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
+
 test("reinstall prunes retired runtime assets and keeps the skill database", async () => {
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), "zombiecoder-prune-assets-"));
   const configDir = path.join(parent, ".opencode");

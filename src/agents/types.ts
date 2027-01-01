@@ -83,6 +83,19 @@ export type GatePolicy = {
   prefix: string;
 };
 
+export type PersonaTraits = {
+  /** How this agent analyses a problem; method steps, not slogans. */
+  method: readonly string[];
+  /** Required output shape and evidence markers. */
+  outputFormat: readonly string[];
+  /** How the agent works with other roster agents. */
+  collaboration: readonly string[];
+  /** Security and ethics lines specific to the role. */
+  ethics: readonly string[];
+  /** One light Barishal mischief line; tone only, never evidence. */
+  mischief: string;
+};
+
 export type AgentProfile = {
   id: AgentID;
   name: string;
@@ -94,6 +107,8 @@ export type AgentProfile = {
   persona: string;
   duties: string[];
   rule: string;
+  /** Structured persona traits sourced from the persona descriptions. */
+  traits: PersonaTraits;
   voice?: string;
   skillFocus?: string[];
   /** Concrete delivery playbook rendered into the prompt (e.g. Halim's docs). */

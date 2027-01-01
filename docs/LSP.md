@@ -1,6 +1,8 @@
-# LSP — OpenCode V2.3.2 (live runtime)
+# LSP — OpenCode V2 (observed live runtime 2.3.2)
 
-> **সংক্ষেপে:** OpenCode **V2.3.2-এ LSP runtime আছে**। `No LSP servers configured`
+> Version baseline: [`docs/OPENCODE-VERSION.md`](OPENCODE-VERSION.md).
+
+> **সংক্ষেপে:** OpenCode **V2-এ LSP runtime আছে** (observed live runtime 2.3.2)। `No LSP servers configured`
 > মানে upstream-এ LSP নেই — তা নয়; এর মানে `lsp` config বা language-server
 > binary নেই। **installer নিজেই** `<install>/lsp`-এ server toolchain নামায়
 > এবং resolve হওয়া absolute path দিয়ে `opencode.json`-এর `lsp` block লেখে
@@ -354,8 +356,8 @@ Endpoint Cloudflare-এর পিছনে:
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  4b9fceefc40d4aa78a6a69f932de64c1a3b5612c87ad18e9fcb4c6cf231f81eb  ║
-║  files 277 · bytes 2682154 · base 5f0b517 · dirty                        ║
+║  root  e08518a917633962ea9bd08eef9b74236acaa37ca858adfa567622f847a6a866  ║
+║  files 289 · bytes 2799254 · base dfc1660 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -363,7 +365,7 @@ Endpoint Cloudflare-এর পিছনে:
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-28T18:05:51.131Z
+> Base commit is the code tree before this seal commit. Generated: 2027-01-01T03:32:41.253Z
 
 </div>
 <!-- INTEGRITY:END -->

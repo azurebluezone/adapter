@@ -7,6 +7,7 @@
 
 export const BREAKER_LIMIT = 2;
 export const BREAKER_RETRY_LIMIT = BREAKER_LIMIT - 1;
+export const BREAKER_WINDOW_MS = 5 * 60 * 1000;
 
 export type BreakerFailureKind =
   | "response_gate"
@@ -64,6 +65,55 @@ export function readBreakerState(raw: unknown, sessionID: string): BreakerState 
   return { sessionID, agents, failures };
 }
 
+function failureTime(failure: BreakerFailure): number {
+  const t = Date.parse(failure.at);
+  return Number.isFinite(t) ? t : 0;
+}
+
+/**
+ * Failures that still count toward the limit: inside the five-minute window
+ * and, when the caller names a user request, belonging to that request (or to
+ * an unknown request, which cannot be attributed elsewhere). The same rule
+ * decides the stop verdict and the tool-block gate, so the two can never
+ * disagree.
+ */
+export function breakerWindowFailures(
+  state: BreakerState,
+  options: { now?: number; intentHash?: string } = {},
+): BreakerFailure[] {
+  const now = options.now ?? Date.now();
+  const intentHash = options.intentHash ?? "";
+  return state.failures.filter((failure) => {
+    const t = failureTime(failure);
+    // A failure with no parseable timestamp predates the policy and stays
+    // visible for audit; it cannot be placed inside or outside the window.
+    if (t !== 0 && t < now - BREAKER_WINDOW_MS) return false;
+    if (!intentHash) return true;
+    const hash = failure.context?.userIntentHash;
+    return !hash || hash === intentHash;
+  });
+}
+
+/**
+ * True when the breaker is open for this agent and this user request inside the
+ * window. The tool-block gate uses this helper so it follows exactly the same
+ * rule as decideBreaker.
+ */
+export function breakerStoppedFor(
+  state: BreakerState,
+  options: { agent: string; intentHash: string; now?: number; limit?: number },
+): boolean {
+  const latest = state.failures.at(-1);
+  if (!latest || latest.agent !== options.agent) return false;
+  const latestHash = latest.context?.userIntentHash;
+  if (latestHash && options.intentHash && latestHash !== options.intentHash) return false;
+  const limit = Math.max(1, options.limit ?? BREAKER_LIMIT);
+  return (
+    breakerWindowFailures(state, { now: options.now, intentHash: options.intentHash }).length >=
+    limit
+  );
+}
+
 export function decideBreaker(
   state: BreakerState,
   failure: BreakerFailure,
@@ -74,19 +124,13 @@ export function decideBreaker(
     : [...state.agents, failure.agent];
   const failures = [...state.failures, failure];
   const cappedLimit = Math.max(1, limit);
-  const windows = 5 * 60 * 1000;
-  const now = Date.now();
-  const parse = (at: string) => {
-    const t = Date.parse(at);
-    return Number.isFinite(t) ? t : 0;
-  };
-  // Failures older than the window do not count toward the limit, so an
-  // ancient failure cannot open the breaker today; persistent loss is
-  // still visible in state.failures for audit.
-  const inWindow = failures.filter((f) => {
-    const t = parse(f.at);
-    return t === 0 || t >= now - windows;
-  });
+  // Failures older than the window, and failures from another user request,
+  // do not count toward the limit; persistent loss stays visible in
+  // state.failures for audit.
+  const inWindow = breakerWindowFailures(
+    { sessionID: state.sessionID, agents, failures },
+    { intentHash: failure.context?.userIntentHash ?? "" },
+  );
   const next: BreakerState = { sessionID: state.sessionID, agents, failures };
   if (inWindow.length >= cappedLimit) {
     return { state: next, decision: { action: "stop", limit: cappedLimit, tried: agents } };

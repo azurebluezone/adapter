@@ -31,12 +31,22 @@ function makeInstall(root: string): string {
   fs.writeFileSync(path.join(configDir, "agents", "tester.md"), "# tester\n");
   fs.writeFileSync(path.join(configDir, "plugins", "zombiecoder.ts"), "export default {};\n");
   fs.writeFileSync(
+    path.join(configDir, "plugins", "package.json"),
+    JSON.stringify({
+      name: "zombiecoder-local-plugin",
+      version: "0.1.0",
+      type: "module",
+      exports: { ".": "./zombiecoder.ts" },
+    }),
+  );
+  fs.writeFileSync(
     path.join(configDir, "opencode.json"),
     JSON.stringify({
       agents: { tester: { mode: "all" } },
       lsp: { node: { command: [process.execPath, "--version"], extensions: [".ts"] } },
       mcp: { servers: { local: { type: "local", command: [process.execPath, SCRIPT] } } },
       model: "test/model",
+      plugins: ["./plugins"],
     }),
   );
   return configDir;
@@ -97,6 +107,36 @@ test("audit passes a clean shipped tree and prints the live marker", () => {
     assert.match(clean.stdout, /shipped=ok/);
     assert.match(clean.stdout, /LIVE_INSTALL_CLEAN_OK/);
     assert.match(clean.stdout, /PASS install configuration complete/);
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("audit rejects a config without the documented plugin registration", () => {
+  const home = tempDir("zombiecoder-audit-registration-");
+  try {
+    const configDir = makeInstall(home);
+    const configFile = path.join(configDir, "opencode.json");
+    const base = JSON.parse(fs.readFileSync(configFile, "utf8"));
+
+    delete base.plugins;
+    fs.writeFileSync(configFile, JSON.stringify(base));
+    const missing = run(["--config", configDir], home);
+    assert.equal(missing.status, 1, missing.stdout + missing.stderr);
+    assert.match(missing.stdout, /plugin not registered under the documented plugins key/);
+    assert.match(missing.stdout, /entrypoint=missing/);
+
+    base.plugins = ["./plugins/zombiecoder.ts"];
+    fs.writeFileSync(configFile, JSON.stringify(base));
+    const singleFile = run(["--config", configDir], home);
+    assert.equal(singleFile.status, 1, singleFile.stdout + singleFile.stderr);
+    assert.match(singleFile.stdout, /plugin not registered under the documented plugins key/);
+
+    base.plugins = ["./plugins"];
+    fs.writeFileSync(configFile, JSON.stringify(base));
+    const registered = run(["--config", configDir], home);
+    assert.equal(registered.status, 0, registered.stdout + registered.stderr);
+    assert.match(registered.stdout, /entrypoint=ok/);
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

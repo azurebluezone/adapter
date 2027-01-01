@@ -49,6 +49,8 @@ import { sanitizeUserMessages } from "./zombie/sanitize.ts";
 import { writeSsot } from "./zombie/ssot.ts";
 import { ensureSyllabus, readSyllabus, recordProjectFootprint } from "./zombie/syllabus.ts";
 import { ensureOnboarding } from "./zombie/onboarding.ts";
+import { ensureTemplateOrigin, markTemplateOrigin } from "./zombie/originFlag.ts";
+import { roadmapFile } from "./zombie/roadmap.ts";
 import {
   archiveSessionSnapshot,
   keepRecent,
@@ -138,6 +140,7 @@ import {
 import {
   BREAKER_LIMIT,
   breakerContext,
+  breakerStoppedFor,
   decideBreaker,
   retryPrompt,
   readBreakerState,
@@ -620,6 +623,7 @@ export function ensureZombieDirs(projectRoot: string): string[] {
     ensureDir(dir);
     if (!existed) created.push(dir);
   }
+  markTemplateOrigin(projectRoot, created);
   return created;
 }
 
@@ -825,8 +829,16 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
 
   // A global plugin instance is loaded once, but sessions can live in other
   // project directories. Setup-time `ctx.location` is therefore only the
-  // fallback: resolve the real root from the session on first use.
+  // fallback: the real root is resolved from the session on every lookup, so a
+  // session that moves to another project directory is followed instead of
+  // being pinned to the first root it ever saw.
   const resolvedSessionRoots = new Map<string, string>();
+  const sessionRootFailures = new Map<string, string>();
+  // What the tools actually did in this turn. Both the session-hook block (the
+  // response gate) and the tool-hook block (the ledger writer) need it, and a
+  // session root change clears it, so it lives at setup scope above the root
+  // resolver.
+  const turnEvidence = new Map<string, TurnEvidence>();
   const scaffoldedRoots = new Set<string>();
   const projectRoots = new Set<string>([root]);
   const projectWatchers = new Map<string, { close: () => void; supported: boolean }>();
@@ -857,27 +869,79 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
     return normalized;
   };
 
-  const resolveSessionRoot = async (sessionID: string): Promise<string> => {
-    const id = String(sessionID ?? "").trim();
-    if (!id || id === "unknown") return root!;
-    const cached = resolvedSessionRoots.get(id);
-    if (cached) return cached;
-    let resolved = root!;
+  const lookupSessionRoot = async (
+    id: string,
+  ): Promise<{ directory: string | null; error: string | null }> => {
     try {
       const info = await (ctx.session as any)?.get?.({ sessionID: id });
       const directory = info?.location?.directory;
       if (typeof directory === "string" && directory.trim().length > 0) {
-        resolved = normalizeProjectRoot(directory);
+        return { directory: normalizeProjectRoot(directory), error: null };
       }
+      return { directory: null, error: "session lookup returned no working directory" };
     } catch (error: any) {
-      // The session door is optional on older builds; the setup root remains
-      // the safe fallback and the failure is visible in the audit below.
-      console.error(`[zombiecoder] session root lookup failed for ${id}: ${String(error?.message ?? error)}`);
+      return { directory: null, error: String(error?.message ?? error) };
     }
-    resolvedSessionRoots.set(id, resolved);
-    projectRoots.add(resolved);
-    startProjectWatch(resolved);
-    return resolved;
+  };
+
+  const resolveSessionRoot = async (sessionID: string): Promise<string> => {
+    const id = String(sessionID ?? "").trim();
+    if (!id || id === "unknown") return root!;
+    const cached = resolvedSessionRoots.get(id);
+    // Re-ask the session on every lookup: a directory change must win over the
+    // cache, and a lookup failure must never be cached as if it were an answer.
+    const lookup = await lookupSessionRoot(id);
+    if (lookup.directory) {
+      if (cached && cached !== lookup.directory) {
+        // The session moved to another project directory: evidence collected
+        // against the old root cannot validate claims about the new one.
+        turnEvidence.delete(id);
+        audit(lookup.directory, "plugin", {
+          kind: "session.root.changed",
+          sessionID: id,
+          from: cached,
+          to: lookup.directory,
+        });
+      }
+      if (cached !== lookup.directory) {
+        resolvedSessionRoots.set(id, lookup.directory);
+        projectRoots.add(lookup.directory);
+        startProjectWatch(lookup.directory);
+      }
+      sessionRootFailures.delete(id);
+      return lookup.directory;
+    }
+    // Lookup failed. A session we already located keeps its last known root;
+    // it never snaps back to the setup root in the middle of its work.
+    const reason = lookup.error ?? "session root unavailable";
+    if (cached) {
+      if (sessionRootFailures.get(id) !== reason) {
+        sessionRootFailures.set(id, reason);
+        console.error(`[zombiecoder] session root lookup failed for ${id}: ${reason}`);
+        audit(cached, "plugin", {
+          kind: "session.root.fallback",
+          sessionID: id,
+          root: cached,
+          sticky: true,
+          reason,
+        });
+      }
+      return cached;
+    }
+    // No known root yet: fall back to the setup root, audited, and leave the
+    // cache empty so a later call can still resolve the real directory.
+    if (sessionRootFailures.get(id) !== reason) {
+      sessionRootFailures.set(id, reason);
+      console.error(`[zombiecoder] session root lookup failed for ${id}: ${reason}`);
+      audit(root!, "plugin", {
+        kind: "session.root.fallback",
+        sessionID: id,
+        root: root!,
+        sticky: false,
+        reason,
+      });
+    }
+    return root!;
   };
 
   const report: Report = {
@@ -1083,6 +1147,15 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
     ensureSyllabus(root!, fingerprint ?? scanProject(root!), ROSTER.map((a) => a.id)),
   );
   report.outputs.syllabus = syllabus;
+  // The setup root is scaffolded above instead of through watchProject, so it
+  // also needs the template-origin flag. A legacy layout without origin.json
+  // starts as the auto template; an agent-authored roadmap stays agent.
+  step("origin-flag", () => {
+    const roadmap = roadmapFile(root!);
+    const roadmapText = fs.existsSync(roadmap) ? fs.readFileSync(roadmap, "utf8") : null;
+    const flag = ensureTemplateOrigin(root!, roadmapText);
+    return flag ? `${flag.source}${flag.template ? " (template)" : " (agent)"}` : "unset";
+  });
   scaffoldedRoots.add(root);
 
   // ---- §1 agent doors + model binding --------------------------------------
@@ -1352,12 +1425,8 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
     | ((input: { sessionID: string; agentID: string; outcome: ContractOutcome }) => Promise<void>)
     | null = null;
 
-  // What the tools actually did in this turn. Both the session-hook block (the
-  // response gate) and the tool-hook block (the ledger writer) need it, so it
-  // lives at setup scope. The response gate reads this ledger instead of
-  // trusting a phrase the model wrote in its own answer.
-  const turnEvidence = new Map<string, TurnEvidence>();
-
+  // The response gate reads the turnEvidence ledger (declared above with the
+  // session root resolver) instead of trusting a phrase the model wrote.
   if (ctx.session?.hook) {
     const contextHook = await stepAsync("hook-context", () =>
       ctx.session!.hook!("context", async (event: any) => {
@@ -1433,11 +1502,15 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
           messages,
           (text) => isSyntheticText(text, syntheticHashes),
         );
-        const openProjectContract = openContracts(readSyllabus(projectRoot) ?? "")[0] ?? null;
+        const openSyllabus = readSyllabus(projectRoot) ?? "";
+        const openProjectContract = openContracts(openSyllabus)[0] ?? null;
+        const openContractFields = openProjectContract
+          ? parseContract(openSyllabus, openProjectContract.id)
+          : null;
         let continuation: string[] = [];
         if (sessionID && openProjectContract) {
           const contractMarker = (await ctx.storage.get(`goal/open/${openProjectContract.id}`)) as
-            | { openedAt?: string; session?: string }
+            | { openedAt?: string; session?: string; scope?: string }
             | null
             | undefined;
           const openingSession = contractMarker?.session;
@@ -1461,8 +1534,13 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             contractID: openProjectContract.id,
             openedAt: contractMarker?.openedAt,
           });
+          // The adoption write must keep the contract scope: the scope monitor
+          // reads it from this marker and an empty scope disables the check
+          // (contract scope survives context adoption).
+          const adoptedScope = String(contractMarker?.scope || openContractFields?.scope || "");
           await ctx.storage.set(`goal/active/${sessionID}`, {
             id: openProjectContract.id,
+            ...(adoptedScope ? { scope: adoptedScope } : {}),
             adoptedAt: new Date().toISOString(),
           });
         }
@@ -1950,7 +2028,19 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
       breakerInflight.add(sessionID);
       try {
         const recent = await readRecent(ctx.storage, sessionID);
-        const userIntent = [...recent].reverse().find((message) => message.role?.toLowerCase() === "user")?.text;
+        let userIntent = [...recent]
+          .reverse()
+          .find((message) => message.role?.toLowerCase() === "user")?.text;
+        if (!userIntent) {
+          // The context hook freezes the current user turn before any failure
+          // can fire; use it so a failure still carries the request it belongs
+          // to when the recent memory list has no user message yet.
+          const frozen = (await ctx.storage.get(`judge/request/${sessionID}`)) as
+            | { text?: string }
+            | null
+            | undefined;
+          if (typeof frozen?.text === "string" && frozen.text.trim()) userIntent = frozen.text;
+        }
         const trackedFailure: BreakerFailure = userIntent
           ? {
               ...failure,
@@ -2602,11 +2692,11 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             await ctx.storage.get(`agent/breaker/${sessionID}`),
             sessionID,
           );
-          const latestFailure = breakerState.failures.at(-1);
           if (
-            breakerState.failures.length >= BREAKER_LIMIT &&
-            latestFailure?.agent === agentID &&
-            latestFailure.context?.userIntentHash === activeAgentRun.messageHash
+            breakerStoppedFor(breakerState, {
+              agent: agentID,
+              intentHash: activeAgentRun.messageHash,
+            })
           ) {
             audit(projectRoot, agentID, {
               kind: "agent.breaker.tool_block",
@@ -3007,8 +3097,15 @@ export async function setup(rawCtx: unknown): Promise<() => Promise<void>> {
             exitCode: contract.exitCode,
           });
           if (contract.status === "PASS") {
-            if (await ctx.storage.get(breakerKey)) {
+            const previous = readBreakerState(await ctx.storage.get(breakerKey), sessionID);
+            if (previous.failures.length > 0) {
               await ctx.storage.set(breakerKey, readBreakerState(undefined, sessionID));
+              audit(projectRoot, agentID, {
+                kind: "agent.breaker.reset",
+                sessionID,
+                reason: "contract PASS resets the breaker",
+                failures: previous.failures.length,
+              });
             }
           } else if (contractFailureDoor) {
             await contractFailureDoor({ sessionID, agentID, outcome: contract });

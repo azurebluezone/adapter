@@ -95,7 +95,7 @@ export function renderRuntime(): string {
   out.push("| `ctx.location` | বর্তমান ডিরেক্টরি — built-in, watcher লাগে না |");
   out.push("| `ctx.storage` (`get`/`set`/`remove`/`scan`) | memory ও state (DB-backed) |");
   out.push("| `ctx.session.hook` (`context`/`compaction`) | প্রতি context sync-এ visible user/assistant dialogue project-local JSONL archive-এ; RAM-এ newest 10, `reasoning`/`thinking` বাদ, message id দিয়ে idempotent |");
-  out.push("| `ctx.event.subscribe` + `ctx.session.context` | `session.idle` হলে snapshot archive-এর চেষ্টা; V2.1.3-এ এই event observed হয়নি, তাই এটি একমাত্র ভরসা নয় |");
+  out.push("| `ctx.event.subscribe` + `ctx.session.context` | `session.idle` হলে snapshot archive-এর চেষ্টা; একটি probe-এ (V2.1.3) এই event observed হয়নি, তাই এটি একমাত্র ভরসা নয় (version baseline: docs/OPENCODE-VERSION.md) |");
   out.push("| `ctx.tool.hook` | একই session/agent-এ পরপর ৩টি tool execution error হলে একই agent-এর failure counter; কোনো agent switch বা delegation নেই |");
   out.push("| `synthetic` + `prompt` | response gate, goal_contract FAIL বা docs consistency FAIL-এ failure record + status message + একই agent-এর queued retry; ৩টি failure হলে breaker খুলে actionable unresolved message |");
   out.push("| `ctx.skill` (`list`/`add`/`reload`) | workstation-tier skill register; project-tier `.opencode/skills/` OpenCode নিজেই পড়ে |");
@@ -109,7 +109,7 @@ export function renderRuntime(): string {
   out.push("- প্লাগইন ফোল্ডার **যেকোনো লোকেশনে** থাকতে পারে — কোনো absolute path বা symlink নির্ভরতা নেই।");
   out.push("- `--config-dir <path>` দিলে সেই path-ই সম্পূর্ণ install root: `opencode.json`, `agents/`, `plugins/`, `zombiecoder/`, `node_modules/` একসাথে থাকে।");
   out.push("- `originUrl` (এনভায়রনমেন্ট `ZOMBIECODER_ORIGIN_URL`) সেট থাকলে runtime শুধু public `/gateway_url.json` পড়ে provider-এর base URL মেলায়। এই handshake কোনো API key, cookie বা browser session পাঠায় বা পড়ে না।");
-  out.push("- OpenCode 2.1.1-এর global loader `~/.config/opencode` পড়ে; `--config-dir ~/.opencode` ব্যবহার করলে canonical ফাইল duplicate না করে ওই global path-এ symlink/pointer দিন।");
+  out.push("- OpenCode V2-এর global loader `~/.config/opencode` পড়ে (version baseline: docs/OPENCODE-VERSION.md); `--config-dir ~/.opencode` ব্যবহার করলে canonical ফাইল duplicate না করে ওই global path-এ symlink/pointer দিন।");
   out.push("- চালু হলে generator install root-এ `.opencode` তৈরি করে নেয়, তারপর ভিতরের ফাইলগুলো।");
   out.push("- install root না থাকলে: নিজে তৈরি → package manifest → dependency install → config → provider/MCP merge → agent md → `.zombiecoder`।");
   out.push("- বিদ্যমান ফাইল **কখনো নীরব overwrite নয়**: merge করে রাখা হয়, লেখা atomic (temp → rename), কোনো `.bak`/archive নয়।");

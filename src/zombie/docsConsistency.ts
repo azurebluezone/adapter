@@ -85,6 +85,26 @@ const STALE_RULES: StaleRule[] = [
     pattern: /শেষ ৫টি RAM/,
     reason: "runtime docs must match the newest-ten-message memory policy",
   },
+  {
+    file: "README.md",
+    pattern: /OpenCode-2\.0\.32%2B|OpenCode \| 2\.0\.32/,
+    reason: "OpenCode version claims must use the docs/OPENCODE-VERSION.md baseline, not a stale 2.0.32 number",
+  },
+  {
+    file: "doc/Runtime Operations.md",
+    pattern: /OpenCode 2\.1\.1|V2\.1\.3-এ এই event/,
+    reason: "runtime doc version claims must use the docs/OPENCODE-VERSION.md baseline",
+  },
+  {
+    file: "src/runtime.ts",
+    pattern: /OpenCode 2\.1\.1/,
+    reason: "runtime source version claims must use the docs/OPENCODE-VERSION.md baseline",
+  },
+  {
+    file: "AGENTS.md",
+    pattern: /OpenCode V2\.3\.2 supports/,
+    reason: "AGENTS.md must use the docs/OPENCODE-VERSION.md baseline",
+  },
 ];
 
 const REQUIRED: Array<{ file: string; pattern: RegExp; reason: string }> = [

@@ -12,7 +12,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { DEFAULT_IGNORE } from "./scan.ts";
-import { stripInvisible } from "./sanitize.ts";
+import { stripUnexpectedScripts } from "./sanitize.ts";
 
 export const FOCUS_LIMITS = {
   primary: 5,
@@ -117,7 +117,9 @@ function normalize(value: string): string {
 /** Pull path-ish tokens, filenames and identifiers out of one user message. */
 export function extractTerms(message: string): string[] {
   // Pasted pages carry invisible characters; "cre\u200Date" must still match "create".
-  const text = stripInvisible(String(message ?? ""));
+  // Arabic/Persian script is never a focus term; strip its watermark placeholder
+  // too so the ASCII marker words do not become search terms.
+  const text = stripUnexpectedScripts(String(message ?? "")).replace(/\[blocked-script:[a-z-]+\]/g, " ");
   const found = new Set<string>();
   const add = (value: string) => {
     const v = value.trim().replace(/^[`'"(\[]+|[`'")\].,:;!?-]+$/g, "");

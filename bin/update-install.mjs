@@ -507,6 +507,7 @@ function backupTarget(target, configFile, zombieFile) {
     path.join(target, 'zombiecoder', 'models.json'),
     path.join(target, 'zombiecoder', 'install-proof.json'),
     path.join(target, 'plugins', 'zombiecoder.ts'),
+    path.join(target, 'plugins', 'package.json'),
   ];
   for (const file of files) {
     if (!exists(file) || !inside(target, file)) continue;

@@ -70,6 +70,7 @@ function makeContext(root: string, options: { models?: any[] } = {}) {
   const prompts: Array<{ sessionID: string; text: string; delivery?: string }> = [];
   const storage = new Map<string, unknown>();
   const sessionLocations = new Map<string, string>();
+  const sessionLookupFailures = new Set<string>();
   const deferred = (fn: () => void) => setTimeout(fn, 5);
   const registration = { dispose: async () => undefined };
   const ctx = {
@@ -131,9 +132,12 @@ function makeContext(root: string, options: { models?: any[] } = {}) {
       },
     },
     session: {
-      get: async (input: { sessionID: string }) => ({
-        location: { directory: sessionLocations.get(input.sessionID) ?? root },
-      }),
+      get: async (input: { sessionID: string }) => {
+        if (sessionLookupFailures.has(input.sessionID)) {
+          throw new Error("session lookup unavailable");
+        }
+        return { location: { directory: sessionLocations.get(input.sessionID) ?? root } };
+      },
       hook: async (name: string, fn: (event: any) => any) => {
         hooks.push(name);
         sessionHooks[name] = fn;
@@ -171,6 +175,7 @@ function makeContext(root: string, options: { models?: any[] } = {}) {
     storage,
     switchState,
     sessionLocations,
+    sessionLookupFailures,
   };
 }
 
@@ -863,6 +868,166 @@ test("context hook resolves a session's own project root and scaffolds it", asyn
   await cleanup();
 });
 
+test("session root cache is refreshed when the session directory changes", async () => {
+  const setupRoot = tempProject();
+  fs.mkdirSync(path.join(setupRoot, ".zombiecoder"), { recursive: true });
+  fs.writeFileSync(path.join(setupRoot, ".environment"), "EXTERNAL_MCP_EXTERNAL_OPENAI_COMPATIBLE_URL=\n");
+  fs.writeFileSync(
+    path.join(setupRoot, ".zombiecoder", "config.json"),
+    JSON.stringify({
+      version: "0.0.0-test",
+      customProviderUrl: "",
+      customProviderID: "gateway",
+      mcpUrl: "",
+      opencodeApiUrl: "",
+      ssotRefreshMs: 300000,
+      modelStrategy: "auto",
+    }),
+  );
+
+  const fake: Fake = makeContext(setupRoot);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  try {
+    const firstRoot = tempProject();
+    fs.mkdirSync(path.join(firstRoot, "src"), { recursive: true });
+    fs.writeFileSync(path.join(firstRoot, "package.json"), '{"name":"first"}', "utf8");
+    const secondRoot = tempProject();
+    fs.mkdirSync(path.join(secondRoot, "src"), { recursive: true });
+    fs.writeFileSync(path.join(secondRoot, "package.json"), '{"name":"second"}', "utf8");
+    const sessionID = "ses_moving_project";
+    fake.sessionLocations.set(sessionID, firstRoot);
+
+    await fake.sessionHooks.context({ agent: "manu", sessionID, system: [], messages: [] });
+    assert.ok(
+      fs.existsSync(path.join(firstRoot, ".zombiecoder", "SSOT.md")),
+      "the first project root must be scaffolded",
+    );
+
+    fake.sessionLocations.set(sessionID, secondRoot);
+    await fake.sessionHooks.context({ agent: "manu", sessionID, system: [], messages: [] });
+    assert.ok(
+      fs.existsSync(path.join(secondRoot, ".zombiecoder", "SSOT.md")),
+      "the new project root must be scaffolded after the session directory changes",
+    );
+    const workdirTool = fake.tools.find((tool) => tool.name === "get_working_directory");
+    const workdirOutput = (await workdirTool.execute({}, { sessionID })).output;
+    assert.equal(workdirOutput.root, secondRoot, "tools must follow the session's new root");
+    const audit = fs.readFileSync(
+      path.join(secondRoot, ".zombiecoder", ".state", "audit.jsonl"),
+      "utf8",
+    );
+    assert.match(audit, /"kind":"session.root.changed"/);
+  } finally {
+    await cleanup();
+  }
+});
+
+test("session root lookup falls back with an audit and is not cached", async () => {
+  const setupRoot = tempProject();
+  fs.mkdirSync(path.join(setupRoot, ".zombiecoder"), { recursive: true });
+  fs.writeFileSync(path.join(setupRoot, ".environment"), "EXTERNAL_MCP_EXTERNAL_OPENAI_COMPATIBLE_URL=\n");
+  fs.writeFileSync(
+    path.join(setupRoot, ".zombiecoder", "config.json"),
+    JSON.stringify({
+      version: "0.0.0-test",
+      customProviderUrl: "",
+      customProviderID: "gateway",
+      mcpUrl: "",
+      opencodeApiUrl: "",
+      ssotRefreshMs: 300000,
+      modelStrategy: "auto",
+    }),
+  );
+
+  const fake: Fake = makeContext(setupRoot);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  try {
+    const realRoot = tempProject();
+    fs.mkdirSync(path.join(realRoot, "src"), { recursive: true });
+    fs.writeFileSync(path.join(realRoot, "package.json"), '{"name":"later"}', "utf8");
+    const sessionID = "ses_lookup_fails";
+    fake.sessionLocations.set(sessionID, realRoot);
+    fake.sessionLookupFailures.add(sessionID);
+
+    await fake.sessionHooks.context({ agent: "manu", sessionID, system: [], messages: [] });
+    const setupAudit = fs.readFileSync(
+      path.join(setupRoot, ".zombiecoder", ".state", "audit.jsonl"),
+      "utf8",
+    );
+    assert.match(setupAudit, /"kind":"session.root.fallback"/, "a failed lookup must be audited");
+    assert.ok(
+      !fs.existsSync(path.join(realRoot, ".zombiecoder", "SSOT.md")),
+      "a failed lookup must not scaffold the session's project from a guess",
+    );
+
+    // The lookup recovers: the failed attempt must not have been cached.
+    fake.sessionLookupFailures.delete(sessionID);
+    await fake.sessionHooks.context({ agent: "manu", sessionID, system: [], messages: [] });
+    assert.ok(
+      fs.existsSync(path.join(realRoot, ".zombiecoder", "SSOT.md")),
+      "a later successful lookup must resolve the real session root",
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+test("session root lookup failure keeps a known session root sticky", async () => {
+  const setupRoot = tempProject();
+  fs.mkdirSync(path.join(setupRoot, ".zombiecoder"), { recursive: true });
+  fs.writeFileSync(path.join(setupRoot, ".environment"), "EXTERNAL_MCP_EXTERNAL_OPENAI_COMPATIBLE_URL=\n");
+  fs.writeFileSync(
+    path.join(setupRoot, ".zombiecoder", "config.json"),
+    JSON.stringify({
+      version: "0.0.0-test",
+      customProviderUrl: "",
+      customProviderID: "gateway",
+      mcpUrl: "",
+      opencodeApiUrl: "",
+      ssotRefreshMs: 300000,
+      modelStrategy: "auto",
+    }),
+  );
+
+  const fake: Fake = makeContext(setupRoot);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  try {
+    const knownRoot = tempProject();
+    fs.mkdirSync(path.join(knownRoot, "src"), { recursive: true });
+    fs.writeFileSync(path.join(knownRoot, "package.json"), '{"name":"known"}', "utf8");
+    const sessionID = "ses_sticky_project";
+    fake.sessionLocations.set(sessionID, knownRoot);
+
+    await fake.sessionHooks.context({ agent: "manu", sessionID, system: [], messages: [] });
+    const workdirTool = fake.tools.find((tool) => tool.name === "get_working_directory");
+    assert.equal(
+      (await workdirTool.execute({}, { sessionID })).output.root,
+      knownRoot,
+      "the session must resolve to its own project first",
+    );
+
+    fake.sessionLookupFailures.add(sessionID);
+    await fake.sessionHooks.context({ agent: "manu", sessionID, system: [], messages: [] });
+    const after = (await workdirTool.execute({}, { sessionID })).output;
+    assert.equal(
+      after.root,
+      knownRoot,
+      "a lookup failure must not snap the session back to the setup root",
+    );
+    const audit = fs.readFileSync(
+      path.join(knownRoot, ".zombiecoder", ".state", "audit.jsonl"),
+      "utf8",
+    );
+    assert.match(audit, /"kind":"session.root.fallback"/);
+    assert.match(audit, /"sticky":true/);
+  } finally {
+    await cleanup();
+  }
+});
+
 test("agentModes config switches a valid mode and rejects unknown ones", async () => {
   const root = tempProject();
   fs.mkdirSync(path.join(root, ".zombiecoder"), { recursive: true });
@@ -1037,6 +1202,126 @@ test("a goal_contract FAIL feeds the same-agent breaker without switching", asyn
   assert.equal(reset?.failures?.length, 0, "a PASS contract resets the same session breaker");
 
   await cleanup();
+});
+
+test("an old breaker failure outside the window does not block a fresh attempt", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const message = "Change the parser in src/a.ts";
+    const sessionID = "ses_window_block";
+    await seedToolRoute(fake, sessionID, "manu", message, true, [], "work");
+    const { hashMessage } = await import("../src/agents/route.ts");
+    const old = new Date(Date.now() - 6 * 60 * 1000).toISOString();
+    fake.storage.set(`agent/breaker/${sessionID}`, {
+      sessionID,
+      agents: ["manu"],
+      failures: [
+        {
+          agent: "manu",
+          kind: "contract_failure",
+          reason: "old failure",
+          at: old,
+          context: { userIntentHash: hashMessage(message) },
+        },
+        {
+          agent: "manu",
+          kind: "contract_failure",
+          reason: "old failure",
+          at: old,
+          context: { userIntentHash: hashMessage(message) },
+        },
+      ],
+    });
+    await fake.toolHooks["execute.before"]({
+      sessionID,
+      agent: "manu",
+      tool: "read",
+      input: { filePath: "src/a.ts" },
+    });
+  } finally {
+    await cleanup();
+  }
+});
+
+test("a breaker failure without recent memory still carries the frozen request hash", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const sessionID = "ses_frozen_hash";
+    const text = "Fix the broken build in src/b.ts";
+    const { hashMessage } = await import("../src/agents/route.ts");
+    fake.storage.set(`judge/request/${sessionID}`, { text, at: new Date().toISOString() });
+    await fake.toolHooks["execute.after"]({
+      status: "completed",
+      sessionID,
+      agent: "halim",
+      tool: "goal_contract",
+      id: "call-goal",
+      result: {
+        output: {
+          id: "gc-frozen",
+          status: "FAIL",
+          reason: "observed output does not match expected (contains)",
+          check: "bash verify.sh",
+          expected: "OK",
+          exitCode: 1,
+          observed: "NO",
+        },
+      },
+    });
+    const state = fake.storage.get(`agent/breaker/${sessionID}`) as any;
+    assert.equal(state.failures.length, 1);
+    assert.equal(
+      state.failures[0].context?.userIntentHash,
+      hashMessage(text),
+      "the frozen request hash must travel with the failure",
+    );
+  } finally {
+    await cleanup();
+  }
+});
+
+test("contract PASS audits the breaker reset", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    const sessionID = "ses_pass_audit";
+    const event = (status: "PASS" | "FAIL") => ({
+      status: "completed",
+      sessionID,
+      agent: "halim",
+      tool: "goal_contract",
+      id: "call-goal",
+      result: {
+        output: {
+          id: "gc-pass-audit",
+          status,
+          reason: status === "FAIL" ? "observed output does not match expected (contains)" : undefined,
+          check: "bash verify.sh",
+          expected: "OK",
+          exitCode: status === "FAIL" ? 1 : 0,
+          observed: status === "FAIL" ? "NO" : "OK",
+        },
+      },
+    });
+    await fake.toolHooks["execute.after"](event("FAIL"));
+    await fake.toolHooks["execute.after"](event("FAIL"));
+    await fake.toolHooks["execute.after"](event("PASS"));
+    const audit = fs.readFileSync(
+      path.join(root, ".zombiecoder", ".state", "audit.jsonl"),
+      "utf8",
+    );
+    assert.match(audit, /"kind":"agent\.breaker\.reset"/);
+    assert.match(audit, /contract PASS resets the breaker/);
+    const state = fake.storage.get(`agent/breaker/${sessionID}`) as { failures?: unknown[] };
+    assert.equal(state?.failures?.length, 0);
+  } finally {
+    await cleanup();
+  }
 });
 
 test("a write without an open goal contract is blocked and audited", async () => {
@@ -2647,6 +2932,144 @@ test("goal_contract close survives storage that rejects null", async () => {
     const marker = fake.storage.get(`goal/active/${sessionID}`) as any;
     assert.equal(typeof marker, "object");
     assert.equal(marker?.id, undefined, "a cleared marker must not look active");
+  } finally {
+    await cleanup();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a slow checklist row check uses the contract timeout instead of a five second cap", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const goalTool = fake.tools.find((tool) => tool.name === "goal_contract");
+    assert.ok(goalTool, "goal_contract tool missing");
+    const opened = (await goalTool.execute(
+      {
+        action: "open",
+        goal: "slow row check already passes",
+        input: "slow-row.txt",
+        expected: "MAIN_FIXED",
+        check: 'node -e "console.log(\'MAIN_PENDING\')"',
+        pass: "main check prints the fixed marker",
+        timeout_ms: 8000,
+        intentChecklist: [{
+          requirement: "slow-row.txt row check finishes inside the contract timeout",
+          check: 'node -e "setTimeout(()=>console.log(\'ROW_DONE\'), 5500)"',
+          expected: "ROW_DONE",
+        }],
+      },
+      { sessionID: "ses_slow_row_timeout" },
+    )).output;
+    assert.equal(
+      opened.status,
+      "intent-already-passing",
+      "a row that finishes within timeout_ms must be refused before work, not killed at five seconds",
+    );
+  } finally {
+    await cleanup();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a baseline timeout is audited instead of silently skipping the already-passes guard", async () => {
+  const root = tempProject();
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const goalTool = fake.tools.find((tool) => tool.name === "goal_contract");
+    assert.ok(goalTool, "goal_contract tool missing");
+    const opened = (await goalTool.execute(
+      {
+        action: "open",
+        goal: "slow row timeout is visible",
+        input: "slow-row-timeout.txt",
+        expected: "MAIN_FIXED",
+        check: 'node -e "console.log(\'MAIN_PENDING\')"',
+        pass: "main check prints the fixed marker",
+        timeout_ms: 5000,
+        intentChecklist: [{
+          requirement: "slow-row-timeout.txt row times out at the contract limit",
+          check: 'node -e "setTimeout(()=>console.log(\'ROW_LATE\'), 8000)"',
+          expected: "ROW_LATE",
+        }],
+      },
+      { sessionID: "ses_baseline_timeout_audit" },
+    )).output;
+    assert.equal(opened.status, "open");
+    const audit = fs.readFileSync(
+      path.join(root, ".zombiecoder", ".state", "audit.jsonl"),
+      "utf8",
+    );
+    assert.match(audit, /"kind":"goal_contract\.baseline_timeout"/);
+    assert.match(audit, /"scope":"row"/);
+    assert.match(audit, /"requirement":"R1"/);
+  } finally {
+    await cleanup();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("context adoption keeps the open contract scope so out-of-scope writes stay blocked", async () => {
+  const root = tempProject();
+  fs.mkdirSync(path.join(root, "src"), { recursive: true });
+  fs.writeFileSync(path.join(root, "src", "a.ts"), "export const a = 1;\n", "utf8");
+  fs.mkdirSync(path.join(root, "test"), { recursive: true });
+  fs.writeFileSync(path.join(root, "test", "b.test.ts"), "// test\n", "utf8");
+  const fake = makeContext(root);
+  const cleanup = await pluginModule.setup(fake.ctx);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    const goalTool = fake.tools.find((tool) => tool.name === "goal_contract");
+    assert.ok(goalTool, "goal_contract tool missing");
+    const sessionID = "ses_scope_adoption";
+    const opened = (await goalTool.execute(
+      {
+        action: "open",
+        goal: "keep the contract scope after context adoption",
+        input: "src/a.ts scope guard",
+        scope: "src",
+        expected: "SCOPE_FIXED",
+        check: 'node -e "console.log(\'SCOPE_PENDING\')"',
+        pass: "the scope marker prints",
+        intentChecklist: [{
+          requirement: "src/a.ts scope guard stays enforced after context adoption",
+          check: 'node -e "process.exit(1)"',
+          expected: "SCOPE_ROW_PENDING",
+        }],
+      },
+      { sessionID },
+    )).output;
+    assert.equal(opened.status, "open");
+
+    await fake.sessionHooks["context"]({
+      agent: "manu",
+      sessionID,
+      model: { providerID: "opencode", modelID: "big-pickle" },
+      messages: [
+        {
+          role: "user",
+          id: "msg_scope",
+          content: [{ type: "text", text: "fix src/a.ts within the scope guard" }],
+        },
+      ],
+      system: [],
+    });
+
+    const marker = fake.storage.get(`goal/active/${sessionID}`) as any;
+    assert.equal(marker?.scope, "src", "context adoption must keep the contract scope");
+
+    const before = fake.toolHooks["execute.before"];
+    assert.equal(typeof before, "function", "execute.before hook was not registered");
+    await assert.rejects(
+      () => before({ sessionID, agent: "manu", tool: "edit", input: { filePath: "test/b.test.ts" } }),
+      /outside contract/,
+      "an out-of-scope edit must stay blocked after context adoption",
+    );
+    await before({ sessionID, agent: "manu", tool: "edit", input: { filePath: "src/a.ts" } });
   } finally {
     await cleanup();
     fs.rmSync(root, { recursive: true, force: true });

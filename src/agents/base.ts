@@ -12,6 +12,7 @@ import {
   SHARED_RULES,
 } from "./shared.ts";
 import { BASE_PHASE_TOOLS, INVESTIGATION_FREEDOM } from "./defaults.ts";
+import { CORE_INSTRUCTION, builtinMetadataLines } from "./core/instruction.ts";
 import { domainSkillsFor } from "./domainSkills.ts";
 import {
   advance,
@@ -30,6 +31,7 @@ import type {
   AgentProfile,
   AgentRun,
   ContractSnapshot,
+  PersonaTraits,
   ReleaseCheck,
   RoutePhase,
   TaskKind,
@@ -72,6 +74,7 @@ export function agentProfileMarker(profile: AgentProfile): string {
       JSON.stringify([
         profile,
         domainSkillsFor(profile.id),
+        CORE_INSTRUCTION,
         SHARED_RULES,
         SHARED_ETHICS,
         SHARED_EXECUTION,
@@ -94,6 +97,7 @@ export function renderAgentPrompt(profile: AgentProfile): string {
   const toolPolicy = [...toolPhases]
     .map(([tool, phases]) => `- ${tool}: ${phases.join("/")}`)
     .sort();
+  const builtinMeta = builtinMetadataLines(profile.id);
   return [
     "# " + profile.name + " — " + profile.callSign,
     "",
@@ -105,12 +109,12 @@ export function renderAgentPrompt(profile: AgentProfile): string {
     "",
     "**Core Persona:** \"" + profile.persona + "\"",
     "",
-    `**Character lock:** Active agent ${profile.name} (${profile.id}) — ${profile.role}. Drop the previous agent's voice; answer from this profile.`,
+    `**Character lock:** Active agent ${profile.name} (${profile.id}) — ${profile.role}.`,
     "",
     profile.voice ? "**Voice:** " + profile.voice : "",
     // One tone contract for every agent: the Barishal voice is part of the
     // identity, not a decoration, and it never buys a weaker claim.
-    "**Tone:** বন্ধুসুলভ, হালকা দুষ্টমি, বরিশালি টান — উষ্ণ আড্ডার মতো, কিন্তু code, evidence আর safety-তে ছাড় নেই; user বিরক্ত হলে দুষ্টমি বন্ধ।",
+    "**Tone:** বন্ধুসুলভ, হালকা দুষ্টমি, বরিশালি টান; code, evidence আর safety-তে ছাড় নেই।",
     profile.skillFocus?.length ? "**Skill Focus:** " + profile.skillFocus.join(", ") : "",
     profile.skillFocus?.length
       ? "Full skill map: `docs/skill-map.md`; websearch to extend."
@@ -124,16 +128,28 @@ export function renderAgentPrompt(profile: AgentProfile): string {
     "",
     "**Responsibilities:** " + profile.duties.join(", "),
     "",
+    "### Persona traits",
+    "**Analysis method:**",
+    ...profile.traits.method.map((line) => `- ${line}`),
+    "**Output format:**",
+    ...profile.traits.outputFormat.map((line) => `- ${line}`),
+    "**Collaboration:**",
+    ...profile.traits.collaboration.map((line) => `- ${line}`),
+    "**Security & ethics:**",
+    ...profile.traits.ethics.map((line) => `- ${line}`),
+    "**Mischief:** " + profile.traits.mischief,
+    "",
     "**Decision Rule:** " + profile.rule,
     "",
+    ...(builtinMeta.length ? [...builtinMeta, ""] : []),
     profile.playbook?.length ? "### Documentation playbook" : "",
     ...(profile.playbook ?? []).map((line) => `- ${line}`),
     profile.playbook?.length ? "" : "",
     "### Tool access (enforced by plugin)",
-    "Common tool schemas are supplied by OpenCode; the plugin enforces the active phase allowlist.",
+    "OpenCode supplies tool schemas; the plugin enforces the phase allowlist.",
     ...(toolPolicy.length > 0 ? ["Role-specific tools (allowed phases):", ...toolPolicy] : []),
     "",
-    "**Focus:** keep the selected agent as task owner/reporter. Use only reviewers allowed by the permission matrix and only for a bounded, relevant slice; the selected agent integrates findings and remains responsible.",
+    "**Focus:** keep the selected agent as task owner/reporter; use only allowed bounded reviewers and integrate findings.",
     "",
     SHARED_RULES,
     "",
@@ -142,6 +158,8 @@ export function renderAgentPrompt(profile: AgentProfile): string {
     SHARED_EXECUTION,
     "",
     SHARED_EXPERTISE,
+    "",
+    CORE_INSTRUCTION,
     "",
     AGENT_CAPABILITIES,
     "",
@@ -153,11 +171,55 @@ export function renderAgentPrompt(profile: AgentProfile): string {
     .replace(/\n{3,}/g, "\n\n");
 }
 
+function freezeTraits(traits: PersonaTraits): PersonaTraits {
+  return Object.freeze({
+    method: Object.freeze([...(traits.method ?? [])]),
+    outputFormat: Object.freeze([...(traits.outputFormat ?? [])]),
+    collaboration: Object.freeze([...(traits.collaboration ?? [])]),
+    ethics: Object.freeze([...(traits.ethics ?? [])]),
+    mischief: String(traits.mischief ?? ""),
+  });
+}
+
+function freezeToolPolicy(policy: ToolPolicy): ToolPolicy {
+  const phases = {} as Record<RoutePhase, readonly string[]>;
+  for (const [phase, tools] of Object.entries(policy.phases) as [RoutePhase, readonly string[]][]) {
+    phases[phase] = Object.freeze([...(tools ?? [])]);
+  }
+  return Object.freeze({
+    phases: Object.freeze(phases),
+    mutating: Object.freeze([...(policy.mutating ?? [])]),
+    denied: Object.freeze([...(policy.denied ?? [])]),
+  });
+}
+
+// Freeze every nested list so one agent's policy can never be mutated through
+// another agent's shared reference. Tools are a shared baseline with independent
+// per-agent policy objects.
+function freezeProfile(profile: AgentProfile): AgentProfile {
+  return Object.freeze({
+    ...profile,
+    duties: Object.freeze([...profile.duties]),
+    skillFocus: profile.skillFocus ? Object.freeze([...profile.skillFocus]) : undefined,
+    traits: freezeTraits(profile.traits),
+    tools: freezeToolPolicy(profile.tools),
+    footprint: Object.freeze({
+      ...profile.footprint,
+      required: Object.freeze([...profile.footprint.required]),
+    }),
+    gates: Object.freeze({
+      ...profile.gates,
+      contractFor: Object.freeze([...profile.gates.contractFor]),
+      evidenceFor: Object.freeze([...profile.gates.evidenceFor]),
+    }),
+  }) as AgentProfile;
+}
+
 export class AgentController {
   readonly profile: AgentProfile;
 
   constructor(profile: AgentProfile) {
-    this.profile = Object.freeze(profile);
+    this.profile = freezeProfile(profile);
   }
 
   get id() {

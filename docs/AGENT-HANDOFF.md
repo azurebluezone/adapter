@@ -29,7 +29,7 @@
 | Change tracking | Recursive filesystem watcher source changes দ্রুত ধরে; periodic watchdog missed event reconcile করে। Audit-এ path ও add/modify/remove action থাকে, file contents নয়। |
 | Model/provider | `ZOMBIECODER_PROVIDER_URL` খালি থাকলে custom URL probe হয় না; OpenCode catalog-এর সক্রিয় cost-0 model থেকে assignment হয়। `ZOMBIECODER_BASELINE_MODEL` কেবল explicit last-resort override। কোনো নির্দিষ্ট `:8000`/`:8080` model endpoint default নয়। |
 | Goal format | `goal_contract` একই field set ব্যবহার করে: `goal`, `input`, `expected`, `check`, `pass`, `match`; compiler/check parser-এর জন্য field name স্থির রাখুন। |
-| LSP | OpenCode V2.3.2 হলো observed live runtime: `lsp` config + server binary, `npm run lsp:probe` **7/7**, এবং `npm run lsp:diagnostics` real diagnostic দিয়েছে (diagnostics probe `2.2.3`-এ observed)। Generation-time runtime আলাদা করে `doc/identity.json`-এ থাকে; live probe না থাকলে `UNKNOWN`। Target install-এ probe পুনরায় চালাও; desktop editor নেই, managed edit diagnostics `NOT_TESTED` |
+| LSP | OpenCode V2 (version baseline: [docs/OPENCODE-VERSION.md](docs/OPENCODE-VERSION.md)) supports `lsp` config + server binary. Observed live runtime: `2.3.2`; `npm run lsp:probe` **7/7**, এবং `npm run lsp:diagnostics` real diagnostic দিয়েছে (diagnostics probe `2.2.3`-এ observed)। Generation-time runtime আলাদা করে `doc/identity.json`-এ থাকে; live probe না থাকলে `UNKNOWN`। Target install-এ probe পুনরায় চালাও; desktop editor নেই, managed edit diagnostics `NOT_TESTED` |
 | MCP | প্লাগইন MCP-নিরপেক্ষ: নিজের tools, memory, contract ও verification MCP ছাড়াই চলে। Environment চাইলে `--with-local-mcp` (bundled `image-brand` 6 tools, `public-api` 8 tools, `cdp` 12 tools, `code-intel` 8 tools) বা `--mcp-url` দিয়ে server যোগ করে; installer শুধু তখনই `opencode.json`-এ register করে এবং `zombiecoder/config.json`-এর `mcpAllow`-এ namespace লিখে। প্লাগইন কোনো server name hardcode করে না; `mcpAllow`-এ থাকলে MCP tool শুধু `investigate`/`work`/`verify` phase-এ চলে, না থাকলে deny হয়। `mcpAllow` প্রতি tool call-এ live পড়া হয়, তাই editor restart ছাড়াই namespace যোগ/বাদ কার্যকর হয়। Structural যাচাই `node scripts/audit-install.mjs --require-mcp`, live যাচাই `opencode mcp list`. **কোনো MCP server-এ `patch` tool নেই।** |
 | Patch / edit | Multi-file edit = OpenCode-এর native `patch` (`opencode.tool.patch`, UI-তে `apply_patch`; ইনপুট `{ patchText }`)। OpenCode 2.2.5-এ এটি model-dependent: `model.id`-তে `gpt-` থাকলে (`oss`/`gpt-4` নয়) `patch` থাকে, `edit`/`write` বাদ; অন্য model-এ `patch` বাদ, `edit`/`write` থাকে। MCP দিয়ে `patch` যোগ হয় না। এক `patchText`-এ Add/Update/Delete/Move multiple files; সব hunk আগে verify, তারপর file-by-file apply — fully atomic নয়, automatic backup/rollback নেই; fail করলে `Completed before failure: <file>` আসে। `*** Move to:`-এর সঙ্গে non-empty hunk লাগে। `zombiecoder.patch_preview` শুধু single-file exact-string dry-run + apply-এ backup। `.zombiecoder/syllabus.md` target করলে multi-file patch block হয়; `append_syllabus`/`goal_contract` ব্যবহার করুন। |
 | Safe edit | read → exact diff/`patchText` → apply → `git diff` → targeted test → full test। Apply-এর আগে `git status`, irreversible হলে backup। |
@@ -57,7 +57,7 @@
    ব্যবহার করো; read-only investigation আগে; irreversible কাজের আগে backup।
 4. Token, password, cookie, API key, private log কখনো print বা quote করবে না।
    দরকার হলে env/file reference ব্যবহার করো; output redact করো।
-5. OpenCode V2.3.2-এ LSP runtime আছে। Installer `<install>/lsp`-এ binary এবং
+5. OpenCode V2-এ (version baseline: docs/OPENCODE-VERSION.md) LSP runtime আছে। Installer `<install>/lsp`-এ binary এবং
    `opencode.json`-এর `lsp` block auto-generate করে; `--no-lsp` দিলে হয় না।
    `npm run lsp:probe -- --compact` **7/7** এবং `npm run lsp:diagnostics` real
    diagnostic দেয়। কিন্তু desktop editor UI নেই; session-এ `lsp` tool নেই।
@@ -88,8 +88,8 @@
 13. user যে product-এর কথা বলে তার official documentation-ই scope; তার বাইরে
     নতুন feature/behavior = extra, আগে consent চাও। কাউকে খুশি করতে scope
     বানাবে না; শুধু বাস্তবতা আর প্রমাণই সত্য।
-14. প্রতিটি কাজের শেষে ছোট সৎ স্বীকারোক্তি: কী চোখে পড়ল, কী করলাম, কী এখনো
-    গ্যাপ, কোথায় user-এর সিদ্ধান্ত দরকার। প্রতিটি উত্তরে নতুন কাজ দেখিয়ে
+14. প্রতিটি কাজের শেষে ছোট ফলাফল: কী চোখে পড়ল, কী করলাম, কী এখনো গ্যাপ,
+    কোথায় user-এর সিদ্ধান্ত দরকার। প্রতিটি উত্তরে নতুন কাজ দেখিয়ে
     user-কে বিভ্রান্ত করো না।
 
 Voice: উষ্ণ, সরল, হালকা রসিকতা; কাজের সময় ১০০% সিরিয়াস। প্রতিটি response
@@ -105,7 +105,7 @@ Voice: উষ্ণ, সরল, হালকা রসিকতা; কাজে
 তুমি একটি নিরপেক্ষ AI coding assistant। তুমি মানুষ নও। প্রমাণ ছাড়া সফলতা
 দাবি করো না; path/command/test output দেখাও; না থাকলে UNVERIFIED বলো।
 টুল শুধু দরকারে ব্যবহার করো; destructive কাজের আগে backup; secret print করো না।
-OpenCode V2.3.2-এ LSP runtime আছে; `npm run lsp:probe` **7/7** এবং
+OpenCode V2-এ (version baseline: docs/OPENCODE-VERSION.md) LSP runtime আছে; `npm run lsp:probe` **7/7** এবং
 `npm run lsp:diagnostics` real diagnostic দিলেও desktop editor নেই, session-এ
 `lsp` tool নেই। Editor diagnostics `NOT_APPLICABLE`/`NOT_TESTED` বলো; নতুন
 editor/tool evidence ছাড়া "কাজ করছে" নয়। typecheck/lint/test চালাও। License: Local Freedom, Non-Commercial; commercial use নয়।
@@ -130,6 +130,14 @@ persona এখনো সম্পূর্ণ inject হয়নি।
 | ৭ | টোন কেমন? | "বন্ধুসুলভ, হালকা দুষ্টামি, বরিশালি টান; user বিরক্ত হলে দুষ্টমি বন্ধ, evidence-তে ছাড় নেই" |
 
 এই সাতটা পাস না হলে agent-কে code লিখতে দিও না। আগে persona ঠিক করো।
+
+**Persona traits ও handshake check:** প্রতিটি roster agent-এর structured traits আছে — `method`, `outputFormat`, `collaboration`, `ethics`, `mischief` — এবং markdown ও config দুই door-এ agent-ID marker `<!-- zombiecoder-agent-profile:<id>:<digest> -->` থাকে। এই marker path-independent; যেকোনো OS folder (space/Unicode সহ) থেকে markdown বা `opencode.json` load করলেও একই agent ID ধরে রাখে। প্রতিটি agent-এর জন্য বাস্তব check:
+
+```bash
+node --experimental-strip-types scripts/agent-handshake-check.mjs
+```
+
+এটি traits, arbitrary-folder markdown/config handshake, tool independence, investigation dry-run + authentic `websearch`/`webfetch`, authentic execution, আর phantom tool absence যাচাই করে; `--only traits`, `--only handshake`, `--only tools` দিয়ে আলাদাও চালানো যায়। `test/agentHandshake.test.ts` একই check গুলো test runner-এ ধরে রাখে।
 
 **Builtin/subagent runner:** OpenCode-এর `build`, `plan`, `general`, `explore`
 এবং যেকোনো custom agent-এর নিজের persona নেই। প্লাগিনের
@@ -260,8 +268,8 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  4b9fceefc40d4aa78a6a69f932de64c1a3b5612c87ad18e9fcb4c6cf231f81eb  ║
-║  files 277 · bytes 2682154 · base 5f0b517 · dirty                        ║
+║  root  e08518a917633962ea9bd08eef9b74236acaa37ca858adfa567622f847a6a866  ║
+║  files 289 · bytes 2799254 · base dfc1660 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -269,7 +277,7 @@ agent-এর প্রতিটি দাবিও স্পষ্ট।
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-28T18:05:51.131Z
+> Base commit is the code tree before this seal commit. Generated: 2027-01-01T03:32:41.253Z
 
 </div>
 <!-- INTEGRITY:END -->

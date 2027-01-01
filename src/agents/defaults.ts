@@ -373,7 +373,7 @@ export function phaseTools(
   }
   return {
     phases,
-    mutating: MUTATING_TOOLS,
+    mutating: [...MUTATING_TOOLS],
     // `task` is the legacy alias of the host's `subagent` tool. Delegation is
     // bounded by the roster matrix and the envelope guard, not by a tool deny:
     // a hard deny here made the advertised capability impossible to use.

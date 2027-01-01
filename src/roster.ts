@@ -3,6 +3,7 @@
 // src/agents/; this file only adapts it and adds the installer-side model pin.
 
 import type { AgentMode } from "./zombie/modes.ts";
+import type { PersonaTraits } from "./agents/types.ts";
 import {
   AGENT_PROFILES,
   getAgentProfile,
@@ -17,6 +18,7 @@ import {
   SHARED_RULES,
   type PermissionRule,
 } from "./agents/shared.ts";
+import { builtinMetadataLines } from "./agents/core/instruction.ts";
 
 export {
   GLOBAL_PERMISSIONS,
@@ -40,6 +42,8 @@ export type AgentDef = {
   persona: string;
   duties: string[];
   rule: string;
+  /** Structured persona traits (analysis method, output, collaboration, ethics, mischief). */
+  traits?: PersonaTraits;
   // Barishal-tone voice: how this agent sounds in the UI. Tone only — never a
   // substitute for evidence.
   voice?: string;
@@ -159,17 +163,17 @@ export function mergeAgentPersona(agentID: string): AgentPersona {
     const text = agentSystemPrompt(def);
     return { kind: "roster", text, bytes: Buffer.byteLength(text, "utf8") };
   }
+  const builtinMeta = builtinMetadataLines(id);
   const text = [
     `## ZombieCoder identity (builtin runner: ${id})`,
     "You are a ZombieCoder agent executing inside an OpenCode builtin agent runner.",
     "The builtin name describes the tool surface, not the identity. The shared",
     "rules, evidence contract and response contract below bind this session.",
     "",
-    ...(id === "build"
+    ...(builtinMeta.length
       ? [
-          "### OpenCode Metadata",
-          "`agent=build`; `mode=primary`; `instruction_profile=code`.",
-          "Implement and verify requested changes; report evidence.",
+          ...builtinMeta,
+          ...(id === "build" ? ["Implement and verify requested changes; report evidence."] : []),
           "",
         ]
       : []),
@@ -284,6 +288,7 @@ function toAgentDef(profile: (typeof AGENT_PROFILES)[number]): AgentDef {
     persona: profile.persona,
     duties: [...profile.duties],
     rule: profile.rule,
+    traits: profile.traits,
     voice: profile.voice,
     skillFocus: profile.skillFocus ? [...profile.skillFocus] : undefined,
   };

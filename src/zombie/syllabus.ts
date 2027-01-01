@@ -5,6 +5,7 @@
 // agent seeds it from the SSOT fingerprint rather than asking the user.
 
 import { appendJsonl, docWithSignature, readJsonl, readText, sha256, writeAtomic } from "./io.ts";
+import { syncOriginFromRoadmap } from "./originFlag.ts";
 import { auditFile, syllabusFile } from "./paths.ts";
 import { writeSyllabusIndex } from "./syllabusCheckpoint.ts";
 import { ROADMAP_MIN_FILES, recordRoadmap } from "./roadmap.ts";
@@ -340,6 +341,7 @@ function auditSummary(projectRoot: string): string[] {
 export function recordProjectFootprint(projectRoot: string, fp: Fingerprint): FootprintRecord {
   const file = syllabusFile(projectRoot);
   const roadmap = recordRoadmap(projectRoot, fp);
+  syncOriginFromRoadmap(projectRoot, readText(roadmap.file));
   const problems = footprintProblems(fp);
   // The problems digest is part of the marker: fixing a missing test/README
   // changes the lesson even when the file count and byte count stay the same.

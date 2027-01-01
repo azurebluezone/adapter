@@ -21,10 +21,10 @@ export const IDENTITY = Object.freeze({
 
 export const IDENTITY_MANIFEST = Object.freeze({
   version: "0.1.0",
-  generated_at: "2026-12-28T15:35:16.472Z",
+  generated_at: "2027-01-01T00:59:44.653Z",
   algorithm: "sha256",
   scope: "canonical JSON of this object, checksum field removed",
-  checksum: "dabfd5ae9113f9ca815e72f57a47856a4c9c67f4a7a045d1d041909c5f2e194e",
+  checksum: "f2ad3f937393f7956507a7a7a10756fb2feb7eaa13067362b82d545ded4efbb3",
 });
 
 export const TAMPER_RESPONSE = Object.freeze({

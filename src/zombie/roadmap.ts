@@ -9,6 +9,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { readText, sha256, writeAtomic } from "./io.ts";
+import { extractAgentVerifiedSection } from "./originFlag.ts";
 import { zombieRoot } from "./paths.ts";
 import { fingerprintFiles, type Fingerprint } from "./scan.ts";
 
@@ -200,6 +201,7 @@ export function buildRoadmap(fp: Fingerprint): Roadmap {
     "",
     `Generated from ${fp.totalFiles} files at ${fp.scannedAt}.`,
     "This file is generated from the bounded scan; edit the work, not the counts.",
+    "Add verified work under a `## Agent verified` section only after a real practical test passes; a unit test is not practical proof.",
     "",
     ...phases.flatMap((phase) => [
       `## ${phase.name}`,
@@ -238,9 +240,12 @@ export function recordRoadmap(
   fp: Fingerprint,
 ): { roadmap: Roadmap; written: boolean; removed: boolean; file: string } {
   const roadmap = buildRoadmap({ ...fp, root: projectRoot });
+  const existing = readText(roadmap.file);
+  // A verified record written by an agent outlives a template re-scan.
+  const agentSection = extractAgentVerifiedSection(existing ?? null);
   if (!roadmap.big) {
-    const stale = readText(roadmap.file);
-    const removed = stale !== undefined && /^# Roadmap \(auto-generated\)/m.test(stale);
+    const removed =
+      !agentSection && existing !== undefined && /^# Roadmap \(auto-generated\)/m.test(existing);
     if (removed) {
       try {
         fs.rmSync(roadmap.file, { force: true });
@@ -250,9 +255,11 @@ export function recordRoadmap(
     }
     return { roadmap, written: false, removed, file: roadmap.file };
   }
-  const existing = readText(roadmap.file);
-  if (existing === roadmap.text) return { roadmap, written: false, removed: false, file: roadmap.file };
-  writeAtomic(roadmap.file, roadmap.text);
+  const text = agentSection
+    ? roadmap.text.replace(/\n+$/, "") + "\n\n" + agentSection + "\n"
+    : roadmap.text;
+  if (existing === text) return { roadmap, written: false, removed: false, file: roadmap.file };
+  writeAtomic(roadmap.file, text);
   return { roadmap, written: true, removed: false, file: roadmap.file };
 }
 

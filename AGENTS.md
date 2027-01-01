@@ -11,6 +11,7 @@ Run from the repository root:
 npm run typecheck        # tsc --noEmit
 npm test                 # node:test suite
 npm run integrity:check  # verify docs/integrity.json against the working tree
+node --experimental-strip-types scripts/agent-handshake-check.mjs  # traits, arbitrary-folder agent-ID handshake, tool independence, dry-run web
 npm run lsp:probe        # configured LSP servers: initialize probe
 npm run skill-library:check  # download + verify + route the 256-skill database
 node --experimental-strip-types scripts/check-install-assets.mjs  # reinstall prunes retired assets, keeps user files and skill-db
@@ -29,6 +30,13 @@ pass/fail line. A missing command is `NOT_TESTED`, not `PASS`.
   roster prompt; the context hook pushes it only when the live system prompt
   lacks `PERSONA_MARKER`. An unknown agent (or one with no persona) cannot use
   mutating tools or launch a subagent.
+- Every profile carries structured `traits` (`method`, `outputFormat`,
+  `collaboration`, `ethics`, `mischief`) rendered under `### Persona traits`.
+  Tool policies are frozen per agent and share the same baseline; investigation
+  stays dry-run except authentic `websearch`/`webfetch`, and prompts never name
+  a tool their controller denies. The marker
+  `<!-- zombiecoder-agent-profile:<id>:<digest> -->` is path-independent, so
+  markdown and `opencode.json` handshake holds from any OS folder.
 - Every rendered prompt carries the **Tone contract**: friendly, a little
   mischief, Barishal dialect. Tone never weakens a claim; when the user is
   annoyed, the jokes stop and the result is stated plainly (`src/agents/base.ts`,
@@ -51,7 +59,7 @@ pass/fail line. A missing command is `NOT_TESTED`, not `PASS`.
 
 ## LSP
 
-OpenCode V2.3.2 supports LSP through the `lsp` config. This repository's local
+OpenCode V2 (version baseline: [docs/OPENCODE-VERSION.md](docs/OPENCODE-VERSION.md)) supports LSP through the `lsp` config. This repository's local
 setup has seven servers (`typescript`, `python`, `bash`, `json`, `css`, `html`,
 `markdown`) and a direct initialize probe:
 
@@ -107,8 +115,8 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  4b9fceefc40d4aa78a6a69f932de64c1a3b5612c87ad18e9fcb4c6cf231f81eb  ║
-║  files 277 · bytes 2682154 · base 5f0b517 · dirty                        ║
+║  root  e08518a917633962ea9bd08eef9b74236acaa37ca858adfa567622f847a6a866  ║
+║  files 289 · bytes 2799254 · base dfc1660 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
@@ -116,7 +124,7 @@ scope, so their footer can be regenerated without changing the code root. Regene
 
 > SHA-256 over source, scripts, tests, skills, package metadata and license.
 > Detects accidental or unauthorized changes. Not a legal identity signature.
-> Base commit is the code tree before this seal commit. Generated: 2026-12-28T18:05:51.131Z
+> Base commit is the code tree before this seal commit. Generated: 2027-01-01T03:32:41.253Z
 
 </div>
 <!-- INTEGRITY:END -->

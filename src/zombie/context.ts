@@ -18,6 +18,9 @@ import { classifyIntent, type Intent } from "./intent.ts";
 import type { JudgeRuntimeState } from "./intentJudge.ts";
 import { discoverTechnologyProfiles } from "./projectProfile.ts";
 import { roadmapSummary } from "./roadmap.ts";
+import { originFlagFile, originFlagLine, readOriginFlag } from "./originFlag.ts";
+import { stripUnexpectedScripts } from "./sanitize.ts";
+import { isTrivialMessage } from "./taskClass.ts";
 import { skillLiteSection, type SkillLiteSection } from "./skillLibrary.ts";
 import { reportPromptBudget } from "./promptBudget.ts";
 import { syllabusCheckpointView } from "./syllabusCheckpoint.ts";
@@ -669,6 +672,34 @@ export function buildContextPack(
   const compact = readJson<{ sessions?: Record<string, { request?: string }> }>(memoryCompactFile(projectRoot));
   const storedIntent = String(compact?.sessions?.[sessionID]?.request ?? "").trim();
   const roadmap = roadmapSummary(projectRoot);
+  const originFlag = readOriginFlag(projectRoot);
+  const originLines = [
+    `### Project origin (template flag) - \`${originFlagFile(projectRoot)}\``,
+    `- Flag: \`${originFlag?.source ?? "unset"}\` - ${originFlagLine(originFlag)}`,
+    "- `template` means the plugin auto-created this folder; `agent` means an agent authored or verified the roadmap.",
+    "",
+  ];
+  const greetingOnTemplate =
+    originFlag?.template === true && openProjectContracts.length === 0 && isTrivialMessage(userMessage);
+  const greetingLines = greetingOnTemplate
+    ? [
+        "### First greeting on a template project",
+        "- The `.zombiecoder` template here was auto-created; no agent has authored this project yet.",
+        "- Reply in your own persona: one short playful delay line, then greet the user in their language.",
+        "- Do not open a goal contract, do not scan files and do not start work until the user names a task.",
+        "",
+      ]
+    : [];
+  const decisionLines = [
+    "### Decision rules (every input)",
+    "- Per-input check: verify each request against SSOT, syllabus, memory, roadmap and code facts before acting; split feasibility into a numerator/denominator; search official docs when a fact may be stale.",
+    "- Code-intel: use the mounted `code-intel` MCP (`index`, `where`, `impact`, `map`) before blind grep; roadmap components stay linked to their callers.",
+    "- Code stays English: no Bengali or emoji in code; tests prove practical usability, not only a function pass.",
+    "- Mid-contract: never stop to ask confirmation for in-scope steps; decide, act, verify. Only the goal-contract open/close gates ask the user.",
+    "- Core philosophy: compare each change with the project's core philosophy and the stated user expectation; record the gap.",
+    "- Roadmap: add a `## Agent verified` section only after a real practical test passes; then the origin flag flips to `agent`.",
+    "",
+  ];
   const investigation = newestLesson(syllabusText ?? "", "Investigation");
   const judge = runtime.judge;
   const judgeLines = judge?.contractID
@@ -750,6 +781,9 @@ export function buildContextPack(
     "### Judge state",
     ...judgeLines,
     "",
+    ...originLines,
+    ...greetingLines,
+    ...decisionLines,
     "### Task slice (act on this)",
     `- Intent: ${intent.kind}; focus: ${
       focusPlan ? `${focusPlan.primary.length} primary + ${focusPlan.related.length} related files (below)` : "none matched — restate your understanding of the request in one line, then ask one precise question instead of scanning"
@@ -819,7 +853,7 @@ export function buildContextPack(
     `- Skills steward: ${CONTEXT_OWNERS.skills.agent}`,
     `- Evidence steward: ${CONTEXT_OWNERS.gate.agent}`,
   ];
-  const text = stripHomePath(clip(lines.join("\n"), CONTEXT_LIMITS.total));
+  const text = stripHomePath(clip(stripUnexpectedScripts(lines.join("\n")), CONTEXT_LIMITS.total));
   const uiLine = `Agent: ${agentID} | Context: SSOT ${ssot.exists ? "OK" : "MISSING"} (steward ${CONTEXT_OWNERS.ssot.agent}) | Syllabus ${
     syllabus.exists ? "OK" : "MISSING"
   } (steward ${CONTEXT_OWNERS.syllabus.agent}) | Memory ${memory.recent} recent / ${memory.archives} archives (steward ${

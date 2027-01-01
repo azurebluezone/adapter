@@ -6,22 +6,32 @@
 // real bug source (copy-pasted identifiers stop matching). We treat them as data
 // noise, never as signal.
 
-const INVISIBLE = /[\u00AD\u200B-\u200F\u202A-\u202E\u2060-\u2064\u206A-\u206F\uFEFF]/g;
+const INVISIBLE = /[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u206A-\u206F\uFEFF]/g;
+const INVISIBLE_CHAR = /^[\u00AD\u061C\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\u206A-\u206F\uFEFF]$/;
 
-// Conversation text is expected in Arabic, English (Latin) and Bengali. Other
-// scripts (CJK, Hangul, Kana, Cyrillic, Thai, Devanagari, ...) that sneak into
-// a prompt or a model answer are noise or injected payload, so we drop their
-// letters and combining marks. Punctuation, digits, spaces and symbols stay.
+// Conversation text is expected in English (Latin) and Bengali. Every
+// Arabic/Persian block (base, supplement, extended, presentation forms and
+// mathematical symbols) is rejected payload: when it appears in a prompt, a
+// tool result or a model answer it is replaced by a visible watermark so the
+// reader sees the block and the original characters never reach the model.
+// Other scripts (CJK, Hangul, Kana, Cyrillic, Thai, Devanagari, ...) get the
+// same treatment. Punctuation, digits, spaces and symbols stay.
 const ALLOWED_SCRIPT_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0x0000, 0x024f], // Basic Latin, Latin-1 Supplement, Latin Extended-A/B
   [0x0300, 0x036f], // combining diacritics
-  [0x0600, 0x06ff], // Arabic
-  [0x0750, 0x077f], // Arabic Supplement
-  [0x08a0, 0x08ff], // Arabic Extended-A
   [0x0980, 0x09ff], // Bengali
   [0x1e00, 0x1eff], // Latin Extended Additional
+];
+
+const ARABIC_SCRIPT_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [0x0600, 0x06ff], // Arabic
+  [0x0750, 0x077f], // Arabic Supplement
+  [0x0870, 0x089f], // Arabic Extended-B
+  [0x08a0, 0x08ff], // Arabic Extended-A
   [0xfb50, 0xfdff], // Arabic Presentation Forms-A
   [0xfe70, 0xfeff], // Arabic Presentation Forms-B
+  [0x10ec0, 0x10eff], // Arabic Extended-C
+  [0x1ee00, 0x1eeff], // Arabic Mathematical Alphabetic Symbols
 ];
 
 const BLOCKED_SYMBOL_RANGES: ReadonlyArray<readonly [number, number]> = [
@@ -29,23 +39,49 @@ const BLOCKED_SYMBOL_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0xff00, 0xffef], // Halfwidth and Fullwidth Forms
 ];
 
+export const BLOCKED_SCRIPT_MARKER = (label: string): string => `[blocked-script:${label}]`;
+
 function inRanges(codePoint: number, ranges: ReadonlyArray<readonly [number, number]>): boolean {
   return ranges.some(([start, end]) => codePoint >= start && codePoint <= end);
 }
 
+/** Label for one rejected code point, or null when the character stays. */
+function blockedScriptLabel(codePoint: number, char: string): string | null {
+  if (inRanges(codePoint, ARABIC_SCRIPT_RANGES)) return "arabic";
+  if (inRanges(codePoint, BLOCKED_SYMBOL_RANGES)) return "cjk-symbol";
+  if (/[\p{L}\p{M}]/u.test(char) && !inRanges(codePoint, ALLOWED_SCRIPT_RANGES)) return "unexpected";
+  return null;
+}
+
 /**
- * Remove letters and combining marks from unexpected scripts while keeping
- * Arabic, Latin/English and Bengali plus digits, punctuation and symbols.
- * Idempotent.
+ * Replace rejected script runs with a visible watermark and drop invisible
+ * controls. Arabic/Persian blocks become `[blocked-script:arabic]`. Keeps
+ * Latin/English, Bengali, digits, punctuation and symbols. Idempotent.
  */
 export function stripUnexpectedScripts(text: string): string {
+  const source = stripInvisible(String(text ?? ""));
   let out = "";
-  for (const char of String(text ?? "")) {
+  let pending: string | null = null;
+  const flush = () => {
+    if (pending !== null) {
+      out += BLOCKED_SCRIPT_MARKER(pending);
+      pending = null;
+    }
+  };
+  for (const char of source) {
     const codePoint = char.codePointAt(0) ?? 0;
-    if (inRanges(codePoint, BLOCKED_SYMBOL_RANGES)) continue;
-    if (/[\p{L}\p{M}]/u.test(char) && !inRanges(codePoint, ALLOWED_SCRIPT_RANGES)) continue;
+    const label = blockedScriptLabel(codePoint, char);
+    if (label !== null) {
+      if (pending !== label) {
+        flush();
+        pending = label;
+      }
+      continue;
+    }
+    flush();
     out += char;
   }
+  flush();
   return out;
 }
 
@@ -53,16 +89,18 @@ export function detectUnexpectedScripts(text: string): { count: number; scripts:
   let count = 0;
   const scripts = new Set<string>();
   for (const char of String(text ?? "")) {
+    if (INVISIBLE_CHAR.test(char)) continue;
     const codePoint = char.codePointAt(0) ?? 0;
-    if (inRanges(codePoint, BLOCKED_SYMBOL_RANGES)) {
-      count += 1;
-      scripts.add("CJK symbol");
-      continue;
-    }
-    if (/[\p{L}\p{M}]/u.test(char) && !inRanges(codePoint, ALLOWED_SCRIPT_RANGES)) {
-      count += 1;
-      scripts.add(codePoint >= 0x4e00 && codePoint <= 0x9fff ? "CJK ideograph" : "unexpected script");
-    }
+    const label = blockedScriptLabel(codePoint, char);
+    if (label === null) continue;
+    count += 1;
+    scripts.add(
+      label === "unexpected"
+        ? codePoint >= 0x4e00 && codePoint <= 0x9fff
+          ? "CJK ideograph"
+          : "unexpected script"
+        : label,
+    );
   }
   return { count, scripts: [...scripts] };
 }
@@ -81,7 +119,9 @@ const NAMED: Array<{ re: RegExp; label: string }> = [
   { re: /\u200D/g, label: "zero-width joiner" },
   { re: /\uFEFF/g, label: "byte-order mark" },
   { re: /\u00AD/g, label: "soft hyphen" },
+  { re: /\u061C/g, label: "arabic letter mark" },
   { re: /[\u202A-\u202E]/g, label: "bidi control" },
+  { re: /[\u2066-\u2069]/g, label: "bidi isolate" },
   { re: /[\u2060-\u2064\u206A-\u206F]/g, label: "invisible operator" },
 ];
 
@@ -101,11 +141,11 @@ export function sanitizeUserMessages(messages: readonly any[]): SanitizedMessage
   };
   const result = messages.map((message, index) => {
     const role = String(message?.role ?? message?.type ?? message?.info?.role ?? "").toLowerCase();
-    if (role !== "user") return message;
+    if (role !== "user" && role !== "tool") return message;
     const raw = JSON.stringify(message);
     const report = detectInvisible(raw);
-    const scripts = detectUnexpectedScripts(JSON.stringify(cleanValue(message)));
-    const kinds = [...report.kinds, ...scripts.scripts.map((label) => `unexpected script: ${label}`)];
+    const scripts = detectUnexpectedScripts(raw);
+    const kinds = [...report.kinds, ...scripts.scripts.map((label) => `blocked script: ${label}`)];
     const count = report.count + scripts.count;
     if (count) affected.push({ index, count, kinds: [...new Set(kinds)] });
     return cleanValue(message);

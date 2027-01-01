@@ -5,7 +5,9 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { bootstrapDirs, memoryCompactFile, memoryIndexFile, ssotFile, syllabusFile } from "./paths.ts";
-import { readJson, redact, sha256, writeJson } from "./io.ts";
+import { readJson, readText, redact, sha256, writeJson } from "./io.ts";
+import { ensureTemplateOrigin } from "./originFlag.ts";
+import { roadmapFile } from "./roadmap.ts";
 import { DEFAULT_IGNORE, scanProject, type Fingerprint } from "./scan.ts";
 import { writeSsot } from "./ssot.ts";
 import { ensureSyllabus, recordProjectFootprint } from "./syllabus.ts";
@@ -106,6 +108,13 @@ export function watchProject(root: string, agentIDs: string[], installRoot?: str
     recordProjectFootprint(root, fp);
     ensureOnboarding(root, fp, { installRoot });
   }
+
+  // A layout with no origin flag yet is the auto template when no agent has
+  // authored its roadmap: fresh scaffolds and legacy `.zombiecoder` folders
+  // from before origin.json existed both use the first-greeting flow. An
+  // agent-authored roadmap was already handled by recordProjectFootprint.
+  const roadmapText = fs.existsSync(roadmapFile(root)) ? readText(roadmapFile(root)) ?? null : null;
+  ensureTemplateOrigin(root, roadmapText);
 
   const health = {
     ssot: exists(ssotFile(root)),
