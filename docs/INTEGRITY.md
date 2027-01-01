@@ -7,21 +7,21 @@
 
 ```text
 ╔══════════════════════════════════════════════════════════════════════════╗
-║  root  1e9658cd77609a41f2ba3d952779187761da0b27d1e01087251280414ec1898f  ║
-║  files 290 · bytes 2823677 · base 0d23eb4 · dirty                        ║
+║  root  5fe069b987212e8ba2d99eccd71539639f4c2f21be36e3ec44bca0fe9d951c08  ║
+║  files 290 · bytes 2826322 · base 3950f37 · dirty                        ║
 ╚══════════════════════════════════════════════════════════════════════════╝
 ```
 
 | Field | Value |
 |---|---|
 | Schema | `zombiecoder-integrity/v1` |
-| Generated (UTC) | `2027-01-01T23:40:13.175Z` |
-| Base commit | `0d23eb4` |
+| Generated (UTC) | `2027-01-01T23:54:37.581Z` |
+| Base commit | `3950f37` |
 | Branch | `main` |
 | Code tree | `dirty` |
 | Files | 290 |
-| Bytes | 2823677 |
-| Root SHA-256 | `1e9658cd77609a41f2ba3d952779187761da0b27d1e01087251280414ec1898f` |
+| Bytes | 2826322 |
+| Root SHA-256 | `5fe069b987212e8ba2d99eccd71539639f4c2f21be36e3ec44bca0fe9d951c08` |
 
 ## Scope
 
@@ -288,7 +288,7 @@ npm run integrity:check
 | `test/goalContract.test.ts` | 10416 | `1bf4ba359ae9c3d87ca8803495ba0ba1ca5182b3ab14d85c10b78fa98b3d81d0` |
 | `test/identity.test.ts` | 4637 | `94c80faf27ae8ba14eada05d9cef44875e3b44493ee3056aeabbd948d28e930e` |
 | `test/install.test.ts` | 51657 | `51eb818a1b3d2303f5d27a1181c80d1d47c2f732da58b6ba3692e9baea04977d` |
-| `test/installedCoreSession.test.ts` | 6241 | `78786300b94a115947661c0684bea5fa9190c14031f7955c434e01800aef7f3b` |
+| `test/installedCoreSession.test.ts` | 8886 | `0009a4fd1630488f6995fcd539ad2d00bcd595d6307be20a365959dce4290f3a` |
 | `test/installSpace.test.ts` | 2234 | `8d589c1d8e2423869c788c11435e0fc23be6abc5145d7b66c9fb54cc09671c71` |
 | `test/intentChecklist.test.ts` | 4001 | `4996a17c6123e6ef488c9cfa0751ec2b3a1596927811263b3b8d2f4a9ab44189` |
 | `test/intentChecklistRuntime.test.ts` | 1618 | `ddc6ac649e52e4308b36b1f7e0bc464a9986df868aefea74c7a29872a923bc7c` |

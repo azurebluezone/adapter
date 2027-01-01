@@ -14,6 +14,30 @@ const OPENCODE_BIN = path.join(INSTALL, "bin", "opencode");
 const SESSION_DIR = "/tmp/opencode/core-session-verify";
 const RESULT_FILE = path.join(SESSION_DIR, "result.txt");
 
+// Free models carry a per-model usage limit. When one reports a quota error,
+// the live plugin check tries the next free model instead of failing on a
+// transport limit. The model is transport, not the proof under test.
+const LIVE_MODELS = (() => {
+  // Verified to complete this prompt (deepseek, hy4, mimo) come first; the
+  // rest stay as later fallbacks. flint is left out because it rejects this
+  // prompt's context size with HTTP 400 instead of reporting a quota error.
+  const base = [
+    "opencode/deepseek-v4.1-flash-free",
+    "opencode/hy4-flash-free",
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/iceman-free",
+    "opencode/crux-alpha-free",
+    "opencode/muse-ember-1.1-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/nemotron-3.5-super-vl-free",
+  ];
+  const preferred = process.env.ZC_LIVE_MODEL ? [process.env.ZC_LIVE_MODEL, ...base] : base;
+  return [...new Set(preferred)];
+})();
+
+const isQuotaFailure = (status: number | null, output: string): boolean =>
+  status !== 0 && /Free usage limit reached/i.test(output);
+
 const AGENT_MARKERS = [
   "## Core Instruction",
   "### Code Mode",
@@ -66,35 +90,68 @@ test("real opencode run session in a separate directory sees the local modes and
   delete env.OPENCODE_CLIENT;
   delete env.OPENCODE_TERMINAL;
   delete env.AI_AGENT;
-  const result = spawnSync(
-    OPENCODE_BIN,
-    [
-      "run",
-      "--standalone",
-      "--agent",
-      "manu",
-      "--model",
-      "opencode/deepseek-v4.1-flash-free",
-      "--auto",
-      "--archived",
-      prompt,
-    ],
-    {
-      cwd: SESSION_DIR,
-      encoding: "utf8",
-      timeout: 240000,
-      env,
-      maxBuffer: 8 * 1024 * 1024,
-    },
-  );
-  const output = [result.stdout ?? "", result.stderr ?? ""].join("\n");
+  const runModel = (model: string) =>
+    spawnSync(
+      OPENCODE_BIN,
+      [
+        "run",
+        "--standalone",
+        "--agent",
+        "manu",
+        "--model",
+        model,
+        "--auto",
+        "--archived",
+        prompt,
+      ],
+      {
+        cwd: SESSION_DIR,
+        encoding: "utf8",
+        timeout: 240000,
+        env,
+        maxBuffer: 8 * 1024 * 1024,
+      },
+    );
+  const attempts: Array<{ model: string; status: number | null; signal: string | null; quotaLimited: boolean }> = [];
+  let result: ReturnType<typeof runModel> | null = null;
+  let output = "";
+  let usedModel = "";
+  for (const model of LIVE_MODELS) {
+    fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+    fs.mkdirSync(SESSION_DIR, { recursive: true });
+    const attempt = runModel(model);
+    const attemptOutput = [attempt.stdout ?? "", attempt.stderr ?? ""].join("\n");
+    const quotaLimited = isQuotaFailure(attempt.status, attemptOutput);
+    attempts.push({ model, status: attempt.status, signal: attempt.signal, quotaLimited });
+    result = attempt;
+    output = attemptOutput;
+    usedModel = model;
+    if (!quotaLimited) break;
+  }
+  if (result === null) throw new Error("LIVE_MODELS is empty");
   fs.writeFileSync(RESULT_FILE, output);
   fs.writeFileSync(
     path.join(SESSION_DIR, "meta.json"),
-    JSON.stringify({ status: result.status, signal: result.signal, error: result.error?.message ?? null }, null, 2),
+    JSON.stringify(
+      {
+        model: usedModel,
+        status: result.status,
+        signal: result.signal,
+        error: result.error?.message ?? null,
+        attempts,
+      },
+      null,
+      2,
+    ),
   );
   assert.equal(result.error, undefined, `opencode run failed to start: ${result.error?.message ?? ""}`);
-  assert.equal(result.status, 0, `opencode run exit ${result.status}: ${output.slice(-1500)}`);
+  assert.equal(
+    result.status,
+    0,
+    `opencode run exit ${result.status} on ${usedModel} (attempts: ${attempts
+      .map((entry) => `${entry.model}:${entry.quotaLimited ? "quota" : entry.status}`)
+      .join(", ")}): ${output.slice(-1500)}`,
+  );
   assert.match(output, /LIVE_SESSION_CORE_OK/, `model did not confirm core instruction: ${output.slice(-1500)}`);
   assert.match(output, /Code Mode/, "reply did not mention Code Mode");
   assert.match(output, /Instructor Mode/, "reply did not mention Instructor Mode");
@@ -125,4 +182,15 @@ test("real opencode run session in a separate directory sees the local modes and
   );
   assert.ok(fs.existsSync(path.join(SESSION_DIR, ".zombiecoder", "syllabus.md")), "installed plugin did not create syllabus in the separate directory");
   assert.ok(fs.existsSync(path.join(SESSION_DIR, ".zombiecoder", "SSOT.md")), "installed plugin did not create SSOT in the separate directory");
+});
+
+test("free usage limit failures retry the next free model instead of failing", () => {
+  assert.equal(isQuotaFailure(1, "Error: Free usage limit reached. Connect a provider"), true);
+  assert.equal(isQuotaFailure(0, "Free usage limit reached"), false);
+  assert.equal(isQuotaFailure(1, "network timeout"), false);
+  assert.ok(LIVE_MODELS.length > 1, "expected multiple free model candidates");
+  assert.ok(
+    LIVE_MODELS.every((model) => /\/.*-free$/.test(model)),
+    "every live model candidate must be a free model",
+  );
 });
