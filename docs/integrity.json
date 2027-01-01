@@ -1,6 +1,6 @@
 {
   "schema": "zombiecoder-integrity/v1",
-  "generated_at": "2027-01-01T23:36:13.223Z",
+  "generated_at": "2027-01-01T23:40:13.175Z",
   "scope": [
     "src",
     "bin",
@@ -12,11 +12,11 @@
     "package.json",
     "LICENSE"
   ],
-  "root_sha256": "b1125f9e579173c865b747a8303480002c09e42aa86f2148380182de7d710532",
+  "root_sha256": "1e9658cd77609a41f2ba3d952779187761da0b27d1e01087251280414ec1898f",
   "file_count": 290,
-  "total_bytes": 2823601,
+  "total_bytes": 2823677,
   "git": {
-    "commit": "641bf4c",
+    "commit": "0d23eb4",
     "branch": "main",
     "dirty": true
   },
@@ -1228,8 +1228,8 @@
     },
     {
       "path": "test/installedCoreSession.test.ts",
-      "bytes": 6165,
-      "sha256": "a580ee9eecf8198e0323f84ae1058d923378ef81336c2621ceea3fa6c975385a"
+      "bytes": 6241,
+      "sha256": "78786300b94a115947661c0684bea5fa9190c14031f7955c434e01800aef7f3b"
     },
     {
       "path": "test/installSpace.test.ts",

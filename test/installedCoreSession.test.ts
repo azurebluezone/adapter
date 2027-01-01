@@ -58,7 +58,7 @@ test("real opencode run session in a separate directory sees the local modes and
     "হাই। এই নতুন ডিরেক্টরিটা আগে project_onboarding আর project_investigation দিয়ে দেখে নাও।",
     "তারপর প্রথম শব্দ ভাইয়া রেখে এক লাইনে লেখো LIVE_SESSION_CORE_OK।",
     "এরপর তোমার Core Instruction অংশের Code Mode, Instructor Mode আর Core Skill Guideline",
-    "bullet-গুলোর পুরো লেখা হুবহু উল্লেখ করো, আর mode-map লাইনটাও লেখো।",
+    "bullet-গুলোর পুরো লেখা হুবহু উল্লেখ করো, আর Core Instruction অংশের একদম প্রথম bullet লাইনটাও হুবহু লেখো।",
   ].join(" ");
   const env = { ...process.env };
   delete env.OPENCODE;
